@@ -1,0 +1,32 @@
+sequenceDiagram
+  participant C as AssistantController
+  participant A as AskHandbook
+  participant R as AssistantRoute
+  participant H as PracticeAssistant
+  participant P as PostgreSQL
+  C->>A: Site and question
+  A->>R: POST /api/assistant
+  R->>H: ask(text, site, manager)
+  H-->>R: Result
+  R->>P: Check session, role and sites
+  P-->>R: Match or empty result
+  alt Access expired
+    rect rgb(161, 41, 58)
+      R-->>A: 401
+      A-->>C: Error
+    end
+  else Access valid
+    rect rgb(6, 100, 72)
+      R-->>A: 200
+      A-->>C: AssistantReply
+    end
+    alt History or session changed
+      rect rgb(161, 41, 58)
+        C->>C: Discard reply
+      end
+    else Request still current
+      rect rgb(6, 100, 72)
+        C->>C: Update history
+      end
+    end
+  end
