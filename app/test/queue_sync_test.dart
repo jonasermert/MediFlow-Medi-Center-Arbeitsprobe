@@ -102,6 +102,10 @@ void main() {
       final conflict = (await reopened.ticketRecords()).first;
       expect(conflict.local, ticket('called', 0));
       expect(conflict.conflict, ticket('done', 1));
+      expect(
+        await reopened.setStage('A12', 'done', protectConflict: true),
+        isFalse,
+      );
       await reopened.mergeTickets([ticket('waiting', 2)]);
       expect(await reopened.resolveTicket(conflict, useServer: true), isFalse);
       final latest = (await reopened.ticketRecords()).first;

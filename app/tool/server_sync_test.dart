@@ -1,4 +1,7 @@
 // Run only with a fresh CI stack. This test writes the synthetic A13 fixture.
+import 'dart:io';
+
+import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mediflow/data/practice.dart';
@@ -11,17 +14,44 @@ import 'package:mediflow/features/waiting_room/sync.dart';
 void main() {
   test('two device databases reconcile a conflict through Serverpod', () async {
     const api = ServerpodTickets();
-    ProviderContainer device() {
+    // Make two local edits with networking disabled, then restart this desk.
+    final folder = await Directory.systemTemp.createTemp();
+    addTearDown(() => folder.delete(recursive: true));
+    final file = File('${folder.path}/second.sqlite');
+    final offline = Practice(NativeDatabase(file));
+    final disconnected = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(offline),
+        ticketApiProvider.overrideWithValue(null),
+      ],
+    );
+    try {
+      disconnected
+          .read(sessionProvider.notifier)
+          .login(Site.center, Role.reception);
+      await disconnected.read(queueProvider.future);
+      final queue = disconnected.read(queueProvider.notifier);
+      await queue.advance('A13');
+      await queue.advance('A13');
+      expect(disconnected.read(queueSyncProvider).phase, SyncPhase.local);
+    } finally {
+      disconnected.dispose();
+      await offline.close();
+    }
+
+    ProviderContainer device(Practice db) {
+      // The workflow enables the production client via MEDIFLOW_SYNC.
       final c = ProviderContainer(
-        overrides: [ticketApiProvider.overrideWithValue(api)],
+        overrides: [databaseProvider.overrideWithValue(db)],
       );
+      addTearDown(db.close);
       addTearDown(c.dispose);
       c.read(sessionProvider.notifier).login(Site.center, Role.reception);
       return c;
     }
 
-    final a = device();
-    final b = device();
+    final a = device(Practice(NativeDatabase.memory()));
+    final b = device(Practice(NativeDatabase(file)));
     final north = await api.fetch('north');
     final first = a.read(queueSyncProvider.notifier);
     await first.run();
@@ -40,7 +70,7 @@ void main() {
     expect(conflict, (code: 'A13', stage: 'called', version: 1));
 
     final local = b.read(databaseProvider);
-    await local.setStage('A13', 'done');
+    expect((await local.tickets())['A13'], 'done');
     final second = b.read(queueSyncProvider.notifier);
     await second.run();
     final row = b.read(queueSyncProvider).conflicts.single;

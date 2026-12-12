@@ -78,11 +78,11 @@ class Practice extends GeneratedDatabase {
     beforeOpen: (_) async {
       await customStatement("PRAGMA foreign_keys = ON");
     },
-    onUpgrade: (_, from, to) async {
+    onUpgrade: (_, from, to) => transaction(() async {
       if (from < 2) await _addOperations();
       if (from < 3) await _addTeam();
       if (from < 4) await _addTicketSync();
-    },
+    }),
     onCreate: (_) async {
       await _addOperations();
       await customStatement(
@@ -132,10 +132,16 @@ class Practice extends GeneratedDatabase {
       row.read<String>('code'): row.read<String>('stage'),
   };
 
-  Future<bool> setStage(String code, String stage, {String? expected}) async {
+  Future<bool> setStage(
+    String code,
+    String stage, {
+    String? expected,
+    bool protectConflict = false,
+  }) async {
     final changed = await customUpdate(
       'UPDATE tickets SET stage=?, pending=1 WHERE code=?'
-      '${expected == null ? '' : ' AND stage=?'}',
+      '${expected == null ? '' : ' AND stage=?'}'
+      '${protectConflict ? ' AND conflict_stage IS NULL' : ''}',
       variables: [
         Variable.withString(stage),
         Variable.withString(code),

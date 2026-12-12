@@ -56,10 +56,8 @@ class QueueController extends AsyncNotifier<Tickets> {
   Future<void> _write(String id, Stage next, (String, Stage)? history) async {
     final session = ref.read(sessionProvider);
     final current = state.asData?.value[id];
-    if (_busy ||
-        current == null ||
-        !session.canEdit ||
-        ref.read(queueSyncProvider).blocked(id)) {
+    final sync = ref.read(queueSyncProvider);
+    if (_busy || current == null || !session.canEdit || sync.blocked(id)) {
       return;
     }
     final generation = _generation;
@@ -67,7 +65,12 @@ class QueueController extends AsyncNotifier<Tickets> {
     try {
       final saved = await ref
           .read(databaseProvider)
-          .setStage(id, next.name, expected: current.name);
+          .setStage(
+            id,
+            next.name,
+            expected: current.name,
+            protectConflict: sync.phase != SyncPhase.local,
+          );
       if (!ref.mounted || session != ref.read(sessionProvider)) return;
       if (saved) ref.read(queueSyncProvider.notifier).changed();
       if (!saved || generation != _generation) {
