@@ -59,9 +59,9 @@ void main() {
       final id = (await c.read(tasksProvider.future)).first.id;
       await service.toggle(id, true);
       expect(
-        (await c.read(tasksProvider.future))
-            .singleWhere((t) => t.id == id)
-            .done,
+        (await c.read(
+          tasksProvider.future,
+        )).singleWhere((t) => t.id == id).done,
         isTrue,
       );
       session.login(Site.north, Role.reception);
