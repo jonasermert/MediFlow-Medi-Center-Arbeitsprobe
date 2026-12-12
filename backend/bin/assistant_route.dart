@@ -46,7 +46,7 @@ class AssistantRoute extends ProtectedRoute {
       pg.Sql.named("""
         SELECT 1 FROM demo_sessions s JOIN demo_accounts a USING(username)
         WHERE s.session_id=CAST(@id AS uuid) AND s.expires_at > now()
-          AND a.role=@role AND coalesce(a.site, 'both')=@scope
+          AND a.active AND a.role=@role AND coalesce(a.site, 'both')=@scope
       """),
       parameters: {
         'id': context.account.authId,

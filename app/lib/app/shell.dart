@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/accounts.dart';
 import '../features/appointments.dart';
 import '../features/assistant/screen.dart';
 import '../features/dashboard.dart';
@@ -19,6 +20,7 @@ const destinations = [
 
 final router = GoRouter(
   routes: [
+    GoRoute(path: '/accounts', builder: (_, _) => const AccountsScreen()),
     GoRoute(path: '/assistant', builder: (_, _) => const AssistantScreen()),
     GoRoute(path: '/sync', builder: (_, _) => const SyncOverviewScreen()),
     ShellRoute(

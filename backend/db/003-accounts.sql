@@ -29,12 +29,7 @@ WITH accounts(username, role, site) AS (VALUES
   INSERT INTO demo_accounts AS existing(username,password_hash,role,site)
     SELECT username, crypt(secret,gen_salt('bf',11)),role,site
     FROM accounts JOIN seed_passwords USING(username) WHERE true
-  ON CONFLICT(username) DO UPDATE
-    SET password_hash=EXCLUDED.password_hash, role=EXCLUDED.role, site=EXCLUDED.site
-    WHERE existing.role <> EXCLUDED.role OR existing.site IS DISTINCT FROM EXCLUDED.site
-       OR existing.password_hash <> crypt(
-         (SELECT secret FROM seed_passwords WHERE username=existing.username),
-         existing.password_hash)
+  ON CONFLICT(username) DO NOTHING
   RETURNING username
 )
 DELETE FROM demo_sessions WHERE username IN (SELECT username FROM changed)

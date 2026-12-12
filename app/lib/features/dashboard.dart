@@ -72,6 +72,16 @@ class Dashboard extends ConsumerWidget {
                   ),
                 ),
               ],
+              if (session.canManageAccounts)
+                Card.filled(
+                  child: ListTile(
+                    leading: const Icon(Icons.manage_accounts_outlined),
+                    title: const Text('Konten und Rechte'),
+                    subtitle: const Text('Rollen und Standorte verwalten'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/accounts'),
+                  ),
+                ),
               if (session.canEdit) ...[
                 const SizedBox(height: 12),
                 Card.filled(
