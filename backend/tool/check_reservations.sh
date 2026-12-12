@@ -10,7 +10,8 @@ trap 'rm -rf "$work"; end_session' EXIT
 day=2098-04-04
 time=${day}T08:30
 availability() {
-  session_request -fsS --max-time 5 "$url?day=$day"
+  local requested_day=${1:-$day}
+  session_request -fsS --max-time 5 "$url?day=$requested_day"
 }
 send_request() {
   local key=$1 verb=$2 site=$3 slot=$4 name=$5
@@ -23,6 +24,20 @@ send_request() {
 expect_result() {
   test "$(cat "$work/$1.status")" = "$2"
   jq -e --arg state "$3" '.state==$state and (keys==["site","slot","state"])' "$work/$1.json"
+}
+last_sunday_of_month() {
+  local year=$1 month=$2 day=31 adjusted_year=$1
+  local -a offsets=(0 0 3 2 5 0 3 5 1 4 6 2 4)
+  if (( month < 3 )); then
+    ((adjusted_year -= 1))
+  fi
+  while :; do
+    local weekday=$(((adjusted_year + adjusted_year / 4 - adjusted_year / 100 + \
+      adjusted_year / 400 + offsets[month] + day) % 7))
+    (( weekday == 0 )) && break
+    ((day -= 1))
+  done
+  printf '%04d-%02d-%02d' "$year" "$month" "$day"
 }
 
 one=$(printf '%032x' 1)
@@ -76,6 +91,25 @@ for invalid in 2098-02-30T09:00 2098-04-04T08:15 2098-04-04T18:00; do
   send_request "$one" reserve center "$invalid" invalid
   test "$(cat "$work/invalid.status")" = 400
 done
+current_year=$(date +%Y)
+test_year=$((current_year + 100))
+spring_day=$(last_sunday_of_month "$test_year" 3)
+autumn_day=$(last_sunday_of_month "$test_year" 10)
+spring_slot=${spring_day}T08:30
+autumn_slot=${autumn_day}T09:00
+# Berliner Wandzeiten außerhalb der doppeldeutigen und nicht existierenden 02-Uhr-Stunde.
+availability "$spring_day" | jq -e --arg slot "$spring_slot" \
+  '[.occupied[] | select(.site=="center" and .slot==$slot)] | length == 0'
+send_request "$(printf '%032x' 7)" reserve center "$spring_slot" spring
+expect_result spring 200 confirmed
+availability "$spring_day" | jq -e --arg slot "$spring_slot" \
+  '.occupied | any(.site=="center" and .slot==$slot)'
+availability "$autumn_day" | jq -e --arg slot "$autumn_slot" \
+  '[.occupied[] | select(.site=="north" and .slot==$slot)] | length == 0'
+send_request "$(printf '%032x' 8)" reserve north "$autumn_slot" autumn
+expect_result autumn 200 confirmed
+availability "$autumn_day" | jq -e --arg slot "$autumn_slot" \
+  '.occupied | any(.site=="north" and .slot==$slot)'
 test "$(session_request -sS --max-time 5 -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
   --data "{\"site\":\"center\",\"slot\":\"$time\",\"action\":\"reserve\",\"id\":\"$one\",\"title\":\"demo\"}" "$url")" = 400
-echo 'Reservation race, cancellation and retry checks passed.'
+echo 'Reservierungsrennen, Absage, Wiederholung und Sommerzeit-Randfälle bestanden.'
