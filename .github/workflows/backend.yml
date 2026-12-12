@@ -23,6 +23,7 @@ jobs:
       - run: bash tool/setup.sh
       - run: bash tool/smoke.sh
       - run: bash tool/check_sync.sh
+      - run: bash tool/check_visits.sh
       - run: bash tool/check_reservations.sh
       - run: bash tool/check_access.sh
       - run: bash tool/check_accounts.sh
@@ -43,7 +44,7 @@ jobs:
         working-directory: app
         run: |
           flutter pub get
-          flutter test --no-pub --dart-define=MEDIFLOW_SYNC=true tool/server_sync_test.dart tool/server_reservations_test.dart tool/server_access_test.dart tool/server_assistant_test.dart
+          flutter test --no-pub --dart-define=MEDIFLOW_SYNC=true tool/server_sync_test.dart tool/server_visits_test.dart tool/server_reservations_test.dart tool/server_access_test.dart tool/server_assistant_test.dart
       - run: dart tool/check_account_change.dart
       - if: failure()
         run: docker compose logs server
