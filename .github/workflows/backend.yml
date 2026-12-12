@@ -5,7 +5,7 @@ permissions:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 16
     defaults:
       run:
         working-directory: backend
@@ -14,6 +14,15 @@ jobs:
       - run: bash tool/setup.sh
       - run: bash tool/smoke.sh
       - run: bash tool/check_sync.sh
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Sync two Flutter clients with the disposable Serverpod database
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter test --no-pub tool/server_sync_test.dart
       - if: failure()
         run: docker compose logs server
       - if: always()
