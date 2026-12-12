@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../domain/booking_schedule.dart';
 import 'practice.dart';
 import 'reservation_api.dart';
 import 'session.dart';
@@ -26,16 +27,9 @@ typedef Appointment = ({
   BookingStatus status,
 });
 
-void _checkSlot(DateTime slot) {
-  if (slot.hour < 8 ||
-      slot.hour >= 18 ||
-      slot.minute % 30 != 0 ||
-      slot.second != 0 ||
-      slot.millisecond != 0 ||
-      slot.microsecond != 0) {
-    throw const FormatException('Expected a half-hour slot');
-  }
-}
+DateTime _start(QueryRow row) => PracticeTime.inBerlin(
+  DateTime.fromMillisecondsSinceEpoch(row.read<int>('start'), isUtc: true),
+);
 
 extension ReservationStore on Practice {
   Future<List<Appointment>> appointments() async {
@@ -48,7 +42,7 @@ extension ReservationStore on Practice {
           id: row.read<int>('id'),
           title: row.read<String>('title'),
           patientId: row.readNullable<int>('patient_id'),
-          start: DateTime.fromMillisecondsSinceEpoch(row.read<int>('start')),
+          start: _start(row),
           status: BookingStatus.values.byName(
             row.read<String>('booking_state'),
           ),
@@ -57,8 +51,8 @@ extension ReservationStore on Practice {
   }
 
   Future<Set<String>> occupiedSlots(DateTime day) async {
-    final from = DateTime(day.year, day.month, day.day);
-    final until = DateTime(day.year, day.month, day.day + 1);
+    final from = PracticeTime.midnight(day);
+    final until = PracticeTime.midnight(day, offset: 1);
     final rows = await customSelect(
       'SELECT start FROM appointments WHERE start >= ? AND start < ?',
       variables: [
@@ -66,10 +60,7 @@ extension ReservationStore on Practice {
         Variable.withInt(until.millisecondsSinceEpoch),
       ],
     ).get();
-    return {
-      for (final row in rows)
-        slotKey(DateTime.fromMillisecondsSinceEpoch(row.read<int>('start'))),
-    };
+    return {for (final row in rows) slotKey(_start(row))};
   }
 
   Future<bool> createAppointment(
@@ -78,8 +69,8 @@ extension ReservationStore on Practice {
     required bool sync,
     int? patientId,
   }) async {
-    _checkSlot(start);
     return transaction(() async {
+      if (!appointmentSchedule.canBook(start, PracticeTime.now())) return false;
       await customStatement(
         """
         INSERT INTO appointments(title,start,patient_id,booking_state,request_id,requested_slot)
@@ -104,7 +95,7 @@ extension ReservationStore on Practice {
 
   /// Reuse local title and profile. A rejected request ID is never recycled.
   Future<bool> retryAppointment(Appointment item, DateTime start) async {
-    _checkSlot(start);
+    if (!appointmentSchedule.canBook(start, PracticeTime.now())) return false;
     if (!item.status.needsNewTime && item.status != BookingStatus.local) {
       return false;
     }
