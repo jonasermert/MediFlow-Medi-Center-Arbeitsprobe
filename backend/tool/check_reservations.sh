@@ -1,20 +1,23 @@
 #!/usr/bin/env bash
 # Synthetic dates and request IDs for the disposable CI database.
 set -euo pipefail
+cd "$(dirname "$0")/.."
+source tool/session.sh
+start_session leitung
 url=http://127.0.0.1:8082/api/reservations
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+trap 'rm -rf "$work"; end_session' EXIT
 day=2098-04-04
 time=${day}T08:30
 availability() {
-  curl -fsS --max-time 5 "$url?day=$day"
+  session_request -fsS --max-time 5 "$url?day=$day"
 }
 send_request() {
   local key=$1 verb=$2 site=$3 slot=$4 name=$5
   local body
   body=$(jq -nc --arg id "$key" --arg verb "$verb" --arg site "$site" --arg slot "$slot" \
     '{id:$id,action:$verb,site:$site,slot:$slot}')
-  curl -sS --max-time 5 -H 'Content-Type: application/json' --data "$body" \
+  session_request -sS --max-time 5 -H 'Content-Type: application/json' --data "$body" \
     -o "$work/$name.json" -w '%{http_code}\n' "$url" > "$work/$name.status"
 }
 expect_result() {
@@ -73,6 +76,6 @@ for invalid in 2098-02-30T09:00 2098-04-04T08:15 2098-04-04T18:00; do
   send_request "$one" reserve center "$invalid" invalid
   test "$(cat "$work/invalid.status")" = 400
 done
-test "$(curl -sS --max-time 5 -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
+test "$(session_request -sS --max-time 5 -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
   --data "{\"site\":\"center\",\"slot\":\"$time\",\"action\":\"reserve\",\"id\":\"$one\",\"title\":\"demo\"}" "$url")" = 400
 echo 'Reservation race, cancellation and retry checks passed.'

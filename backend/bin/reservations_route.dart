@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'package:postgres/postgres.dart' as pg;
 import 'package:serverpod/serverpod.dart';
 
-class ReservationsRoute extends Route {
-  ReservationsRoute(this.pool) : super(methods: {Method.get, Method.post});
+import 'access.dart';
 
-  final pg.Pool pool;
+class ReservationsRoute extends ProtectedRoute {
+  ReservationsRoute(super.pool) : super(methods: {Method.get, Method.post});
   static final _id = RegExp(r'^[0-9a-f]{32}$');
   static final _slot = RegExp(
     r'^[0-9]{4}-[0-9]{2}-[0-9]{2}T(0[89]|1[0-7]):(00|30)$',
@@ -26,16 +26,18 @@ class ReservationsRoute extends Route {
   );
 
   @override
-  Future<Result> handleCall(Session session, Request request) async {
+  Future<Result> authorized(AccountRequest context) async {
+    final request = context.request;
     if (request.method == Method.get) {
       final day = request.url.queryParameters['day'];
       if (day == null || !_validDay(day)) return Response.badRequest();
       final rows = await pool.execute(
         pg.Sql.named("""
           SELECT site, slot FROM demo_reservations
-          WHERE state='confirmed' AND left(slot,10)=@day ORDER BY site, slot
+          WHERE state='confirmed' AND left(slot,10)=@day
+            AND (@scope='both' OR site=@scope) ORDER BY site, slot
         """),
-        parameters: {'day': day},
+        parameters: {'day': day, 'scope': context.account.scope},
       );
       return _json(200, {
         'day': day,
@@ -67,6 +69,7 @@ class ReservationsRoute extends Route {
         (action != 'reserve' && action != 'cancel')) {
       return Response.badRequest();
     }
+    if (!context.account.covers(site)) return Response.forbidden();
     final args = {'id': id, 'site': site, 'slot': slot};
     if (action == 'cancel') {
       // Remember cancellation even if the original request is delayed.

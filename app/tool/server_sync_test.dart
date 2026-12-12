@@ -6,14 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mediflow/data/practice.dart';
 import 'package:mediflow/data/session.dart';
-import 'package:mediflow/data/ticket_api.dart';
 import 'package:mediflow/data/ticket_store.dart';
 import 'package:mediflow/features/waiting_room/queue.dart';
 import 'package:mediflow/features/waiting_room/sync.dart';
 
+import 'session_fixture.dart';
+
 void main() {
   test('two device databases reconcile a conflict through Serverpod', () async {
-    const api = ServerpodTickets();
     // Make two local edits with networking disabled, then restart this desk.
     final folder = await Directory.systemTemp.createTemp();
     addTearDown(() => folder.delete(recursive: true));
@@ -21,6 +21,7 @@ void main() {
     final offline = Practice(NativeDatabase(file));
     final disconnected = ProviderContainer(
       overrides: [
+        serverModeProvider.overrideWithValue(false),
         databaseProvider.overrideWithValue(offline),
         ticketApiProvider.overrideWithValue(null),
       ],
@@ -46,12 +47,14 @@ void main() {
       );
       addTearDown(db.close);
       addTearDown(c.dispose);
-      c.read(sessionProvider.notifier).login(Site.center, Role.reception);
       return c;
     }
 
     final a = device(Practice(NativeDatabase.memory()));
     final b = device(Practice(NativeDatabase(file)));
+    await signInDemo(a, 'leitung');
+    await signInDemo(b, 'leitung');
+    final api = a.read(ticketApiProvider)!;
     final north = await api.fetch('north');
     final first = a.read(queueSyncProvider.notifier);
     await first.run();

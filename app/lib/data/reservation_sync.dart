@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'practice.dart';
@@ -9,8 +8,8 @@ import 'reservation_store.dart';
 import 'session.dart';
 
 final reservationApiProvider = Provider<ReservationApi?>((ref) {
-  const enabled = bool.fromEnvironment('MEDIFLOW_SYNC');
-  return kDebugMode && enabled ? const ServerpodReservations() : null;
+  final connection = ref.watch(connectionProvider);
+  return connection == null ? null : ServerpodReservations(connection);
 });
 
 typedef ReservationSyncState = ({int revision, bool busy, int? retrySeconds});
@@ -20,7 +19,7 @@ final reservationSyncProvider =
     );
 
 /// Each request is already durable when the worker is notified. A desk may
-/// switch sites while offline, so drain both files for the reception role.
+/// switch sites while offline. Only process files granted to this session.
 class ReservationSync extends Notifier<ReservationSyncState> {
   Timer? _timer;
   int _epoch = 0;
@@ -71,6 +70,7 @@ class ReservationSync extends Notifier<ReservationSyncState> {
       final databases = ref.read(databasesProvider);
       for (final entry in databases.entries) {
         if (!_active(epoch)) return;
+        if (!ref.read(sessionProvider).sites.contains(entry.key)) continue;
         final requests = await entry.value.reservationRequests(entry.key);
         for (final request in requests) {
           if (!_active(epoch)) return;
@@ -115,10 +115,12 @@ final dayAvailabilityProvider = FutureProvider.autoDispose
       }
       ref.watch(reservationSyncProvider.select((s) => s.revision));
       final api = ref.watch(reservationApiProvider);
+      final allowed = ref.watch(sessionProvider.select((s) => s.sites));
       final files = ref.watch(databasesProvider);
       final occupied = <Site, Set<String>>{
         for (final entry in files.entries)
-          entry.key: await entry.value.occupiedSlots(day),
+          if (allowed.contains(entry.key))
+            entry.key: await entry.value.occupiedSlots(day),
       };
       if (api == null) {
         return (occupied: occupied, source: AvailabilitySource.local);

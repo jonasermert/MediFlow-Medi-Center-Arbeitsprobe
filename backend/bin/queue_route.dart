@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'package:postgres/postgres.dart' as pg;
 import 'package:serverpod/serverpod.dart';
 
-class QueueRoute extends Route {
-  QueueRoute(this.pool) : super(methods: {Method.get, Method.post});
+import 'access.dart';
 
-  final pg.Pool pool;
+class QueueRoute extends ProtectedRoute {
+  QueueRoute(super.pool) : super(methods: {Method.get, Method.post});
   static const sites = {'center', 'north'};
   static const codes = {'A12', 'A13', 'B04'};
   static const stages = {'waiting', 'called', 'done'};
@@ -17,10 +17,12 @@ class QueueRoute extends Route {
   );
 
   @override
-  Future<Result> handleCall(Session session, Request request) async {
+  Future<Result> authorized(AccountRequest context) async {
+    final request = context.request;
     if (request.method == Method.get) {
       final site = request.url.queryParameters['site'];
       if (!sites.contains(site)) return Response.badRequest();
+      if (!context.account.covers(site)) return Response.forbidden();
       final rows = await pool.execute(
         pg.Sql.named(
           'SELECT code, stage, version FROM demo_tickets WHERE site=@site ORDER BY code',
@@ -53,6 +55,8 @@ class QueueRoute extends Route {
         version < 0) {
       return Response.badRequest();
     }
+
+    if (!context.account.covers(data['site'])) return Response.forbidden();
 
     // One conditional write decides which device owns this revision.
     final updated = await pool.execute(

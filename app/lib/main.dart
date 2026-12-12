@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app/shell.dart';
 import 'data/practice.dart';
 import 'data/session.dart';
+import 'features/guest_summary.dart';
 import 'features/login.dart';
 
 Future<void> main() async {
@@ -33,8 +34,29 @@ Future<void> main() async {
   }
 }
 
-class MediFlow extends ConsumerWidget {
+class MediFlow extends ConsumerStatefulWidget {
   const MediFlow({super.key});
+
+  @override
+  ConsumerState<MediFlow> createState() => _MediFlowState();
+}
+
+class _MediFlowState extends ConsumerState<MediFlow> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () => ref.read(sessionProvider.notifier).checkOnResume(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   ThemeData theme(Brightness brightness) {
     final colors = ColorScheme.fromSeed(
@@ -55,16 +77,21 @@ class MediFlow extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(sessionProvider).role == null) {
+  Widget build(BuildContext context) {
+    final session = ref.watch(sessionProvider);
+    if (session.role == null || session.summaryOnly) {
       return MaterialApp(
+        key: ValueKey(session.summaryOnly),
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        supportedLocales: const [Locale('de')],
         debugShowCheckedModeBanner: false,
         theme: theme(Brightness.light),
         darkTheme: theme(Brightness.dark),
-        home: const LoginScreen(),
+        home: session.summaryOnly ? const GuestSummary() : const LoginScreen(),
       );
     }
     return MaterialApp.router(
+      key: ObjectKey(session.grant),
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: const [Locale('de')],
       title: 'MediFlow',

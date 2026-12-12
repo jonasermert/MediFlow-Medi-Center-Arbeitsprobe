@@ -54,10 +54,8 @@ class SiteAvailability extends ConsumerWidget {
                   ? null
                   : () {
                       final current = ref.read(sessionProvider);
-                      if (current.canEdit) {
-                        ref
-                            .read(sessionProvider.notifier)
-                            .login(site, Role.reception);
+                      if (current.canEdit && current.sites.contains(site)) {
+                        ref.read(sessionProvider.notifier).switchSite(site);
                       }
                     },
               child: Padding(
@@ -92,7 +90,9 @@ class SiteAvailability extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Standort wechseln · $description',
+                  session.sites.length > 1
+                      ? 'Standort wechseln · $description'
+                      : description,
                   style: text.labelMedium,
                 ),
               ),
@@ -110,9 +110,9 @@ class SiteAvailability extends ConsumerWidget {
           ),
           Row(
             children: [
-              siteButton(Site.center),
-              const SizedBox(width: 10),
-              siteButton(Site.north),
+              if (session.sites.contains(Site.center)) siteButton(Site.center),
+              if (session.sites.length > 1) const SizedBox(width: 10),
+              if (session.sites.contains(Site.north)) siteButton(Site.north),
             ],
           ),
           if (sync.retrySeconds case final int seconds)
