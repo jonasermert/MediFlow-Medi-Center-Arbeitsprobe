@@ -11,6 +11,19 @@ typedef Patient = ({int id, String name});
 
 class Practice extends GeneratedDatabase {
   Practice(super.executor);
+  Future<void> _addHandovers() => customStatement("""
+    CREATE TABLE handovers(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      created INTEGER NOT NULL,
+      author TEXT NOT NULL,
+      note TEXT NOT NULL CHECK(length(note)<=500),
+      snapshot TEXT NOT NULL,
+      confirmed_by TEXT,
+      confirmed_at INTEGER,
+      CHECK((confirmed_by IS NULL)=(confirmed_at IS NULL))
+    )
+  """);
+
   Future<void> _addVisits() async {
     await customStatement("""
       CREATE TABLE visits(
@@ -251,7 +264,7 @@ class Practice extends GeneratedDatabase {
   }
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   Iterable<TableInfo<Table, dynamic>> get allTables => const [];
@@ -273,6 +286,7 @@ class Practice extends GeneratedDatabase {
       if (from < 10) await _addAppointmentWaitlist();
       if (from < 11) await _addAppointmentProgress();
       if (from < 12) await _addVisits();
+      if (from < 13) await _addHandovers();
     }),
     onCreate: (_) async {
       await _addOperations();
@@ -298,6 +312,7 @@ class Practice extends GeneratedDatabase {
       await _addAppointmentWaitlist();
       await _addAppointmentProgress();
       await _addVisits();
+      await _addHandovers();
     },
   );
 

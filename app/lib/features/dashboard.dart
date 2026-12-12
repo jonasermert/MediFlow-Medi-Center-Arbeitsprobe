@@ -214,6 +214,16 @@ class Dashboard extends ConsumerWidget {
                   onTap: () => context.go('/patients'),
                 ),
               ),
+              if (session.canEdit)
+                Card.filled(
+                  child: ListTile(
+                    leading: const Icon(Icons.swap_horiz),
+                    title: const Text('Schichtübergabe'),
+                    subtitle: const Text('Offene Punkte und Verlauf'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/handover'),
+                  ),
+                ),
             ],
           ),
         ),
