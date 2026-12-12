@@ -17,6 +17,7 @@ get_json summary | jq -e '.sites == [
   {site:"north", waiting:1, called:1, completed:1}
 ]'
 get_json 'queue?site=north' > "$work/north"
+jq -e '.tickets[1] == {code:"A13",stage:"done",version:1}' "$work/north"
 get_json 'queue?site=center' | jq -e '.site == "center" and
   .tickets[0] == {code:"A12", stage:"waiting", version:0}'
 test "$(curl -sS --max-time 5 -o /dev/null -w '%{http_code}' "$base/queue?site=other")" = 400

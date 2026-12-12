@@ -7,9 +7,10 @@ CREATE TABLE demo_tickets (
   version bigint NOT NULL DEFAULT 0 CHECK (version >= 0),
   PRIMARY KEY (site, code)
 );
-INSERT INTO demo_tickets (site, code, stage) VALUES
-  ('center', 'A12', 'waiting'), ('center', 'A13', 'waiting'), ('center', 'B04', 'called'),
-  ('north', 'A12', 'waiting'), ('north', 'A13', 'done'), ('north', 'B04', 'called');
+-- The mobile seed starts A13 at waiting. Nord already completed this ticket.
+INSERT INTO demo_tickets (site, code, stage, version) VALUES
+  ('center', 'A12', 'waiting', 0), ('center', 'A13', 'waiting', 0), ('center', 'B04', 'called', 0),
+  ('north', 'A12', 'waiting', 0), ('north', 'A13', 'done', 1), ('north', 'B04', 'called', 0);
 
 CREATE VIEW queue_summary AS
 SELECT site,
