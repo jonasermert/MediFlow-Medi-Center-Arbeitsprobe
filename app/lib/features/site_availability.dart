@@ -17,9 +17,8 @@ class SiteAvailability extends ConsumerWidget {
     final state = ref.watch(provider);
     final data = state.asData?.value;
     final sync = ref.watch(reservationSyncProvider);
-    final network = ref.watch(reservationApiProvider) != null;
     final now = DateTime.now();
-    final slots = daySlots(day).where((slot) => !network || slot.isAfter(now));
+    final slots = daySlots(day).where((slot) => slot.isAfter(now));
     final colors = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final description = switch (data?.source) {

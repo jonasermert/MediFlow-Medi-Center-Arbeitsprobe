@@ -144,6 +144,33 @@ void main() {
   );
 
   test(
+    'an offline cancellation is delivered even after changing sites',
+    () async {
+      final api = _Api();
+      final c = _desk(api);
+      final db = c.read(databaseProvider);
+      final service = c.read(workspaceProvider);
+      await service.book('Demo', _tomorrow());
+      final worker = c.read(reservationSyncProvider.notifier);
+      await worker.run();
+      final item = (await db.appointments()).single;
+      expect(item.status, BookingStatus.confirmed);
+      api.offline = true;
+      expect(await service.cancel(item.id), isTrue);
+      await worker.run();
+      expect((await db.appointments()).single.status, BookingStatus.cancelling);
+      expect(c.read(reservationSyncProvider).retrySeconds, 2);
+      c.read(sessionProvider.notifier).login(Site.north, Role.reception);
+      api.offline = false;
+      await c.read(reservationSyncProvider.notifier).run();
+      expect(api.sent.last.cancel, isTrue);
+      expect(api.sent.last.id, api.sent.first.id);
+      expect(api.sent.last.site, 'center');
+      expect(await db.appointments(), isEmpty);
+    },
+  );
+
+  test(
     'expired requests need a new slot and ignore a late confirmation',
     () async {
       final db = Practice(NativeDatabase.memory());

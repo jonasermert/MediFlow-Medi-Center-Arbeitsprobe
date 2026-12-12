@@ -32,6 +32,23 @@ Future<void> showBookingForm(
         final availability = dialogRef.watch(
           dayAvailabilityProvider(DateUtils.dateOnly(day)),
         );
+        if (availability.hasError) {
+          return AlertDialog(
+            title: const Text('Zeiten konnten nicht geladen werden'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Schließen'),
+              ),
+              FilledButton(
+                onPressed: () => dialogRef.invalidate(
+                  dayAvailabilityProvider(DateUtils.dateOnly(day)),
+                ),
+                child: const Text('Erneut laden'),
+              ),
+            ],
+          );
+        }
         return BookingDialog(
           day: day,
           occupied: appointments,
@@ -142,19 +159,20 @@ class _BookingDialogState extends State<BookingDialog> {
     final blocked =
         widget.availability?.occupied[widget.site] ?? const <String>{};
     final now = DateTime.now();
+    final checking = widget.connectedMode && widget.availability == null;
     final slots = daySlots(day)
         .where(
           (slot) =>
               !occupied.contains(slot) &&
               !blocked.contains(slotKey(slot)) &&
-              (!widget.connectedMode || slot.isAfter(now)),
+              slot.isAfter(now),
         )
         .toList();
     return AlertDialog(
       scrollable: true,
       title: Text('Termin am ${bookingDate(day)}'),
       content: slots.isEmpty
-          ? const Text('Alle Zeiten belegt.')
+          ? const Text('Keine freie Zeit mehr. Bitte einen anderen Tag wählen.')
           : Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -228,7 +246,9 @@ class _BookingDialogState extends State<BookingDialog> {
                       ChoiceChip(
                         label: Text(bookingTime(slot)),
                         selected: selected == slot,
-                        onSelected: (_) => setState(() => selected = slot),
+                        onSelected: checking
+                            ? null
+                            : (_) => setState(() => selected = slot),
                       ),
                   ],
                 ),
@@ -241,7 +261,7 @@ class _BookingDialogState extends State<BookingDialog> {
         ),
         if (slots.isNotEmpty)
           FilledButton(
-            onPressed: title.isEmpty || !slots.contains(selected)
+            onPressed: checking || title.isEmpty || !slots.contains(selected)
                 ? null
                 : () => Navigator.pop(context, (
                     title: title,
