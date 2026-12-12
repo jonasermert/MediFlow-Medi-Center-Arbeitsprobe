@@ -4,6 +4,12 @@
 
 Private Flutter work sample for the Medic-Center Nürnberg application process. This independent prototype explores a fictional reception workflow. It is not affiliated with Medic-Center and is unsuitable for clinical use.
 
+## Benchmarks
+
+[Development timeline](benchmarks/HISTORY.md) · [Task and performance results](benchmarks/README.md) · [Run MediFlow Bench](https://github.com/jonasermert/medi-center-arbeitsprobe/actions/workflows/bench.yml)
+
+The interval from the first GitHub commit to the merge of PR 7 was **1 h 11 min 39 s**, including waiting and CI. The project uses an independent rubric inspired by Flutter Bench. App timings and code evaluation are reported separately.
+
 ## Two-minute walkthrough
 
 1. Choose **Nürnberg Mitte** and **Empfang**, tap **Demo starten**, then open **Praxisübersicht**. A new database starts with two waiting tickets, one called ticket and three demo profiles.

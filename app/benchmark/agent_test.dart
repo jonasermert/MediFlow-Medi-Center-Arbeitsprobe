@@ -39,22 +39,23 @@ void main() {
   test('owner_lifecycle', () async {
     final service = container.read(workspaceProvider);
     await service.addStaff('Demo 171');
-    final id = (await container.read(staffProvider.future))
-        .singleWhere((s) => s.name == 'Demo 171')
-        .id;
+    final id = (await container.read(
+      staffProvider.future,
+    )).singleWhere((s) => s.name == 'Demo 171').id;
     final task = (await container.read(tasksProvider.future)).first;
     await service.assign(task.id, id);
     await service.renameStaff(id, 'Demo 172');
     expect(
-      (await container.read(staffProvider.future))
-          .singleWhere((s) => s.id == id)
-          .name,
+      (await container.read(
+        staffProvider.future,
+      )).singleWhere((s) => s.id == id).name,
       'Demo 172',
     );
     expect((await container.read(tasksProvider.future)).first.staffId, id);
     await service.removeStaff(id);
-    final updated = (await container.read(tasksProvider.future))
-        .singleWhere((t) => t.id == task.id);
+    final updated = (await container.read(
+      tasksProvider.future,
+    )).singleWhere((t) => t.id == task.id);
     expect(updated.staffId, isNull);
     expect(updated.title, task.title);
     expect(
@@ -70,8 +71,9 @@ void main() {
     final session = container.read(sessionProvider.notifier);
     session.login(Site.north, Role.reception);
     expect(
-      (await container.read(tasksProvider.future))
-          .every((t) => t.staffId == null),
+      (await container.read(
+        tasksProvider.future,
+      )).every((t) => t.staffId == null),
       isTrue,
     );
     session.login(Site.center, Role.reception);

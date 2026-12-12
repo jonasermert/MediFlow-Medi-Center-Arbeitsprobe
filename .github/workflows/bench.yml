@@ -67,6 +67,9 @@ jobs:
           flutter pub get
       - name: Profile five flings in the patient directory
         run: xvfb-run -a flutter drive --profile -d linux --driver=test_driver/bench.dart --target=integration_test/scroll_test.dart
+      - name: Show frame timings
+        run: |
+          jq -r '"### Profiles · Linux Xvfb (profile)\n\n\(.frame_count) frames, five flings. This is not a phone measurement.\n\n| Stage | Mean (ms) | P90 (ms) | Missed budget |\n|---|---:|---:|---:|\n| Build | \(.average_frame_build_time_millis) | \(."90th_percentile_frame_build_time_millis") | \(.missed_frame_build_budget_count) |\n| Raster | \(.average_frame_rasterizer_time_millis) | \(."90th_percentile_frame_rasterizer_time_millis") | \(.missed_frame_rasterizer_budget_count) |"' build/bench/scroll.json >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: mediflow-scroll-linux

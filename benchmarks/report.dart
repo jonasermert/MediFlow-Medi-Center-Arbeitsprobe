@@ -9,27 +9,38 @@ void main() {
   final timeline = read('timeline');
   final eval = read('evaluation');
   final stats = runtime['summary'] as Map;
+  final baseline = jsonDecode(
+    File('benchmarks/baseline.json').readAsStringSync(),
+  );
   final report = StringBuffer('## MediFlow Bench · team-v1\n\n')
     ..writeln(
       'Local task, one code snapshot. No official Flutter Bench score.\n',
     )
     ..writeln(
-      'Outcome **${eval['outcome']}** · Quality **${eval['quality']}** · Weighted **${eval['score']}**\n',
-    )
+      'Outcome **${eval['outcome']}** · Quality **${eval['quality']}** · Weighted **${(100 * eval['score']).toStringAsFixed(1)}/100** (first run 82.5)\n',
+    );
+  for (final checks in [eval['outcomeChecks'], eval['qualityChecks']]) {
+    checks.forEach(
+      (name, pass) => report.writeln('- ${pass ? "PASS" : "FAIL"} · $name'),
+    );
+  }
+  report
     ..writeln(
-      'PR 7 snapshot · ${timeline['repositorySeconds']} s since initial commit, including CI and waiting.\n',
+      '\nGit interval · ${timeline['repositorySeconds']} s since initial commit, including CI and waiting. End commit `${timeline['end'].substring(0, 7)}`.\n',
     )
-    ..writeln('### Linux host timings · Flutter test\n')
-    ..writeln('| Operation | Samples | Median (ms) | P95 (ms) |')
-    ..writeln('|---|---:|---:|---:|');
+    ..writeln('### Host timings · Flutter test\n')
+    ..writeln(
+      '| Operation | Samples | Median (ms) | P95 (ms) | First median (ms) |',
+    )
+    ..writeln('|---|---:|---:|---:|---:|');
   for (final entry in stats.entries) {
     final r = entry.value;
     report.writeln(
-      '| ${entry.key} | ${r['n']} | ${r['medianMs'].toStringAsFixed(3)} | ${r['p95Ms'].toStringAsFixed(3)} |',
+      '| ${entry.key} | ${r['n']} | ${r['medianMs'].toStringAsFixed(4)} | ${r['p95Ms'].toStringAsFixed(3)} | ${baseline['runtime'][entry.key]['medianMs']} |',
     );
   }
   report.writeln(
-    '\nWall-clock samples are diagnostic only. See the separate scroll job for frame timings.',
+    '\nTimings vary across runners. They do not affect the score. See the separate scroll job for frame timings.',
   );
   File('${dir.path}/summary.md').writeAsStringSync(report.toString());
   stdout.write(report);
