@@ -11,6 +11,33 @@ typedef Patient = ({int id, String name});
 
 class Practice extends GeneratedDatabase {
   Practice(super.executor);
+  Future<void> _addVisits() async {
+    await customStatement("""
+      CREATE TABLE visits(
+        id TEXT PRIMARY KEY NOT NULL DEFAULT (lower(hex(randomblob(16)))),
+        patient_id INTEGER REFERENCES patients(id) ON DELETE SET NULL,
+        appointment_id INTEGER REFERENCES appointments(id) ON DELETE SET NULL,
+        arrived INTEGER NOT NULL,
+        area TEXT NOT NULL CHECK(area IN ('main','side')),
+        stage TEXT NOT NULL DEFAULT 'waiting'
+          CHECK(stage IN ('waiting','called','treating','done','voided','absent')),
+        priority INTEGER NOT NULL DEFAULT 0 CHECK(priority IN (0,1)),
+        calls INTEGER NOT NULL DEFAULT 0,
+        version INTEGER NOT NULL DEFAULT 0,
+        revision INTEGER NOT NULL DEFAULT 0,
+        dirty INTEGER NOT NULL DEFAULT 1
+      )
+    """);
+    await customStatement("""
+      CREATE UNIQUE INDEX active_patient ON visits(patient_id)
+      WHERE stage IN ('waiting','called','treating')
+    """);
+    await customStatement("""
+      CREATE UNIQUE INDEX checked_appointment ON visits(appointment_id)
+      WHERE stage NOT IN ('voided','absent')
+    """);
+  }
+
   Future<void> _addTeam() async {
     await customStatement(
       'CREATE TABLE staff(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)',
@@ -224,7 +251,7 @@ class Practice extends GeneratedDatabase {
   }
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   Iterable<TableInfo<Table, dynamic>> get allTables => const [];
@@ -245,6 +272,7 @@ class Practice extends GeneratedDatabase {
       if (from < 9) await _addAppointmentSeries();
       if (from < 10) await _addAppointmentWaitlist();
       if (from < 11) await _addAppointmentProgress();
+      if (from < 12) await _addVisits();
     }),
     onCreate: (_) async {
       await _addOperations();
@@ -269,6 +297,7 @@ class Practice extends GeneratedDatabase {
       await _addAppointmentSeries();
       await _addAppointmentWaitlist();
       await _addAppointmentProgress();
+      await _addVisits();
     },
   );
 
