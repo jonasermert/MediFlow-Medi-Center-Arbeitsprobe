@@ -18,7 +18,9 @@
     "sentences": [
       "Der Empfang in Mitte ist montags bis donnerstags von 07:30 bis 17:00 Uhr geöffnet.",
       "Freitags ist der Empfang von 07:30 bis 14:00 Uhr besetzt."
-    ]
+    ],
+    "version": 1,
+    "status": "approved"
   },
   {
     "id": "N-01",
@@ -39,7 +41,9 @@
     "sentences": [
       "Der Empfang in Nord ist montags bis donnerstags von 08:00 bis 18:00 Uhr geöffnet.",
       "Freitags ist der Empfang von 08:00 bis 15:00 Uhr besetzt."
-    ]
+    ],
+    "version": 1,
+    "status": "approved"
   },
   {
     "id": "M-02",
@@ -61,7 +65,9 @@
     "sentences": [
       "Die Ausgangspost in Mitte wird werktags um 13:30 Uhr abgeholt.",
       "Lege frankierte Briefe bis 13:15 Uhr in die blaue Ablage am Empfang."
-    ]
+    ],
+    "version": 1,
+    "status": "approved"
   },
   {
     "id": "N-02",
@@ -83,7 +89,9 @@
     "sentences": [
       "Die Ausgangspost in Nord wird werktags um 14:30 Uhr abgeholt.",
       "Lege frankierte Briefe bis 14:15 Uhr in die grüne Ablage im Büro."
-    ]
+    ],
+    "version": 1,
+    "status": "approved"
   },
   {
     "id": "M-03",
@@ -103,7 +111,9 @@
     "sentences": [
       "Der Besprechungsraum „Linde“ in Mitte liegt im ersten Stock neben dem Aufzug.",
       "Reserviere ihn im Raumkalender unter „Linde“."
-    ]
+    ],
+    "version": 1,
+    "status": "approved"
   },
   {
     "id": "N-03",
@@ -123,7 +133,9 @@
     "sentences": [
       "Der Besprechungsraum „Eiche“ in Nord liegt im Erdgeschoss gegenüber dem Empfang.",
       "Reserviere ihn im Raumkalender unter „Eiche“."
-    ]
+    ],
+    "version": 1,
+    "status": "approved"
   },
   {
     "id": "A-01",
@@ -143,7 +155,9 @@
     "sentences": [
       "Prüfe vor der Schichtübergabe die offenen Teamaufgaben und ordne jeder Aufgabe eine zuständige Person zu.",
       "Besprich ausstehende Bestätigungen mit der nächsten Schicht."
-    ]
+    ],
+    "version": 1,
+    "status": "approved"
   },
   {
     "id": "A-02",
@@ -164,7 +178,9 @@
     "sentences": [
       "Bei „Zeit bereits belegt“ öffnest du den vorgemerkten Termin und tippst auf „Neue Zeit wählen“.",
       "Wähle einen freien Zeitpunkt und warte auf den Status „Bestätigt“."
-    ]
+    ],
+    "version": 1,
+    "status": "approved"
   },
   {
     "id": "A-03",
@@ -185,7 +201,9 @@
     "sentences": [
       "Änderungen an der Warteliste werden bei fehlender Verbindung lokal gespeichert.",
       "Sobald der Server wieder erreichbar ist, kannst du mit „Jetzt abgleichen“ die Übertragung anstoßen."
-    ]
+    ],
+    "version": 1,
+    "status": "approved"
   },
   {
     "id": "A-04",
@@ -206,7 +224,9 @@
     "sentences": [
       "Trage fehlendes Büromaterial als Teamaufgabe mit Artikel und Menge ein.",
       "Weise die Aufgabe der für Bestellungen zuständigen Person zu."
-    ]
+    ],
+    "version": 1,
+    "status": "approved"
   },
   {
     "id": "L-01",
@@ -224,6 +244,8 @@
     "sentences": [
       "Die Praxisleitung prüft den Monatsbericht am dritten Werktag des Folgemonats.",
       "Sie dokumentiert die Freigabe in der Leitungsmappe."
-    ]
+    ],
+    "version": 1,
+    "status": "approved"
   }
 ]
