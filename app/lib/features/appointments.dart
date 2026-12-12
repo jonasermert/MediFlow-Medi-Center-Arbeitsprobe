@@ -40,6 +40,64 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
 
   Future<void> cancel(Appointment item) async {
     final session = ref.read(sessionProvider);
+    if (item.seriesId != null) {
+      final scope = await chooseAppointmentSeriesScope(
+        context,
+        item,
+        cancelling: true,
+      );
+      if (scope == null || !mounted || session != ref.read(sessionProvider)) {
+        return;
+      }
+      final items = ref.read(appointmentsProvider).asData?.value ?? [];
+      final affected = switch (scope) {
+        AppointmentSeriesScope.single => [item],
+        AppointmentSeriesScope.fromOccurrence =>
+          items
+              .where(
+                (appointment) =>
+                    appointment.seriesId == item.seriesId &&
+                    appointment.seriesIndex! >= item.seriesIndex! &&
+                    !appointment.start.isBefore(DateTime.now()),
+              )
+              .toList(),
+        AppointmentSeriesScope.allFuture =>
+          items
+              .where(
+                (appointment) =>
+                    appointment.seriesId == item.seriesId &&
+                    appointment.start.isAfter(DateTime.now()),
+              )
+              .toList(),
+      };
+      try {
+        final removed = await ref
+            .read(workspaceProvider)
+            .cancelAppointmentSeries(item, scope);
+        if (!removed) {
+          notify('Die Serie hat sich geändert. Bitte erneut prüfen.');
+          return;
+        }
+        final site = ref.read(sessionProvider).site;
+        var reminderError = false;
+        for (final appointment in affected) {
+          try {
+            await cancelReminder(site, appointment.id);
+          } catch (_) {
+            reminderError = true;
+          }
+        }
+        notify(
+          reminderError
+              ? 'Terminabsage gespeichert. Mindestens eine Erinnerung konnte nicht entfernt werden.'
+              : 'Terminabsage gespeichert.',
+        );
+      } catch (_) {
+        notify('Absage fehlgeschlagen. Bitte erneut versuchen.');
+      }
+      return;
+    }
+
     final discard = item.status.needsNewTime;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -243,9 +301,27 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                             item: item,
                             alias: aliases[item.patientId],
                             staffName: staffNames[item.staffId],
+                            onEdit:
+                                editable &&
+                                    !network &&
+                                    item.status == BookingStatus.local &&
+                                    item.start.isAfter(DateTime.now())
+                                ? () => showEditAppointmentForm(
+                                    context,
+                                    ref,
+                                    item,
+                                    appointments: items,
+                                    patients: patients,
+                                    onSaved: (date) => setState(
+                                      () => day = DateUtils.dateOnly(date),
+                                    ),
+                                  )
+                                : null,
                             onCancel:
                                 editable &&
-                                    item.status != BookingStatus.cancelling
+                                    item.status != BookingStatus.cancelling &&
+                                    (item.seriesId == null ||
+                                        item.start.isAfter(DateTime.now()))
                                 ? () => cancel(item)
                                 : null,
                             onRetry: !editable || !network
@@ -282,6 +358,7 @@ class _AppointmentCard extends StatelessWidget {
     required this.item,
     required this.alias,
     required this.staffName,
+    required this.onEdit,
     required this.onCancel,
     required this.onRetry,
   });
@@ -289,6 +366,7 @@ class _AppointmentCard extends StatelessWidget {
   final Appointment item;
   final String? alias;
   final String? staffName;
+  final VoidCallback? onEdit;
   final VoidCallback? onCancel;
   final VoidCallback? onRetry;
 
@@ -322,10 +400,18 @@ class _AppointmentCard extends StatelessWidget {
                 ),
                 if (onCancel != null && status.scheduled)
                   ReminderButton(appointment: item),
+                if (onEdit != null)
+                  IconButton(
+                    tooltip: 'Termin bearbeiten',
+                    onPressed: onEdit,
+                    icon: const Icon(Icons.edit_outlined),
+                  ),
                 if (onCancel != null)
                   IconButton(
                     tooltip: status.needsNewTime
                         ? 'Vormerkung entfernen'
+                        : item.seriesId != null
+                        ? 'Termin oder Serie absagen'
                         : 'Termin absagen',
                     onPressed: onCancel,
                     icon: const Icon(Icons.event_busy_outlined),
@@ -333,6 +419,13 @@ class _AppointmentCard extends StatelessWidget {
               ],
             ),
             Text(item.title, style: theme.textTheme.titleMedium),
+            if (item.seriesId != null &&
+                item.seriesIndex != null &&
+                item.seriesCount != null)
+              Text(
+                'Wöchentliche Serie · ${item.seriesIndex}/${item.seriesCount}',
+                style: theme.textTheme.bodySmall,
+              ),
             if (alias != null) Text(alias!),
             if (staffName != null) Text('Mitarbeitende: $staffName'),
             const SizedBox(height: 8),
