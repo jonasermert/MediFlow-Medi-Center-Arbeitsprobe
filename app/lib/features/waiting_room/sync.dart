@@ -92,15 +92,16 @@ class QueueSync extends Notifier<QueueSyncState> {
     List<TicketRecord>? pending,
     bool refresh = false,
     Duration? retry,
+    DateTime? lastSuccess,
   }) {
     state = QueueSyncState(
       phase,
       pending: pending ?? state.pending,
       revision: state.revision + (refresh ? 1 : 0),
       retryIn: retry,
-      lastSuccess: phase == SyncPhase.online
-          ? DateTime.now()
-          : state.lastSuccess,
+      lastSuccess:
+          lastSuccess ??
+          (phase == SyncPhase.online ? DateTime.now() : state.lastSuccess),
     );
   }
 
@@ -117,6 +118,9 @@ class QueueSync extends Notifier<QueueSyncState> {
     var phase = SyncPhase.online;
     var networking = false;
     try {
+      final previousSuccess = await db.lastSuccessfulSync('tickets');
+      if (!_active(epoch)) return;
+      _publish(SyncPhase.running, lastSuccess: previousSuccess);
       final original = await db.ticketRecords();
       if (!_active(epoch)) return;
       _publish(
@@ -140,6 +144,10 @@ class QueueSync extends Notifier<QueueSyncState> {
         final updated = await db.mergeTickets([reply], sent: row.local);
         refresh = refresh || updated;
       }
+      final successAt = DateTime.now();
+      await db.recordSuccessfulSync('tickets', successAt);
+      if (!_active(epoch)) return;
+      _publish(SyncPhase.running, lastSuccess: successAt);
     } catch (_) {
       phase = networking ? SyncPhase.offline : SyncPhase.storageError;
     }

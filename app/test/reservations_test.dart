@@ -171,6 +171,7 @@ void main() {
       c.read(sessionProvider.notifier).login(Site.north, Role.reception);
       api.offline = false;
       await c.read(reservationSyncProvider.notifier).run();
+      expect(await db.lastSuccessfulSync('reservations'), isNotNull);
       expect(api.sent.last.cancel, isTrue);
       expect(api.sent.last.id, api.sent.first.id);
       expect(api.sent.last.site, 'center');

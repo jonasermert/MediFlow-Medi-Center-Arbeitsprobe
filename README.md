@@ -137,6 +137,8 @@ Die [Server-Demo](#anmeldung-und-rollen) gleicht Ticketcode, Standort, Status un
 
 Die [CI-Prüfung mit zwei Flutter-Clients](app/tool/server_sync_test.dart) nutzt eine eigene Testdatenbank.
 
+Über **Synchronisierung** in der Praxisübersicht siehst du den Abgleich der Warteliste für den aktiven Standort sowie offene Termin-Anfragen und Absagen für die freigegebenen Standorte. Die letzte erfolgreiche Übertragung wird lokal je Standort gespeichert. Termintitel und Profile werden in dieser Ansicht nicht angezeigt; Gäste haben keinen Zugriff.
+
 ### Termine reservieren
 
 1. Starte die [Server-Demo](#anmeldung-und-rollen). Melde dich als `leitung` an. Öffne den Kalender unter **Termine** und wähle einen zukünftigen Tag. Die beiden Standortkarten zeigen an, wie viele halbstündige Zeiten zwischen 08:00 und 18:00 Uhr frei sind. Mit einem Tipp auf eine Karte wechselst du den aktiven Standort der App.
