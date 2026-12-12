@@ -10,6 +10,7 @@ import 'package:mediflow/data/reservation_api.dart';
 import 'package:mediflow/data/reservation_store.dart';
 import 'package:mediflow/data/reservation_sync.dart';
 import 'package:mediflow/data/workspace.dart';
+import 'package:mediflow/domain/booking_schedule.dart';
 import 'package:mediflow/features/appointments.dart';
 
 class _V4 extends Practice {
@@ -58,8 +59,8 @@ ProviderContainer _desk(_Api api) {
 }
 
 DateTime _tomorrow() {
-  final today = DateTime.now();
-  return DateTime(today.year, today.month, today.day + 1, 8);
+  final today = PracticeTime.now();
+  return PracticeTime.at(today.year, today.month, today.day + 1, 8);
 }
 
 Future<void> _calendar(WidgetTester tester, ProviderContainer c) async {
@@ -101,6 +102,7 @@ void main() {
       final db = Practice(NativeDatabase(file));
       final item = (await db.appointments()).single;
       expect(item.status, BookingStatus.local);
+      expect(item.start.isAtSameMomentAs(start), isTrue);
       expect(item.patientId, 7);
       expect(await db.reservationRequests(Site.center), isEmpty);
       expect(await db.retryAppointment(item, start), isTrue);
@@ -110,6 +112,10 @@ void main() {
       final opened = Practice(NativeDatabase(file));
       addTearDown(opened.close);
       expect((await opened.reservationRequests(Site.center)).single, request);
+      expect(request.slot, slotKey(start));
+      final reloaded = (await opened.appointments()).single;
+      expect(reloaded.start.isAtSameMomentAs(start), isTrue);
+      expect(reloaded.patientId, 7);
       expect(await opened.cancelAppointment(item.id), isTrue);
       await opened.applyReservation(request, ReservationReply.confirmed);
       expect(
