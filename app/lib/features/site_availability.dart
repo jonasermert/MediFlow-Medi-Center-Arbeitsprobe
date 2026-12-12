@@ -5,6 +5,7 @@ import '../data/booking_clock.dart';
 import '../data/reservation_sync.dart';
 import '../data/session.dart';
 import '../domain/booking_schedule.dart';
+import 'calendar_controls.dart' show spokenDay;
 
 class SiteAvailability extends ConsumerWidget {
   const SiteAvailability(this.day, {super.key});
@@ -43,37 +44,48 @@ class SiteAvailability extends ConsumerWidget {
       final foreground = selected
           ? colors.onPrimaryContainer
           : colors.onSurface;
-      return Expanded(
-        child: Semantics(
-          selected: selected,
-          button: true,
-          child: Material(
-            color: selected
-                ? colors.primaryContainer
-                : colors.surfaceContainerHigh,
+      final count = free == 1
+          ? 'eine freie Startzeit'
+          : '$free freie Startzeiten';
+      final status = localDemo
+          ? 'Teamkalender'
+          : free == null
+          ? description
+          : '${data?.source == AvailabilitySource.offline ? "Vorläufig " : ""}$count';
+      return Semantics(
+        selected: selected,
+        button: true,
+        enabled: !selected,
+        liveRegion: selected,
+        child: Material(
+          color: selected
+              ? colors.primaryContainer
+              : colors.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            key: ValueKey('calendar-${site.name}'),
             borderRadius: BorderRadius.circular(16),
-            child: InkWell(
-              key: ValueKey('calendar-${site.name}'),
-              borderRadius: BorderRadius.circular(16),
-              onTap: selected
-                  ? null
-                  : () {
-                      final current = ref.read(sessionProvider);
-                      if (current.canEdit && current.sites.contains(site)) {
-                        ref.read(sessionProvider.notifier).switchSite(site);
-                      }
-                    },
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      site.label,
-                      style: text.labelLarge?.copyWith(color: foreground),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
+            onTap: selected
+                ? null
+                : () {
+                    final current = ref.read(sessionProvider);
+                    if (current.canEdit && current.sites.contains(site)) {
+                      ref.read(sessionProvider.notifier).switchSite(site);
+                    }
+                  },
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    site.label,
+                    semanticsLabel: '${site.label}, ${spokenDay(day)}, $status',
+                    style: text.labelLarge?.copyWith(color: foreground),
+                  ),
+                  const SizedBox(height: 4),
+                  ExcludeSemantics(
+                    child: Text(
                       localDemo
                           ? 'Teamkalender'
                           : free == null
@@ -81,8 +93,8 @@ class SiteAvailability extends ConsumerWidget {
                           : '$free frei',
                       style: text.titleLarge?.copyWith(color: foreground),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -90,6 +102,9 @@ class SiteAvailability extends ConsumerWidget {
       );
     }
 
+    final stacked =
+        MediaQuery.sizeOf(context).width < 360 ||
+        MediaQuery.textScalerOf(context).scale(14) >= 21;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
@@ -119,13 +134,27 @@ class SiteAvailability extends ConsumerWidget {
           ),
           Text('Praxiszeit · Europe/Berlin', style: text.labelMedium),
           const SizedBox(height: 6),
-          Row(
-            children: [
-              if (session.sites.contains(Site.center)) siteButton(Site.center),
-              if (session.sites.length > 1) const SizedBox(width: 10),
-              if (session.sites.contains(Site.north)) siteButton(Site.north),
-            ],
-          ),
+          if (stacked)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final site in session.sites)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: siteButton(site),
+                  ),
+              ],
+            )
+          else
+            Row(
+              children: [
+                if (session.sites.contains(Site.center))
+                  Expanded(child: siteButton(Site.center)),
+                if (session.sites.length > 1) const SizedBox(width: 10),
+                if (session.sites.contains(Site.north))
+                  Expanded(child: siteButton(Site.north)),
+              ],
+            ),
           if (sync.retrySeconds case final int seconds)
             Padding(
               padding: const EdgeInsets.only(top: 10),
