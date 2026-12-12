@@ -8,8 +8,7 @@ services:
       DEMO_READER_PASSWORD: ${DEMO_READER_PASSWORD:?Run bash tool/setup.sh}
     volumes:
       - ./db/001-demo.sql:/docker-entrypoint-initdb.d/001-demo.sql:ro
-    tmpfs:
-      - /var/lib/postgresql/data
+      - queue-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "mediflow"]
       interval: 2s
@@ -24,3 +23,5 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:8082:8082"
+volumes:
+  queue-data:
