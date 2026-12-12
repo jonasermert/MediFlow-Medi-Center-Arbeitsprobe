@@ -5,7 +5,8 @@ import 'package:postgres/postgres.dart' as pg;
 import 'package:serverpod/protocol.dart' show Protocol;
 import 'package:serverpod/serverpod.dart';
 
-// Only a GET route is exposed. There are no generated client RPCs yet.
+import 'queue_route.dart';
+
 class WebOnly extends EndpointDispatch {
   @override
   void initializeEndpoints(Server server) {}
@@ -41,11 +42,12 @@ Future<void> main(List<String> args) async {
     pg.Endpoint(
       host: 'db',
       database: 'mediflow',
-      username: 'summary_reader',
+      username: 'queue_sync',
       password: password,
     ),
   ], settings: pg.PoolSettings(sslMode: pg.SslMode.disable));
   final pod = Serverpod(args, Protocol(), WebOnly());
   pod.webServer.addRoute(SummaryRoute(pool), '/api/summary');
+  pod.webServer.addRoute(QueueRoute(pool), '/api/queue');
   await pod.start();
 }
