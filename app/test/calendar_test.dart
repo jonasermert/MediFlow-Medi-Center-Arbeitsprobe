@@ -19,6 +19,7 @@ void main() {
                 title: 'Früher',
                 start: now.subtract(const Duration(days: 1)),
                 patientId: 2,
+                staffId: null,
                 status: BookingStatus.local,
               ),
               (
@@ -26,6 +27,7 @@ void main() {
                 title: 'Später',
                 start: now.add(const Duration(days: 1)),
                 patientId: 2,
+                staffId: null,
                 status: BookingStatus.local,
               ),
               (
@@ -33,6 +35,7 @@ void main() {
                 title: 'Anderes Profil',
                 start: now,
                 patientId: 3,
+                staffId: null,
                 status: BookingStatus.local,
               ),
             ],
@@ -74,6 +77,7 @@ void main() {
                 title: 'Demo',
                 start: DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 8),
                 patientId: null,
+                staffId: null,
                 status: BookingStatus.local,
               ),
             ],
