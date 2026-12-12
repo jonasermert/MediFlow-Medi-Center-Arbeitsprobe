@@ -9,8 +9,8 @@ RUN dart tool/handbook_edit.dart check
 FROM dart:stable
 WORKDIR /service
 ENV PUB_CACHE=/opt/pub-cache
-COPY pubspec.yaml ./
-RUN dart pub get && chmod -R a+rX /opt/pub-cache
+COPY pubspec.yaml pubspec.lock ./
+RUN dart pub get --enforce-lockfile && chmod -R a+rX /opt/pub-cache
 COPY bin/ bin/
 COPY config/ config/
 COPY --from=review /review/knowledge/handbook.json knowledge/handbook.json

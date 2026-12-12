@@ -78,3 +78,14 @@ flutter drive --profile --driver=test_driver/bench.dart --target=integration_tes
 ```
 
 Auf einem Foldable jeweils drei Läufe mit geschlossenem und geöffnetem Display durchführen. Den Bildschirm während eines Laufs unverändert lassen. Nach jedem Lauf `build/bench/scroll.json` unter einem eigenen Namen sichern. Modell, Bildwiederholrate, Betriebssystem und Energiesparmodus festhalten. Nur Werte derselben Konfiguration direkt vergleichen. Die [Flutter-Anleitung zum Profiling](https://docs.flutter.dev/cookbook/testing/integration/profiling) erläutert den Unterschied zwischen Profiling und Debugging.
+
+### Lokale Referenz vom 12. Dezember 2026
+
+Linux x64, Flutter-Testmodus, Dart 3.14.2, fünf Durchläufe mit je fünf Aufwärmrunden und 20 Messungen je Vorgang. Die Werte beschreiben den lokalen SQLite-Test. Für Vergleiche beide Revisionen unter gleichen Bedingungen messen.
+
+| Vorgang | Median in ms | p95 in ms |
+|---|---:|---:|
+| 1.000 Profile lesen | 2,052 | 3,540 |
+| Aufrufen | 1,120 | 2,176 |
+| Buchen | 3,301 | 7,575 |
+| Doppelbuchung ablehnen | 1,775 | 3,332 |

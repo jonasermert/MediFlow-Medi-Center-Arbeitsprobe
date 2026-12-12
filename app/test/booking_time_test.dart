@@ -94,17 +94,21 @@ void main() {
         final db = Practice(NativeDatabase.memory());
         addTearDown(db.close);
         // Query boundary probes only. The booking API rejects these off-grid times.
-        for (final instant in [
-          start.subtract(tick),
-          start,
-          end.subtract(tick),
-          end,
+        // Adjacent probes overlap by 29:59.999. Assign separate resources
+        // so the overlap trigger cannot silently ignore either boundary.
+        final staff = await db.staffMembers();
+        for (final (instant, member) in [
+          (start.subtract(tick), staff.first),
+          (start, staff.last),
+          (end.subtract(tick), staff.first),
+          (end, staff.last),
         ]) {
           await db.customStatement(
-            'INSERT INTO appointments(title,start) VALUES (?,?)',
-            ['Grenze', instant.millisecondsSinceEpoch],
+            'INSERT INTO appointments(title,start,staff_id) VALUES (?,?,?)',
+            ['Grenze', instant.millisecondsSinceEpoch, member.id],
           );
         }
+        expect(await db.appointments(), hasLength(4));
         expect(await db.occupiedSlots(opening.toLocal()), {
           '${day}T00:00',
           '${day}T23:59',

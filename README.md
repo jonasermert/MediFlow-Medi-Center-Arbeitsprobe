@@ -138,6 +138,10 @@ Der Assistent beantwortet organisatorische Fragen auf Deutsch. Verwende ausschli
 
 ### Wartezimmer abgleichen
 
+**Patienten-Check-in** · Unter „Zur Warteliste“ den Check-in öffnen, ein synthetisches Profil suchen und einen Wartebereich wählen. Die App schlägt den ersten geplanten lokalen oder bestätigten Termin des Berliner Tages vor. Für einen Spontanbesuch „Ohne Termin“ auswählen. Die Aufrufnummer begleitet den Besuch über Aufruf und Behandlung bis zum Abschluss. Solange jemand wartet, lässt sich die Ankunft zurücknehmen.
+
+[Drift](app/lib/data/visits.dart) speichert Ankunft und Terminfortschritt in derselben Transaktion. Ein eindeutiger Index verhindert zwei aktive Besuche für dasselbe lokale Profil. Die [Bedienoberfläche](app/lib/features/waiting_room/check_in.dart) zeigt nach dem Einchecken ausschließlich die Aufrufnummer und organisatorische Angaben. Die drei bestehenden Beispieltickets bleiben separat.
+
 Die [Server-Demo](#anmeldung-und-rollen) gleicht Ticketcode, Standort, Status und Version ab. Dieselbe Startoption aktiviert die [Terminreservierung](#termine-reservieren). Profile, Termintitel, Team und Aufgaben bleiben lokal.
 
 1. Melde dich als `mitte` an und öffne die Warteliste. Warte auf **Warteliste abgeglichen**.
@@ -720,6 +724,8 @@ state = [...history, (question: question, busy: false, reply: reply)];
 
 ### Tests und Messwerte
 
+Die Flutter-CI veröffentlicht nach `flutter test --coverage` die Zeilenabdeckung im Jobbericht und `lcov.info` als Artefakt. Nach erfolgreicher Prüfung laufen Gerätesimulation, Builds und die [Zeitzonenmatrix](docs/booking-time.md). Die [Kalenderbedienung](docs/calendar-accessibility.md) und die [Handbuchfreigabe](backend/editorial/README.md) haben eigene Prüfschritte. Das Wartezimmer und die Reservierungen wiederholen fehlgeschlagene Abgleiche nach 2 bis maximal 60 Sekunden. Erfolg oder Sitzungswechsel setzen die Wartezeit zurück.
+
 Die [Präsentationstests](app/test/presentation_test.dart) durchlaufen alle fünf Stationen, vergleichen die Auszüge mit dem Handbuch und kontrollieren, dass der Reset die vorhandene Demo unverändert lässt. Der [Integrationstest](app/integration_test/reception_test.dart) wiederholt die Umbuchung und den Neustart in der Flutter-Engine. Ein [eigener Workflow](.github/workflows/diagrams.yml) rendert alle Mermaid-Diagramme dieser README als SVG.
 
 | Frage | Ergebnis oder Prüfmöglichkeit |
@@ -993,6 +999,8 @@ flutter run --dart-define=MEDIFLOW_SYNC=true
 The assistant covers administrative questions in German. Use fictional data only. [Design and limits](docs/architecture.md#practice-assistant) · [Starting and stopping the service](backend/README.md#local-assistant)
 
 ### Queue synchronization
+
+**Patient check-in** · Open the waiting room, search for a synthetic profile and select a waiting area. Choose a scheduled local or confirmed appointment for the Berlin calendar day or select a walk-in. Follow the ticket through call, treatment and completion. Undo is available while waiting. [Drift](app/lib/data/visits.dart) updates the appointment and visit together and prevents a second active visit for the same local profile. The three original example tickets remain separate.
 
 The [server demo](#sign-in-and-roles) synchronizes site, ticket code, stage and version. The same flag enables [appointment reservations](#appointment-reservations). Profiles, booking titles, staff and tasks stay local.
 
@@ -1579,6 +1587,8 @@ state = [...history, (question: question, busy: false, reply: reply)];
 </details>
 
 ### Tests and benchmarks
+
+Flutter CI reports line coverage and archives `lcov.info` after `flutter test --coverage`. Successful checks unlock integration tests, builds and the [time zone matrix](docs/booking-time.md). See the [calendar accessibility notes](docs/calendar-accessibility.md) and [handbook review process](backend/editorial/README.md). Queue and reservation retries back off from two to sixty seconds and reset on success or session change.
 
 The [presentation tests](app/test/presentation_test.dart) cover all five stations, compare the excerpts with the handbook and verify that a reset leaves existing demo data intact. The [integration test](app/integration_test/reception_test.dart) repeats the booking change and reset in the Flutter engine. A [dedicated workflow](.github/workflows/diagrams.yml) renders every Mermaid diagram in this README as SVG.
 

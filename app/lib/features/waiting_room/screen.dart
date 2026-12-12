@@ -5,6 +5,7 @@ import '../../data/session.dart';
 import 'queue.dart';
 import 'sync.dart';
 import 'sync_panel.dart';
+import 'check_in.dart';
 
 class WaitingRoom extends ConsumerWidget {
   const WaitingRoom({super.key});
@@ -54,6 +55,7 @@ class WaitingRoom extends ConsumerWidget {
                 Text('Wartezimmer', style: theme.textTheme.headlineMedium),
                 Text('${session.site.label} · Demodaten'),
                 const SyncPanel(),
+                if (session.canEdit) const VisitPanel(),
                 Wrap(
                   spacing: 8,
                   children: [

@@ -111,13 +111,13 @@ autumn_slot=${autumn_day}T09:00
 # Berliner Wandzeiten außerhalb der doppeldeutigen und nicht existierenden 02-Uhr-Stunde.
 availability "$spring_day" | jq -e --arg slot "$spring_slot" \
   '[.occupied[] | select(.site=="center" and .slot==$slot)] | length == 0'
-send_request "$(printf '%032x' 7)" reserve center "$spring_slot" spring
+send_request "$(printf '%032x' 10)" reserve center "$spring_slot" spring
 expect_result spring 200 confirmed
 availability "$spring_day" | jq -e --arg slot "$spring_slot" \
   '.occupied | any(.site=="center" and .slot==$slot)'
 availability "$autumn_day" | jq -e --arg slot "$autumn_slot" \
   '[.occupied[] | select(.site=="north" and .slot==$slot)] | length == 0'
-send_request "$(printf '%032x' 8)" reserve north "$autumn_slot" autumn
+send_request "$(printf '%032x' 11)" reserve north "$autumn_slot" autumn
 expect_result autumn 200 confirmed
 availability "$autumn_day" | jq -e --arg slot "$autumn_slot" \
   '.occupied | any(.site=="north" and .slot==$slot)'
