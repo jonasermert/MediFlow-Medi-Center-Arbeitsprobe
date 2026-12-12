@@ -163,24 +163,25 @@ extension ReservationStore on Practice {
   Future<void> applyReservation(
     ReservationRequest request,
     ReservationReply reply,
-  ) async {
+  ) => transaction(() async {
     if (request.cancel) {
       if (reply != ReservationReply.cancelled) throw const FormatException();
       await customStatement(
         "DELETE FROM appointments WHERE request_id=? AND booking_state='cancelling'",
         [request.id],
       );
-      return;
+    } else {
+      final status = switch (reply) {
+        ReservationReply.confirmed => BookingStatus.confirmed,
+        ReservationReply.expired => BookingStatus.expired,
+        ReservationReply.conflict ||
+        ReservationReply.cancelled => BookingStatus.conflict,
+      };
+      await customStatement(
+        "UPDATE appointments SET booking_state=? WHERE request_id=? AND booking_state='pending'",
+        [status.name, request.id],
+      );
     }
-    final status = switch (reply) {
-      ReservationReply.confirmed => BookingStatus.confirmed,
-      ReservationReply.expired => BookingStatus.expired,
-      ReservationReply.conflict ||
-      ReservationReply.cancelled => BookingStatus.conflict,
-    };
-    await customStatement(
-      "UPDATE appointments SET booking_state=? WHERE request_id=? AND booking_state='pending'",
-      [status.name, request.id],
-    );
-  }
+    await recordSuccessfulSync('reservations', DateTime.now());
+  });
 }
