@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/practice.dart';
 import '../../data/session.dart';
+import 'sync.dart';
 
 enum Stage {
   waiting('Wartet', 'Aufrufen'),
@@ -22,9 +23,13 @@ final queueProvider = AsyncNotifierProvider<QueueController, Tickets>(
 class QueueController extends AsyncNotifier<Tickets> {
   (String, Stage)? _previous;
   bool _busy = false;
+  int _generation = 0;
 
   @override
   Future<Tickets> build() async {
+    _generation++;
+    ref.watch(sessionProvider);
+    ref.watch(queueSyncProvider.select((s) => s.revision));
     _previous = null;
     final rows = await ref.watch(databaseProvider).tickets();
     return Map.unmodifiable(
@@ -49,14 +54,32 @@ class QueueController extends AsyncNotifier<Tickets> {
   }
 
   Future<void> _write(String id, Stage next, (String, Stage)? history) async {
-    if (_busy || !ref.read(sessionProvider).canEdit) return;
+    final session = ref.read(sessionProvider);
+    final current = state.asData?.value[id];
+    if (_busy ||
+        current == null ||
+        !session.canEdit ||
+        ref.read(queueSyncProvider).blocked(id)) {
+      return;
+    }
+    final generation = _generation;
     _busy = true;
     try {
-      await ref.read(databaseProvider).setStage(id, next.name);
+      final saved = await ref
+          .read(databaseProvider)
+          .setStage(id, next.name, expected: current.name);
+      if (!ref.mounted || session != ref.read(sessionProvider)) return;
+      if (saved) ref.read(queueSyncProvider.notifier).changed();
+      if (!saved || generation != _generation) {
+        ref.invalidateSelf();
+        return;
+      }
       _previous = history;
       state = AsyncData(Map.unmodifiable({...state.requireValue, id: next}));
     } catch (error, stack) {
-      state = AsyncError(error, stack);
+      if (ref.mounted && generation == _generation) {
+        state = AsyncError(error, stack);
+      }
     } finally {
       _busy = false;
     }
