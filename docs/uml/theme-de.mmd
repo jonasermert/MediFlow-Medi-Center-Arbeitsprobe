@@ -1,0 +1,14 @@
+sequenceDiagram
+  actor OS as Betriebssystem
+  participant Setup as MediFlow Theme-Setup
+  participant Jonas as Jonas Theme
+  participant App as MaterialApp
+  participant Widgets as material_ui-Widgets
+  loop Einmal je Helligkeit beim Start
+    Setup->>Jonas: AppTheme und Token-Extensions lesen
+    Jonas-->>Setup: Farb- und Texttokens
+    Setup->>Setup: _appTheme(brightness) erstellen
+    Setup->>App: Helles und dunkles Theme übergeben
+  end
+  OS->>App: Aktuelle Systemhelligkeit
+  App->>Widgets: ThemeMode.system wählt die Palette
