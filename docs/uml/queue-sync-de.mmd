@@ -1,0 +1,23 @@
+flowchart TD
+  Edit["Änderung"] --> Store["Lokal speichern"]
+  Store --> UI["Anzeige aktualisieren"]
+  Store --> Queue["Ausstehende Änderungen"]
+  Queue --> Online{"Server erreichbar?"}
+  Online -->|Nein| Retry["Später versuchen"]
+  Retry --> Queue
+  Online -->|Ja| Fetch["Serverstand laden"]
+  Fetch --> Diff{"Version abweichend?"}
+  Diff -->|Nein| Send["Status mit Version senden"]
+  Diff -->|Ja| Same{"Gleicher Status?"}
+  Same -->|Ja| Confirm["Bestätigen"]
+  Same -->|Nein| Review{"Stand auswählen"}
+  Send -->|409| Review
+  Send -->|200| Confirm
+  Review -->|Lokal| Queue
+  Review -->|Server| Confirm
+
+  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
+  classDef success fill:#066448,stroke:#30A67C,color:#FFFFFF
+  class Confirm success
+  classDef failure fill:#A1293A,stroke:#EC6B7E,color:#FFFFFF
+  class Retry,Review failure

@@ -1,0 +1,21 @@
+flowchart TD
+  Chat["Frage aus Flutter"] --> Access{"Konto und Standort erlaubt?"}
+  Access -->|Nein| Deny["Anfrage ablehnen"]
+  Access -->|Ja| Scope["Handbuch nach Rolle und Standort filtern"]
+  Scope --> Search["Wortvektoren vergleichen"]
+  Search --> Match{"Belege gefunden?"}
+  Match -->|Nein| Stop["Kein passender Beleg"]
+  Match -->|Ja| Enabled{"Lokale KI aktiv?"}
+  Enabled -->|Nein| Extract["Originalauszüge"]
+  Enabled -->|Ja| Model["Antwort aus Belegsätzen bilden"]
+  Model --> Check{"Jeder Satz eindeutig belegt?"}
+  Check -->|Nein oder Ausfall| Extract
+  Check -->|Ja| Answer["Geprüfte Sätze"]
+  Extract --> Cite["Quellen aufklappen"]
+  Answer --> Cite
+
+  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
+  classDef success fill:#066448,stroke:#30A67C,color:#FFFFFF
+  class Answer success
+  classDef failure fill:#A1293A,stroke:#EC6B7E,color:#FFFFFF
+  class Deny,Stop failure

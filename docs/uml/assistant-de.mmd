@@ -11,22 +11,18 @@ sequenceDiagram
   R->>P: Sitzung, Rolle und Standorte prüfen
   P-->>R: Treffer oder leeres Ergebnis
   alt Freigabe erloschen
-    rect rgb(161, 41, 58)
-      R-->>A: 401
-      A-->>C: Fehler
-    end
+    %% failure
+    R-->>A: 401
+    A-->>C: Fehler
   else Freigabe gültig
-    rect rgb(6, 100, 72)
-      R-->>A: 200
-      A-->>C: AssistantReply
-    end
+    %% success
+    R-->>A: 200
+    A-->>C: AssistantReply
     alt Verlauf oder Sitzung gewechselt
-      rect rgb(161, 41, 58)
-        C->>C: Antwort verwerfen
-      end
+      %% failure
+      C->>C: Antwort verwerfen
     else Anfrage noch aktuell
-      rect rgb(6, 100, 72)
-        C->>C: Verlauf aktualisieren
-      end
+      %% success
+      C->>C: Verlauf aktualisieren
     end
   end

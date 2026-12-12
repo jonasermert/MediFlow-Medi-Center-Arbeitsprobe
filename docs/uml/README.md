@@ -1,15 +1,22 @@
-# Sequenzdiagramme der MediFlow-README
+# Diagramme der MediFlow-README
 
-Die acht SVGs verwenden dieselbe blaue Farbpalette im hellen und dunklen GitHub-Design. Jede Grafik hat eine gleichnamige Mermaid-Quelle. `-de` und `-en` kennzeichnen die Sprache. Die [gemeinsame Konfiguration](theme.json) legt Hintergrund, Teilnehmer, Schrift und Linien fest. Die farbigen Abschnitte stehen als `rect` in den Quellen. Grün kennzeichnet eine erfolgreiche Antwort, Rot einen Konflikt, eine Ablehnung oder eine verworfene Antwort.
+Die [README](../../README.md#uml-und-code) bindet jedes Diagramm als SVG mit weißer Zeichenfläche ein. So bleibt die Darstellung auch im dunklen GitHub-Design gleich. Der Link unter jedem Bild öffnet die zugehörige Mermaid-Quelle. Die Endungen `-de` und `-en` kennzeichnen die Sprache.
 
-## Grafiken aktualisieren
+- Die [Farbkonfiguration](theme.json) verwendet weiße Schrift auf blauen, grünen und roten Kästchen. Pfeile und freistehender Text sind dunkel.
+- In Sequenzdiagrammen kennzeichnet ein Kommentar `%% success` oder `%% failure` unmittelbar vor einer Nachricht das Ergebnis. Der [Renderer](render.cjs) hinterlegt nur den Text dieser Nachricht. Die markierte Nachricht muss im jeweiligen Diagramm eindeutig sein.
+- In den übrigen Diagrammen stehen die Farben bei den Knoten in den Mermaid-Quellen. Alle Ergebnisse sind auch durch Text erkennbar.
 
-Ändere die beiden Sprachfassungen eines Ablaufs gemeinsam. Mit Mermaid CLI 11.12.0 im Suchpfad erzeugst du die Grafiken im Repository-Stamm wie folgt.
+## SVG-Dateien aktualisieren
+
+Ändere die betreffenden Sprachfassungen gemeinsam. Die folgenden Befehle verwenden Node.js und installieren die Werkzeuge in einem temporären Verzeichnis. Starte sie im Repository-Stamm mit Bash oder Zsh. Für die Flutter-App werden diese Werkzeuge nicht benötigt.
 
 ```sh
-for src in docs/uml/*.mmd; do
-  mmdc -i "$src" -o "${src%.mmd}.svg" -c docs/uml/theme.json -b '#0E2D51' -w 1600
-done
+tools_dir=$(mktemp -d)
+npm install --prefix "$tools_dir" --ignore-scripts mermaid@11.12.0 playwright@1.62.1 svgo@4.0.0
+"$tools_dir/node_modules/.bin/playwright" install chromium
+NODE_PATH="$tools_dir/node_modules" node docs/uml/render.cjs
 ```
 
-Prüfe die Beschriftungen in der [README](../../README.md#uml-und-code) und übernimm Quellen und Grafiken gemeinsam. Der [Workflow](../../.github/workflows/diagrams.yml) prüft die Verlinkung, das Vorhandensein der SVG-Dateien und die Renderbarkeit der Quellen. Er vergleicht die Bildinhalte nicht.
+Wenn Chromium bereits installiert ist, kannst du statt des Installationsschritts die Umgebungsvariable `CHROMIUM_PATH` auf die ausführbare Datei setzen.
+
+Prüfe die Beschriftungen und Linien in den neu erzeugten Bildern. Übernimm die Quellen und die zugehörigen SVGs gemeinsam. Der [Workflow](../../.github/workflows/diagrams.yml) prüft die Verlinkung, den weißen Hintergrund und die Renderbarkeit der Mermaid-Quellen. Die Sichtprüfung bleibt ein eigener Schritt.

@@ -1,0 +1,29 @@
+classDiagram
+  class ReservationApi {
+    <<interface>>
+    +occupied(DateTime day)
+    +submit(ReservationRequest request)
+  }
+  class TourReservations {
+    +DateTime first
+    +DateTime replacement
+    +submit(ReservationRequest request)
+  }
+  class ServerpodReservations {
+    +submit(ReservationRequest request)
+  }
+  class ReservationSync {
+    +changed()
+    +run()
+  }
+  class Practice
+  ReservationApi <|.. TourReservations
+  ReservationApi <|.. ServerpodReservations
+  ReservationSync ..> ReservationApi : submit
+  ReservationSync ..> Practice : applyReservation
+
+  style ReservationApi fill:#155BA6,stroke:#4798E6,color:#FFFFFF
+  style TourReservations fill:#155BA6,stroke:#4798E6,color:#FFFFFF
+  style ServerpodReservations fill:#155BA6,stroke:#4798E6,color:#FFFFFF
+  style ReservationSync fill:#155BA6,stroke:#4798E6,color:#FFFFFF
+  style Practice fill:#155BA6,stroke:#4798E6,color:#FFFFFF

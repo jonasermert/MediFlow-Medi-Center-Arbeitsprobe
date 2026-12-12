@@ -285,22 +285,9 @@ Die [CI-Prüfung mit zwei Flutter-Clients](app/tool/server_sync_test.dart) nutzt
 
 **Übersicht → Schichtübergabe** öffnet die Vorschau am aktuellen Standort. Sie enthält offene Aufgaben samt Zuständigkeit, ausstehende Bestätigungen, laufende Besuche und Abgleichkonflikte. Empfang und Praxisleitung können eine kurze Notiz ergänzen. Unter „Verlauf“ lässt sich eine gespeicherte Übergabe aufklappen und genau einmal bestätigen.
 
-```mermaid
-flowchart TD
-    A["Vorschau öffnen"] --> B["Notiz ergänzen"]
-    B --> C{"Stand unverändert?"}
-    C -->|Nein| D["Vorschau neu laden"]
-    D --> B
-    C -->|Ja| E["Übergabe speichern"]
-    E --> F["Verlauf prüfen"]
-    F --> G["Übernahme bestätigen"]
+![Die App prüft die Vorschau vor dem Speichern der Übergabe.](docs/uml/handover-de.svg)
 
-  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  classDef success fill:#066448,stroke:#30A67C,color:#FFFFFF
-  class E,G success
-  classDef failure fill:#A1293A,stroke:#EC6B7E,color:#FFFFFF
-  class D failure
-```
+[Mermaid-Quelle](docs/uml/handover-de.mmd)
 
 Der [Drift-Speicher](app/lib/data/handover.dart) liest die offenen Punkte beim Speichern in derselben Transaktion erneut. Bei Änderungen muss der Empfang die aktualisierte Vorschau prüfen. Eine Bestätigung setzt Zeitpunkt und Konto beziehungsweise lokale Rolle nur bei noch offener Übernahme. Sie schließt keine Aufgabe und verändert keinen Besuch. Der Verlauf bleibt am **selben Gerät und Standort**, auch in der Serverdemo. Nur synthetische Notizen verwenden.
 
@@ -494,36 +481,9 @@ Die App bezieht [`jonas_theme`](app/pubspec.yaml) aus `jonasermert/Blog-App`, fe
 
 Das Klassendiagramm zeigt, wie die Jonas-Tokens in das Theme der bestehenden Widgets gelangen. Das Sequenzdiagramm zeigt die Erstellung beider Varianten und die Auswahl zur Laufzeit.
 
-```mermaid
-classDiagram
-  direction TB
-  class JonasTheme {
-    +AppTheme.light
-    +AppTheme.dark
-    +TwColorExtension
-    +TwTextExtension
-    +TwTypography
-  }
-  class _appTheme {
-    +ThemeData create(Brightness)
-  }
-  class MaterialUiThemeData
-  class MaterialApp
-  class ExistingMaterialUiWidgets
-  class AppThemeWidgetTest
-  JonasTheme ..> _appTheme : liefert Tokens
-  _appTheme ..> MaterialUiThemeData : bildet ab
-  MaterialUiThemeData ..> MaterialApp : helles und dunkles Theme
-  MaterialApp ..> ExistingMaterialUiWidgets : vererbte Gestaltung
-  AppThemeWidgetTest ..> MaterialUiThemeData : prüft beide Modi
+![Der Adapter überträgt Farben und Texte von Jonas Theme auf die Widgets.](docs/uml/theme-adapter-de.svg)
 
-  style JonasTheme fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style _appTheme fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style MaterialUiThemeData fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style MaterialApp fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style ExistingMaterialUiWidgets fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style AppThemeWidgetTest fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-```
+[Mermaid-Quelle](docs/uml/theme-adapter-de.mmd)
 
 ![Das Betriebssystem wählt beim Start zwischen den beiden vorbereiteten Themes.](docs/uml/theme-de.svg)
 
@@ -556,7 +516,7 @@ themeMode: ThemeMode.system,
 
 ### UML und Code
 
-**Farblegende** · Blau zeigt den regulären Ablauf, Grün eine erfolgreiche Bestätigung und Rot einen Konflikt, eine Ablehnung oder einen nötigen neuen Versuch. Die Beschriftung nennt jeweils das Ergebnis.
+**Farblegende** · Auf weißem Grund stehen blaue Kästchen für reguläre Schritte, grüne für erfolgreiche Ergebnisse und rote für Konflikte, Ablehnungen oder nötige Wiederholungen. Die Beschriftung erklärt das Ergebnis auch ohne Farbe.
 
 **Was passiert nach dem Tipp auf „09:00 vormerken“?** Das Klassendiagramm zeigt, welche Implementierung die App aufruft. Die Sequenzdiagramme liest du von oben nach unten. Das Zustandsdiagramm zeigt, welche Antworten einen Termin noch ändern dürfen. Die Namen im Diagramm findest du im Dart-Code wieder.
 
@@ -572,37 +532,9 @@ themeMode: ThemeMode.system,
 
 Für die Präsentation möchte ich den Konflikt jedes Mal vorführen können. Dazu tausche ich die Implementierung von [`ReservationApi`](app/lib/data/reservation_api.dart) aus. Im Serverbetrieb spricht `ServerpodReservations` per HTTP mit dem Backend. Im Rundgang antwortet `TourReservations` direkt auf dem Gerät.
 
-```mermaid
-classDiagram
-  class ReservationApi {
-    <<interface>>
-    +occupied(DateTime day)
-    +submit(ReservationRequest request)
-  }
-  class TourReservations {
-    +DateTime first
-    +DateTime replacement
-    +submit(ReservationRequest request)
-  }
-  class ServerpodReservations {
-    +submit(ReservationRequest request)
-  }
-  class ReservationSync {
-    +changed()
-    +run()
-  }
-  class Practice
-  ReservationApi <|.. TourReservations
-  ReservationApi <|.. ServerpodReservations
-  ReservationSync ..> ReservationApi : submit
-  ReservationSync ..> Practice : applyReservation
+![ReservationSync nutzt für Präsentation und Server dieselbe Schnittstelle.](docs/uml/reservation-api-de.svg)
 
-  style ReservationApi fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style TourReservations fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style ServerpodReservations fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style ReservationSync fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style Practice fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-```
+[Mermaid-Quelle](docs/uml/reservation-api-de.mmd)
 
 Die gestrichelten Pfeile mit Dreieck kennzeichnen die Implementierungen des Interfaces. [`ReservationSync`](app/lib/data/reservation_sync.dart) hängt nur von diesem Vertrag ab. Der Dienst liest offene Anfragen aus `Practice` und trägt das Ergebnis über die Dart-Extension `ReservationStore` ein.
 
@@ -689,32 +621,9 @@ WHERE id=? AND booking_state=? AND start=?
 
 Im Serverbetrieb bleibt der Platz während `cancelling` lokal belegt. Die Startpfeile stehen für das Anlegen, die Endpunkte für das Entfernen der Zeile. Für `local`, `conflict` und `expired` genügt lokales Löschen.
 
-```mermaid
-stateDiagram-v2
-  direction LR
-  [*] --> local : ohne API
-  [*] --> pending : mit API
-  local --> pending : einreichen
-  pending --> confirmed : Zusage
-  pending --> conflict : belegt oder storniert
-  pending --> expired : Zeit verstrichen
-  conflict --> pending : neue Zeit
-  expired --> pending : neue Zeit
-  pending --> cancelling : absagen
-  confirmed --> cancelling : absagen
-  cancelling --> cancelling : späte Zusage ignoriert
-  cancelling --> [*] : Absage bestätigt
-  local --> [*] : löschen
-  conflict --> [*] : verwerfen
-  expired --> [*] : verwerfen
+![Eine späte Zusage hebt eine laufende Absage nicht auf.](docs/uml/reservation-states-de.svg)
 
-  classDef regular fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  class local,pending,cancelling regular
-  classDef success fill:#066448,stroke:#30A67C,color:#FFFFFF
-  class confirmed success
-  classDef failure fill:#A1293A,stroke:#EC6B7E,color:#FFFFFF
-  class conflict,expired failure
-```
+[Mermaid-Quelle](docs/uml/reservation-states-de.mmd)
 
 Die Antwort auf den Buchungsversuch kann erst nach dem Tipp auf **Absagen** eintreffen. [`applyReservation`](app/lib/data/reservation_store.dart) prüft deshalb die Anfrage-ID und den aktuellen Status direkt beim Schreiben.
 
@@ -818,7 +727,7 @@ state = [...history, (question: question, busy: false, reply: reply)];
 
 Die Flutter-CI veröffentlicht nach `flutter test --coverage` die Zeilenabdeckung im Jobbericht und `lcov.info` als Artefakt. Nach erfolgreicher Prüfung laufen Gerätesimulation, Builds und die [Zeitzonenmatrix](docs/booking-time.md). Die [Kalenderbedienung](docs/calendar-accessibility.md) und die [Handbuchfreigabe](backend/editorial/README.md) haben eigene Prüfschritte. Das Wartezimmer und die Reservierungen wiederholen fehlgeschlagene Abgleiche nach 2 bis maximal 60 Sekunden. Erfolg oder Sitzungswechsel setzen die Wartezeit zurück.
 
-Die [Präsentationstests](app/test/presentation_test.dart) durchlaufen alle fünf Stationen, vergleichen die Auszüge mit dem Handbuch und kontrollieren, dass der Reset die vorhandene Demo unverändert lässt. Der [Integrationstest](app/integration_test/reception_test.dart) wiederholt die Umbuchung und den Neustart in der Flutter-Engine. Ein [eigener Workflow](.github/workflows/diagrams.yml) rendert die eingebetteten Diagramme und die [Quellen der Sequenzdiagramme](docs/uml/) als SVG.
+Die [Präsentationstests](app/test/presentation_test.dart) durchlaufen alle fünf Stationen, vergleichen die Auszüge mit dem Handbuch und kontrollieren, dass der Reset die vorhandene Demo unverändert lässt. Der [Integrationstest](app/integration_test/reception_test.dart) wiederholt die Umbuchung und den Neustart in der Flutter-Engine. Ein [eigener Workflow](.github/workflows/diagrams.yml) prüft die [Mermaid-Quellen](docs/uml/) und die zugehörigen SVG-Dateien.
 
 | Frage | Ergebnis oder Prüfmöglichkeit |
 |---|---|
@@ -836,137 +745,42 @@ Ab 720 logischen Pixeln Fensterbreite wechselt die Navigation an den linken Rand
 
 **Navigation**
 
-```mermaid
-flowchart TD
-  Login["Lokale Demo oder Anmeldung"] --> Access{"Zugang"}
-  Login --> Tour["Präsentation starten"]
-  Tour --> Memory["Fünf Stationen mit eigenen Demodaten"]
-  Access -->|Servergast| Counts["Anonyme Ticketzahlen"]
-  Access -->|Praxiskonto oder lokale Demo| Home["Praxisübersicht"]
-  Home --> Patients["Kartei"]
-  Home --> Calendar["Termine"]
-  Home --> Queue["Wartezimmer"]
-  Home --> Tasks["Aufgaben"]
-  Patients --> Profile["Profil und Verlauf"]
-  Profile --> Slots["Termin buchen"]
-  Profile --> Alias["Profil bearbeiten"]
-  Calendar --> Slots
-  Slots --> Reminders["Lokale Erinnerung"]
-  Queue --> Call["Aufrufen und abschließen"]
-  Tasks --> Filter["Offen und erledigt"]
-  Tasks --> Team["Team und Zuweisung"]
-  Home -->|Praxiskonto| Assistant["Praxisassistent"]
-  Assistant --> Docs["Handbuch und Quellen"]
+![Von der Anmeldung zur Präsentation, Gastansicht oder Praxisübersicht.](docs/uml/navigation-de.svg)
 
-  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-```
+[Mermaid-Quelle](docs/uml/navigation-de.mmd)
 
 **Datenfluss.** Die App schreibt über Drift in die lokale Datei des ausgewählten Standorts. Die Server-Demo ergänzt den Abgleich von Tickets und Reservierungen sowie den Zugriff auf das Praxishandbuch. Gestrichelte Verbindungen zeigen geplante Erweiterungen.
 
-```mermaid
-flowchart TD
-  UI["Flutter und Material UI"] --> Routes["GoRouter"]
-  Routes --> State["Riverpod"]
-  State --> Logic["Controller und Dienste"]
-  Logic --> Local["Drift"]
-  Local --> DB["SQLite pro Standort"]
-  Logic <--> Client["Tickets, Reservierungen und Fragen"]
-  Client <--> Server["Serverpod"]
-  Server --> Auth["Sitzung und Standort prüfen"]
-  Auth --> PG["PostgreSQL"]
-  Server -.-> Cache["Redis"]
-  Auth --> KB["Freigegebene Abschnitte"]
-  KB --> AI["Lokales Modell bei aktivierter KI"]
+![Riverpod verbindet die Oberfläche mit Drift und den Serverdiensten.](docs/uml/data-flow-de.svg)
 
-  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-```
+[Mermaid-Quelle](docs/uml/data-flow-de.mmd)
 
 <details>
 <summary>Offline-Synchronisierung im Wartezimmer</summary>
 
 Für jedes Ticket zählt der zuletzt lokal gespeicherte Status. Der Empfang kann bei abweichenden Versionen den lokalen oder den entfernten Stand wählen.
 
-```mermaid
-flowchart TD
-  Edit["Änderung"] --> Store["Lokal speichern"]
-  Store --> UI["Anzeige aktualisieren"]
-  Store --> Queue["Ausstehende Änderungen"]
-  Queue --> Online{"Server erreichbar?"}
-  Online -->|Nein| Retry["Später versuchen"]
-  Retry --> Queue
-  Online -->|Ja| Fetch["Serverstand laden"]
-  Fetch --> Diff{"Version abweichend?"}
-  Diff -->|Nein| Send["Status mit Version senden"]
-  Diff -->|Ja| Same{"Gleicher Status?"}
-  Same -->|Ja| Confirm["Bestätigen"]
-  Same -->|Nein| Review{"Stand auswählen"}
-  Send -->|409| Review
-  Send -->|200| Confirm
-  Review -->|Lokal| Queue
-  Review -->|Server| Confirm
+![Der Ticketabgleich erkennt Versionskonflikte und bietet die Auswahl des gültigen Stands an.](docs/uml/queue-sync-de.svg)
 
-  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  classDef success fill:#066448,stroke:#30A67C,color:#FFFFFF
-  class Confirm success
-  classDef failure fill:#A1293A,stroke:#EC6B7E,color:#FFFFFF
-  class Retry,Review failure
-```
+[Mermaid-Quelle](docs/uml/queue-sync-de.mmd)
 
 </details>
 
 <details>
 <summary>Terminreservierung und Konflikte</summary>
 
-```mermaid
-flowchart TD
-  Pick["Standort und Zeit wählen"] --> Save["Lokal vormerken"]
-  Save --> Send{"Server erreichbar?"}
-  Send -->|Nein| Retry["Später erneut senden"]
-  Retry --> Send
-  Send -->|Ja| Claim{"Zeit noch frei?"}
-  Claim -->|Ja| Confirm["Bestätigt"]
-  Claim -->|Nein| Conflict["Belegt oder verstrichen"]
-  Conflict -->|Ersatzzeit| Pick
-  Conflict -->|Verwerfen| Remove["Vormerkung entfernen"]
-  Save -->|Absagen| Cancel["Absage vormerken"]
-  Confirm -->|Absagen| Cancel
-  Cancel -->|Bestätigt| Released["Zeit freigeben"]
+![Der Empfang kann eine belegte Zeit ändern oder die Vormerkung verwerfen.](docs/uml/slot-conflict-de.svg)
 
-  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  classDef success fill:#066448,stroke:#30A67C,color:#FFFFFF
-  class Confirm,Released success
-  classDef failure fill:#A1293A,stroke:#EC6B7E,color:#FFFFFF
-  class Conflict,Retry failure
-```
+[Mermaid-Quelle](docs/uml/slot-conflict-de.mmd)
 
 </details>
 
 <details>
 <summary>Praxisassistent und Quellenprüfung</summary>
 
-```mermaid
-flowchart TD
-  Chat["Frage aus Flutter"] --> Access{"Konto und Standort erlaubt?"}
-  Access -->|Nein| Deny["Anfrage ablehnen"]
-  Access -->|Ja| Scope["Handbuch nach Rolle und Standort filtern"]
-  Scope --> Search["Wortvektoren vergleichen"]
-  Search --> Match{"Belege gefunden?"}
-  Match -->|Nein| Stop["Kein passender Beleg"]
-  Match -->|Ja| Enabled{"Lokale KI aktiv?"}
-  Enabled -->|Nein| Extract["Originalauszüge"]
-  Enabled -->|Ja| Model["Antwort aus Belegsätzen bilden"]
-  Model --> Check{"Jeder Satz eindeutig belegt?"}
-  Check -->|Nein oder Ausfall| Extract
-  Check -->|Ja| Answer["Geprüfte Sätze"]
-  Extract --> Cite["Quellen aufklappen"]
-  Answer --> Cite
+![Rolle, Standort und Belege bestimmen, welche Antwort der Assistent zeigen darf.](docs/uml/evidence-de.svg)
 
-  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  classDef success fill:#066448,stroke:#30A67C,color:#FFFFFF
-  class Answer success
-  classDef failure fill:#A1293A,stroke:#EC6B7E,color:#FFFFFF
-  class Deny,Stop failure
-```
+[Mermaid-Quelle](docs/uml/evidence-de.mmd)
 
 </details>
 
@@ -977,23 +791,9 @@ Die [Session-Logs](session-logs/) dokumentieren Aufträge, Entscheidungen und of
 <details>
 <summary>Ursprünglicher Plan · 25 Rollen und gemeinsame Prüfung</summary>
 
-```mermaid
-flowchart TD
-  Lead["Jonas · technische Leitung"] --> Coordinator["Koordination · 1"]
-  Coordinator --> Design["Fachprozesse und Architektur · 4"]
-  Coordinator --> Mobile["Flutter und Oberfläche · 6"]
-  Coordinator --> Data["Daten und Dienste · 6"]
-  Coordinator --> QA["Qualität und Sicherheit · 5"]
-  Coordinator --> Ops["Auslieferung und Dokumentation · 3"]
-  Design --> Review["Integration und Prüfung"]
-  Mobile --> Review
-  Data --> Review
-  QA --> Review
-  Ops --> Review
-  Review --> Decision["Merge-Entscheidung durch Jonas"]
+![Ursprünglicher Plan für 25 Rollen mit gemeinsamer Prüfung und Merge durch Jonas.](docs/uml/roles-de.svg)
 
-  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-```
+[Mermaid-Quelle](docs/uml/roles-de.mmd)
 
 </details>
 
@@ -1450,36 +1250,9 @@ The app gets [`jonas_theme`](app/pubspec.yaml) from `jonasermert/Blog-App`, pinn
 
 The class diagram shows how Jonas tokens reach the existing widgets. The sequence diagram shows how both variants are built and how the active one is selected at runtime.
 
-```mermaid
-classDiagram
-  direction TB
-  class JonasTheme {
-    +AppTheme.light
-    +AppTheme.dark
-    +TwColorExtension
-    +TwTextExtension
-    +TwTypography
-  }
-  class _appTheme {
-    +ThemeData create(Brightness)
-  }
-  class MaterialUiThemeData
-  class MaterialApp
-  class ExistingMaterialUiWidgets
-  class AppThemeWidgetTest
-  JonasTheme ..> _appTheme : supplies tokens
-  _appTheme ..> MaterialUiThemeData : adapts
-  MaterialUiThemeData ..> MaterialApp : theme and darkTheme
-  MaterialApp ..> ExistingMaterialUiWidgets : inherited styling
-  AppThemeWidgetTest ..> MaterialUiThemeData : checks both modes
+![The adapter maps Jonas Theme colours and typography to the widgets.](docs/uml/theme-adapter-en.svg)
 
-  style JonasTheme fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style _appTheme fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style MaterialUiThemeData fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style MaterialApp fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style ExistingMaterialUiWidgets fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style AppThemeWidgetTest fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-```
+[Mermaid source](docs/uml/theme-adapter-en.mmd)
 
 ![At startup the operating system selects one of the two prepared themes.](docs/uml/theme-en.svg)
 
@@ -1512,7 +1285,7 @@ themeMode: ThemeMode.system,
 
 ### UML and code
 
-**Colour key** · Blue shows the regular flow, green marks a successful outcome and red flags a conflict, rejection or required retry. The labels also identify each outcome.
+**Colour key** · On a white background, blue boxes show regular steps, green boxes mark successful outcomes and red boxes flag conflicts, rejections or retries. The labels identify each outcome independently of colour.
 
 **What happens after a tap on “09:00 vormerken”?** The class diagram shows how the app selects an implementation. Read the sequence diagrams from top to bottom. The state diagram shows which responses can still change an appointment. The names match the Dart code.
 
@@ -1528,37 +1301,9 @@ themeMode: ThemeMode.system,
 
 I want the booking conflict to be reproducible every time I give the tour. Switching implementations of [`ReservationApi`](app/lib/data/reservation_api.dart) makes that possible. In the server demo, `ServerpodReservations` talks to the backend over HTTP. In the tour, `TourReservations` replies on the device.
 
-```mermaid
-classDiagram
-  class ReservationApi {
-    <<interface>>
-    +occupied(DateTime day)
-    +submit(ReservationRequest request)
-  }
-  class TourReservations {
-    +DateTime first
-    +DateTime replacement
-    +submit(ReservationRequest request)
-  }
-  class ServerpodReservations {
-    +submit(ReservationRequest request)
-  }
-  class ReservationSync {
-    +changed()
-    +run()
-  }
-  class Practice
-  ReservationApi <|.. TourReservations
-  ReservationApi <|.. ServerpodReservations
-  ReservationSync ..> ReservationApi : submit
-  ReservationSync ..> Practice : applyReservation
+![ReservationSync uses one interface for the tour and the server.](docs/uml/reservation-api-en.svg)
 
-  style ReservationApi fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style TourReservations fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style ServerpodReservations fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style ReservationSync fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style Practice fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-```
+[Mermaid source](docs/uml/reservation-api-en.mmd)
 
 Dashed arrows with hollow triangles point from the implementations to their interface. [`ReservationSync`](app/lib/data/reservation_sync.dart) depends on that interface. It reads outstanding requests from `Practice` and writes the result using the `ReservationStore` Dart extension.
 
@@ -1645,32 +1390,9 @@ WHERE id=? AND booking_state=? AND start=?
 
 During server sync the device keeps the slot occupied while its status is `cancelling`. The initial arrows represent row creation and the end points represent deletion. Appointments in `local`, `conflict` or `expired` can be removed locally.
 
-```mermaid
-stateDiagram-v2
-  direction LR
-  [*] --> local : no API
-  [*] --> pending : API available
-  local --> pending : submit
-  pending --> confirmed : accepted
-  pending --> conflict : taken or cancelled
-  pending --> expired : time elapsed
-  conflict --> pending : new slot
-  expired --> pending : new slot
-  pending --> cancelling : cancel
-  confirmed --> cancelling : cancel
-  cancelling --> cancelling : late reply ignored
-  cancelling --> [*] : cancellation acknowledged
-  local --> [*] : delete
-  conflict --> [*] : discard
-  expired --> [*] : discard
+![A late confirmation cannot reverse a pending cancellation.](docs/uml/reservation-states-en.svg)
 
-  classDef regular fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  class local,pending,cancelling regular
-  classDef success fill:#066448,stroke:#30A67C,color:#FFFFFF
-  class confirmed success
-  classDef failure fill:#A1293A,stroke:#EC6B7E,color:#FFFFFF
-  class conflict,expired failure
-```
+[Mermaid source](docs/uml/reservation-states-en.mmd)
 
 The booking response can arrive after the receptionist has tapped **Absagen**. [`applyReservation`](app/lib/data/reservation_store.dart) therefore checks both the request ID and the current state at write time.
 
@@ -1774,7 +1496,7 @@ state = [...history, (question: question, busy: false, reply: reply)];
 
 Flutter CI reports line coverage and archives `lcov.info` after `flutter test --coverage`. Successful checks unlock integration tests, builds and the [time zone matrix](docs/booking-time.md). See the [calendar accessibility notes](docs/calendar-accessibility.md) and [handbook review process](backend/editorial/README.md). Queue and reservation retries back off from two to sixty seconds and reset on success or session change.
 
-The [presentation tests](app/test/presentation_test.dart) cover all five stations, compare the excerpts with the handbook and verify that a reset leaves existing demo data intact. The [integration test](app/integration_test/reception_test.dart) repeats the booking change and reset in the Flutter engine. A [dedicated workflow](.github/workflows/diagrams.yml) renders the inline diagrams and [sequence diagram sources](docs/uml/) as SVG.
+The [presentation tests](app/test/presentation_test.dart) cover all five stations, compare the excerpts with the handbook and verify that a reset leaves existing demo data intact. The [integration test](app/integration_test/reception_test.dart) repeats the booking change and reset in the Flutter engine. A [dedicated workflow](.github/workflows/diagrams.yml) checks the [Mermaid sources](docs/uml/) and their corresponding SVG files.
 
 | Question | Evidence |
 |---|---|
@@ -1792,137 +1514,42 @@ At a window width of 720 logical pixels the navigation bar moves to the left. Th
 
 **Mobile navigation**
 
-```mermaid
-flowchart TD
-  Login["Local demo or sign-in"] --> Access{"Access"}
-  Login --> Tour["Start presentation"]
-  Tour --> Memory["Five stations with separate sample data"]
-  Access -->|Server guest| Counts["Anonymous ticket counts"]
-  Access -->|Staff or local demo| Home["Practice dashboard"]
-  Home --> Patients["Directory"]
-  Home --> Calendar["Appointments"]
-  Home --> Queue["Waiting room"]
-  Home --> Tasks["Tasks"]
-  Patients --> Profile["Profile and history"]
-  Profile --> Slots["Book an appointment"]
-  Profile --> Alias["Edit profile"]
-  Calendar --> Slots
-  Slots --> Reminders["Local reminder"]
-  Queue --> Call["Call and complete"]
-  Tasks --> Filter["Open and completed"]
-  Tasks --> Team["Team and assignments"]
-  Home -->|Staff account| Assistant["Practice assistant"]
-  Assistant --> Docs["Handbook and sources"]
+![Sign-in leads to the tour, guest view or practice dashboard.](docs/uml/navigation-en.svg)
 
-  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-```
+[Mermaid source](docs/uml/navigation-en.mmd)
 
 **Data flow.** Drift writes to the selected site's local file. The server demo synchronizes tickets, reserves time slots and serves the handbook. Dashed paths show proposed extensions.
 
-```mermaid
-flowchart TD
-  UI["Flutter and Material UI"] --> Routes["GoRouter"]
-  Routes --> State["Riverpod"]
-  State --> Logic["Controllers and services"]
-  Logic --> Local["Drift"]
-  Local --> DB["SQLite per site"]
-  Logic <--> Client["Tickets, reservations and questions"]
-  Client <--> Server["Serverpod"]
-  Server --> Auth["Check session and site"]
-  Auth --> PG["PostgreSQL"]
-  Server -.-> Cache["Redis"]
-  Auth --> KB["Authorized passages"]
-  KB --> AI["Optional local model"]
+![Riverpod connects the UI to Drift and server services.](docs/uml/data-flow-en.svg)
 
-  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-```
+[Mermaid source](docs/uml/data-flow-en.mmd)
 
 <details>
 <summary>Offline queue synchronization</summary>
 
 Only the latest local stage for each ticket is queued. Reception can choose between the local and remote stages when versions diverge.
 
-```mermaid
-flowchart TD
-  Edit["Local edit"] --> Store["Save locally"]
-  Store --> UI["Refresh screen"]
-  Store --> Queue["Pending changes"]
-  Queue --> Online{"Server reachable?"}
-  Online -->|No| Retry["Retry later"]
-  Retry --> Queue
-  Online -->|Yes| Fetch["Load server state"]
-  Fetch --> Diff{"Different version?"}
-  Diff -->|No| Send["Submit versioned stage"]
-  Diff -->|Yes| Same{"Same stage?"}
-  Same -->|Yes| Confirm["Mark synchronized"]
-  Same -->|No| Review{"Choose a stage"}
-  Send -->|409| Review
-  Send -->|200| Confirm
-  Review -->|Local| Queue
-  Review -->|Server| Confirm
+![Queue sync detects version conflicts and prompts the user to choose a version.](docs/uml/queue-sync-en.svg)
 
-  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  classDef success fill:#066448,stroke:#30A67C,color:#FFFFFF
-  class Confirm success
-  classDef failure fill:#A1293A,stroke:#EC6B7E,color:#FFFFFF
-  class Retry,Review failure
-```
+[Mermaid source](docs/uml/queue-sync-en.mmd)
 
 </details>
 
 <details>
 <summary>Appointment confirmation and conflicts</summary>
 
-```mermaid
-flowchart TD
-  Pick["Select site and slot"] --> Save["Save pending request"]
-  Save --> Send{"Server reachable?"}
-  Send -->|No| Retry["Retry later"]
-  Retry --> Send
-  Send -->|Yes| Claim{"Slot still free?"}
-  Claim -->|Yes| Confirm["Confirmed"]
-  Claim -->|No| Conflict["Taken or expired"]
-  Conflict -->|Replace| Pick
-  Conflict -->|Discard| Remove["Remove request"]
-  Save -->|Cancel| Cancel["Queue cancellation"]
-  Confirm -->|Cancel| Cancel
-  Cancel -->|Acknowledged| Released["Release slot"]
+![The desk can change the requested slot or discard the request after a conflict.](docs/uml/slot-conflict-en.svg)
 
-  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  classDef success fill:#066448,stroke:#30A67C,color:#FFFFFF
-  class Confirm,Released success
-  classDef failure fill:#A1293A,stroke:#EC6B7E,color:#FFFFFF
-  class Conflict,Retry failure
-```
+[Mermaid source](docs/uml/slot-conflict-en.mmd)
 
 </details>
 
 <details>
 <summary>Practice assistant and source verification</summary>
 
-```mermaid
-flowchart TD
-  Chat["Question from Flutter"] --> Access{"Account and site allowed?"}
-  Access -->|No| Deny["Reject request"]
-  Access -->|Yes| Scope["Filter handbook by role and site"]
-  Scope --> Search["Compare word vectors"]
-  Search --> Match{"Evidence available?"}
-  Match -->|No| Stop["No matching evidence"]
-  Match -->|Yes| Enabled{"Local model enabled?"}
-  Enabled -->|No| Extract["Original extracts"]
-  Enabled -->|Yes| Model["Compose answer from evidence"]
-  Model --> Check{"Every sentence has a unique source?"}
-  Check -->|No or unavailable| Extract
-  Check -->|Yes| Answer["Verified sentences"]
-  Extract --> Cite["Expand source passages"]
-  Answer --> Cite
+![Role, site and evidence determine which answer the assistant may show.](docs/uml/evidence-en.svg)
 
-  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  classDef success fill:#066448,stroke:#30A67C,color:#FFFFFF
-  class Answer success
-  classDef failure fill:#A1293A,stroke:#EC6B7E,color:#FFFFFF
-  class Deny,Stop failure
-```
+[Mermaid source](docs/uml/evidence-en.mmd)
 
 </details>
 
@@ -1933,23 +1560,9 @@ The [session logs](session-logs/) contain sanitized summaries of assignments, de
 <details>
 <summary>Original plan · 25 roles and shared review</summary>
 
-```mermaid
-flowchart TD
-  Lead["Jonas · technical lead"] --> Coordinator["Coordinator · 1"]
-  Coordinator --> Design["Domain and architecture · 4"]
-  Coordinator --> Mobile["Flutter and adaptive UI · 6"]
-  Coordinator --> Data["Data and services · 6"]
-  Coordinator --> QA["Quality and security · 5"]
-  Coordinator --> Ops["Delivery and documentation · 3"]
-  Design --> Review["Integration and review"]
-  Mobile --> Review
-  Data --> Review
-  QA --> Review
-  Ops --> Review
-  Review --> Decision["Merge decision by Jonas"]
+![Original plan for 25 roles with a shared review and Jonas making the merge decision.](docs/uml/roles-en.svg)
 
-  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-```
+[Mermaid source](docs/uml/roles-en.mmd)
 
 </details>
 

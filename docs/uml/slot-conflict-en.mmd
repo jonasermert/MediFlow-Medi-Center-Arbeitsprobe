@@ -1,0 +1,19 @@
+flowchart TD
+  Pick["Select site and slot"] --> Save["Save pending request"]
+  Save --> Send{"Server reachable?"}
+  Send -->|No| Retry["Retry later"]
+  Retry --> Send
+  Send -->|Yes| Claim{"Slot still free?"}
+  Claim -->|Yes| Confirm["Confirmed"]
+  Claim -->|No| Conflict["Taken or expired"]
+  Conflict -->|Replace| Pick
+  Conflict -->|Discard| Remove["Remove request"]
+  Save -->|Cancel| Cancel["Queue cancellation"]
+  Confirm -->|Cancel| Cancel
+  Cancel -->|Acknowledged| Released["Release slot"]
+
+  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
+  classDef success fill:#066448,stroke:#30A67C,color:#FFFFFF
+  class Confirm,Released success
+  classDef failure fill:#A1293A,stroke:#EC6B7E,color:#FFFFFF
+  class Conflict,Retry failure

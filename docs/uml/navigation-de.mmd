@@ -1,0 +1,22 @@
+flowchart TD
+  Login["Lokale Demo oder Anmeldung"] --> Access{"Zugang"}
+  Login --> Tour["Präsentation starten"]
+  Tour --> Memory["Fünf Stationen mit eigenen Demodaten"]
+  Access -->|Servergast| Counts["Anonyme Ticketzahlen"]
+  Access -->|Praxiskonto oder lokale Demo| Home["Praxisübersicht"]
+  Home --> Patients["Kartei"]
+  Home --> Calendar["Termine"]
+  Home --> Queue["Wartezimmer"]
+  Home --> Tasks["Aufgaben"]
+  Patients --> Profile["Profil und Verlauf"]
+  Profile --> Slots["Termin buchen"]
+  Profile --> Alias["Profil bearbeiten"]
+  Calendar --> Slots
+  Slots --> Reminders["Lokale Erinnerung"]
+  Queue --> Call["Aufrufen und abschließen"]
+  Tasks --> Filter["Offen und erledigt"]
+  Tasks --> Team["Team und Zuweisung"]
+  Home -->|Praxiskonto| Assistant["Praxisassistent"]
+  Assistant --> Docs["Handbuch und Quellen"]
+
+  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF

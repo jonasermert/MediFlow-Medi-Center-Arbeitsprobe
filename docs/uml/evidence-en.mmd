@@ -1,0 +1,21 @@
+flowchart TD
+  Chat["Question from Flutter"] --> Access{"Account and site allowed?"}
+  Access -->|No| Deny["Reject request"]
+  Access -->|Yes| Scope["Filter handbook by role and site"]
+  Scope --> Search["Compare word vectors"]
+  Search --> Match{"Evidence available?"}
+  Match -->|No| Stop["No matching evidence"]
+  Match -->|Yes| Enabled{"Local model enabled?"}
+  Enabled -->|No| Extract["Original extracts"]
+  Enabled -->|Yes| Model["Compose answer from evidence"]
+  Model --> Check{"Every sentence has a unique source?"}
+  Check -->|No or unavailable| Extract
+  Check -->|Yes| Answer["Verified sentences"]
+  Extract --> Cite["Expand source passages"]
+  Answer --> Cite
+
+  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
+  classDef success fill:#066448,stroke:#30A67C,color:#FFFFFF
+  class Answer success
+  classDef failure fill:#A1293A,stroke:#EC6B7E,color:#FFFFFF
+  class Deny,Stop failure

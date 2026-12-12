@@ -1,0 +1,24 @@
+stateDiagram-v2
+  direction LR
+  [*] --> local : no API
+  [*] --> pending : API available
+  local --> pending : submit
+  pending --> confirmed : accepted
+  pending --> conflict : taken or cancelled
+  pending --> expired : time elapsed
+  conflict --> pending : new slot
+  expired --> pending : new slot
+  pending --> cancelling : cancel
+  confirmed --> cancelling : cancel
+  cancelling --> cancelling : late reply ignored
+  cancelling --> [*] : cancellation acknowledged
+  local --> [*] : delete
+  conflict --> [*] : discard
+  expired --> [*] : discard
+
+  classDef regular fill:#155BA6,stroke:#4798E6,color:#FFFFFF
+  class local,pending,cancelling regular
+  classDef success fill:#066448,stroke:#30A67C,color:#FFFFFF
+  class confirmed success
+  classDef failure fill:#A1293A,stroke:#EC6B7E,color:#FFFFFF
+  class conflict,expired failure
