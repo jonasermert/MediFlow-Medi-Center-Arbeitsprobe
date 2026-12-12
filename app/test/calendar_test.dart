@@ -91,4 +91,56 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
   });
+
+  testWidgets(
+    'Buchung bleibt bei schmalem Fenster, großer Schrift und Tastatur erreichbar',
+    (tester) async {
+      final now = DateTime.now();
+      final tomorrow = DateTime(now.year, now.month, now.day + 1);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => FilledButton(
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => BookingDialog(day: tomorrow, occupied: []),
+                ),
+                child: const Text('Termin anlegen'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Termin anlegen'));
+      await tester.pumpAndSettle();
+
+      final slot = find.text('08:30');
+      await tester.ensureVisible(slot);
+      await tester.tap(slot);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Fiktiver Termin');
+      await tester.pumpAndSettle();
+
+      final save = find.widgetWithText(FilledButton, 'Speichern');
+      expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BookingDialog), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
