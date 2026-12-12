@@ -3,6 +3,7 @@ import 'package:jonas_theme/jonas_theme.dart' as jonas_theme;
 import 'package:material_ui/material_ui.dart';
 
 import 'app/shell.dart';
+import 'data/booking_clock.dart';
 import 'data/practice.dart';
 import 'data/session.dart';
 import 'features/guest_summary.dart';
@@ -105,7 +106,10 @@ class _MediFlowState extends ConsumerState<MediFlow> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(
-      onResume: () => ref.read(sessionProvider.notifier).checkOnResume(),
+      onResume: () {
+        ref.invalidate(bookingNowProvider);
+        ref.read(sessionProvider.notifier).checkOnResume();
+      },
     );
   }
 

@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/booking_clock.dart';
 import '../data/practice.dart';
 import '../data/reservation_sync.dart';
 import '../data/workspace.dart';
+import '../domain/booking_schedule.dart';
 import 'booking.dart';
 import 'reminders.dart';
 import 'site_availability.dart';
@@ -20,7 +22,8 @@ class AppointmentsScreen extends ConsumerStatefulWidget {
 }
 
 class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
-  DateTime day = DateUtils.dateOnly(DateTime.now());
+  // Follow the Berlin date until the user selects a specific day.
+  DateTime? _selectedDay;
   Timer? waitlistRefresh;
 
   @override
@@ -41,9 +44,10 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
     super.dispose();
   }
 
-  Future<void> selectDay() async {
+  Future<void> selectDay(DateTime day) async {
     final date = await showDatePicker(
       context: context,
+      currentDate: PracticeTime.now(),
       initialDate: day,
       firstDate: DateTime(day.year - 10),
       lastDate: DateTime(day.year + 10, 12, 31),
@@ -51,7 +55,9 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
       cancelText: 'Abbrechen',
       confirmText: 'Auswählen',
     );
-    if (date != null && mounted) setState(() => day = date);
+    if (date != null && mounted) {
+      setState(() => _selectedDay = PracticeTime.fromPicker(date));
+    }
   }
 
   void notify(String message) {
@@ -81,7 +87,7 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                 (appointment) =>
                     appointment.seriesId == item.seriesId &&
                     appointment.seriesIndex! >= item.seriesIndex! &&
-                    !appointment.start.isBefore(DateTime.now()),
+                    !appointment.start.isBefore(PracticeTime.now()),
               )
               .toList(),
         AppointmentSeriesScope.allFuture =>
@@ -89,7 +95,7 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
               .where(
                 (appointment) =>
                     appointment.seriesId == item.seriesId &&
-                    appointment.start.isAfter(DateTime.now()),
+                    appointment.start.isAfter(PracticeTime.now()),
               )
               .toList(),
       };
@@ -212,6 +218,8 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final now = ref.watch(bookingNowProvider);
+    final day = _selectedDay ?? PracticeTime.midnight(now);
     final editable = ref.watch(sessionProvider).canEdit;
     final network = ref.watch(reservationApiProvider) != null;
     final result = ref.watch(appointmentsProvider);
@@ -233,8 +241,7 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
               icon: const Icon(Icons.playlist_add_check),
             ),
           TextButton(
-            onPressed: () =>
-                setState(() => day = DateUtils.dateOnly(DateTime.now())),
+            onPressed: () => setState(() => _selectedDay = null),
             child: const Text('Heute'),
           ),
         ],
@@ -254,21 +261,28 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                     IconButton(
                       tooltip: 'Vorheriger Tag',
                       onPressed: () => setState(
-                        () => day = DateUtils.addDaysToDate(day, -1),
+                        () => _selectedDay = PracticeTime.midnight(
+                          day,
+                          offset: -1,
+                        ),
                       ),
                       icon: const Icon(Icons.chevron_left),
                     ),
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: selectDay,
+                        onPressed: () => selectDay(day),
                         icon: const Icon(Icons.calendar_today_outlined),
                         label: Text(bookingDate(day)),
                       ),
                     ),
                     IconButton(
                       tooltip: 'Nächster Tag',
-                      onPressed: () =>
-                          setState(() => day = DateUtils.addDaysToDate(day, 1)),
+                      onPressed: () => setState(
+                        () => _selectedDay = PracticeTime.midnight(
+                          day,
+                          offset: 1,
+                        ),
+                      ),
                       icon: const Icon(Icons.chevron_right),
                     ),
                   ],
@@ -351,7 +365,9 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                         if (editable && other != null)
                           TextButton.icon(
                             onPressed: () => setState(
-                              () => day = DateUtils.dateOnly(other.start),
+                              () => _selectedDay = PracticeTime.midnight(
+                                other.start,
+                              ),
                             ),
                             icon: const Icon(Icons.event_busy_outlined),
                             label: Text(
@@ -365,7 +381,11 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                           ),
                         if (editable)
                           FilledButton.icon(
-                            onPressed: profiles.isLoading
+                            onPressed:
+                                profiles.isLoading ||
+                                    !appointmentSchedule
+                                        .slots(day)
+                                        .any((slot) => slot.isAfter(now))
                                 ? null
                                 : () => showBookingForm(
                                     context,
@@ -391,7 +411,7 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                                 editable &&
                                     !network &&
                                     item.status == BookingStatus.local &&
-                                    item.start.isAfter(DateTime.now())
+                                    item.start.isAfter(now)
                                 ? () => showEditAppointmentForm(
                                     context,
                                     ref,
@@ -399,7 +419,8 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                                     appointments: items,
                                     patients: patients,
                                     onSaved: (date) => setState(
-                                      () => day = DateUtils.dateOnly(date),
+                                      () => _selectedDay =
+                                          PracticeTime.midnight(date),
                                     ),
                                   )
                                 : null,
@@ -407,7 +428,7 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                                 editable &&
                                     item.status != BookingStatus.cancelling &&
                                     (item.seriesId == null ||
-                                        item.start.isAfter(DateTime.now()))
+                                        item.start.isAfter(now))
                                 ? () => cancel(item)
                                 : null,
                             onRetry: !editable || !network
@@ -418,11 +439,12 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                                     ref,
                                     item,
                                     onSaved: (date) => setState(
-                                      () => day = DateUtils.dateOnly(date),
+                                      () => _selectedDay =
+                                          PracticeTime.midnight(date),
                                     ),
                                   )
                                 : item.status == BookingStatus.local &&
-                                      item.start.isAfter(DateTime.now())
+                                      item.start.isAfter(now)
                                 ? () => requestConfirmation(item)
                                 : null,
                             onProgressChange:

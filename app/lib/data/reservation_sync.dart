@@ -103,11 +103,6 @@ class ReservationSync extends Notifier<ReservationSyncState> {
   }
 }
 
-List<DateTime> daySlots(DateTime day) => [
-  for (int i = 0; i < 20; i++)
-    DateTime(day.year, day.month, day.day, 8 + i ~/ 2, i.isEven ? 0 : 30),
-];
-
 enum AvailabilitySource { local, server, offline }
 
 typedef DayAvailability = ({

@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/booking_clock.dart';
 import '../../data/practice.dart';
 import '../../data/reservation_sync.dart';
 import '../../data/workspace.dart';
+import '../../domain/booking_schedule.dart';
 import '../appointments/status_history.dart';
 import '../booking.dart';
 
@@ -26,10 +28,11 @@ class PatientProfile extends ConsumerWidget {
     WidgetRef ref,
     List<Appointment> items,
   ) async {
-    final today = DateUtils.dateOnly(DateTime.now());
+    final today = PracticeTime.midnight(PracticeTime.now());
     final day = await showDatePicker(
       context: context,
-      initialDate: DateUtils.addDaysToDate(today, 1),
+      currentDate: today,
+      initialDate: PracticeTime.midnight(today, offset: 1),
       firstDate: today,
       lastDate: DateTime(today.year + 10, 12, 31),
       helpText: 'Termin planen',
@@ -40,7 +43,7 @@ class PatientProfile extends ConsumerWidget {
     await showBookingForm(
       context,
       ref,
-      day: day,
+      day: PracticeTime.fromPicker(day),
       appointments: items,
       fixedPatient: patient,
     );
@@ -49,6 +52,7 @@ class PatientProfile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider);
+    final now = ref.watch(bookingNowProvider);
     return Scaffold(
       appBar: AppBar(
         leading: onClose == null
@@ -90,7 +94,6 @@ class PatientProfile extends ConsumerWidget {
                     ),
                   ),
                   data: (items) {
-                    final now = DateTime.now();
                     final linked =
                         items
                             .where(

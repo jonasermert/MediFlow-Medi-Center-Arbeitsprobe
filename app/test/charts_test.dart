@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mediflow/data/workspace.dart';
+import 'package:mediflow/domain/booking_schedule.dart';
 import 'package:mediflow/features/charts.dart';
 
 void main() {
@@ -24,13 +25,13 @@ void main() {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         AppointmentChart(
-                          today: DateTime(2026, 12, 14),
+                          today: PracticeTime.at(2026, 12, 14),
                           items: [
                             for (final i in [0, 1, 2, 4, 5, 6, 7, 8])
                               (
                                 id: i,
                                 title: 'Demo',
-                                start: DateTime(
+                                start: PracticeTime.at(
                                   2026,
                                   12,
                                   14 + i ~/ 2,

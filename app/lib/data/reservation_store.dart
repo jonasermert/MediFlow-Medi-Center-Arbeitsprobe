@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../domain/booking_schedule.dart';
 import 'practice.dart';
 import 'reservation_api.dart';
 import 'session.dart';
@@ -87,20 +88,23 @@ class _AppointmentConflict implements Exception {
   const _AppointmentConflict();
 }
 
-DateTime _weeklyOccurrence(DateTime anchor, int weekOffset) => DateTime(
-  anchor.year,
-  anchor.month,
-  anchor.day + weekOffset * 7,
-  anchor.hour,
-  anchor.minute,
-);
+DateTime _weeklyOccurrence(DateTime anchor, int weekOffset) {
+  final day = PracticeTime.inBerlin(anchor);
+  return PracticeTime.at(
+    day.year,
+    day.month,
+    day.day + weekOffset * 7,
+    day.hour,
+    day.minute,
+  );
+}
 
 Appointment _appointmentFromRow(QueryRow row) => (
   id: row.read<int>('id'),
   title: row.read<String>('title'),
   patientId: row.readNullable<int>('patient_id'),
   staffId: row.readNullable<int>('staff_id'),
-  start: DateTime.fromMillisecondsSinceEpoch(row.read<int>('start')),
+  start: PracticeTime.fromEpoch(row.read<int>('start')),
   durationMinutes: row.read<int>('duration_minutes'),
   status: BookingStatus.values.byName(row.read<String>('booking_state')),
   progress: AppointmentProgress.fromStorage(row.read<String>('progress_state')),
@@ -110,17 +114,8 @@ Appointment _appointmentFromRow(QueryRow row) => (
 );
 
 void _checkSlot(DateTime slot, int durationMinutes) {
-  if (slot.hour < 8 ||
-      slot.hour >= 18 ||
-      slot.minute % 30 != 0 ||
-      slot.second != 0 ||
-      slot.millisecond != 0 ||
-      slot.microsecond != 0 ||
-      !const {30, 60}.contains(durationMinutes) ||
-      slot.hour * 60 + slot.minute + durationMinutes > 18 * 60) {
-    throw const FormatException(
-      'Expected a 30-minute grid slot with a 30- or 60-minute duration',
-    );
+  if (!appointmentSchedule.fits(slot, durationMinutes)) {
+    throw const FormatException('Outside the appointment grid');
   }
 }
 
@@ -139,12 +134,8 @@ extension ReservationStore on Practice {
           id: row.read<int>('id'),
           patientId: row.read<int>('patient_id'),
           title: row.read<String>('title'),
-          firstDate: DateTime.fromMillisecondsSinceEpoch(
-            row.read<int>('first_date'),
-          ),
-          lastDate: DateTime.fromMillisecondsSinceEpoch(
-            row.read<int>('last_date'),
-          ),
+          firstDate: PracticeTime.fromEpoch(row.read<int>('first_date')),
+          lastDate: PracticeTime.fromEpoch(row.read<int>('last_date')),
           earliestMinute: row.read<int>('earliest_minute'),
           latestMinute: row.read<int>('latest_minute'),
           durationMinutes: row.read<int>('duration_minutes'),
@@ -157,14 +148,10 @@ extension ReservationStore on Practice {
           ),
           offeredStart: row.readNullable<int>('offered_start') == null
               ? null
-              : DateTime.fromMillisecondsSinceEpoch(
-                  row.read<int>('offered_start'),
-                ),
+              : PracticeTime.fromEpoch(row.read<int>('offered_start')),
           offerExpiresAt: row.readNullable<int>('offer_expires_at') == null
               ? null
-              : DateTime.fromMillisecondsSinceEpoch(
-                  row.read<int>('offer_expires_at'),
-                ),
+              : PracticeTime.fromEpoch(row.read<int>('offer_expires_at')),
         ),
     ];
   }
@@ -180,17 +167,21 @@ extension ReservationStore on Practice {
     required int? staffId,
     DateTime? createdAt,
   }) async {
-    final first = DateTime(firstDate.year, firstDate.month, firstDate.day);
-    final last = DateTime(lastDate.year, lastDate.month, lastDate.day);
+    final first = PracticeTime.midnight(firstDate);
+    final last = PracticeTime.midnight(lastDate);
     if (title.trim().isEmpty ||
         title.trim().length > 80 ||
         first.isAfter(last) ||
-        !const {30, 60}.contains(durationMinutes) ||
-        earliestMinute < 8 * 60 ||
-        latestMinute > 18 * 60 - durationMinutes ||
+        !appointmentSchedule.durations.contains(durationMinutes) ||
+        earliestMinute < appointmentSchedule.hours.startMinute ||
+        latestMinute > appointmentSchedule.hours.endMinute - durationMinutes ||
         earliestMinute > latestMinute ||
-        earliestMinute % 30 != 0 ||
-        latestMinute % 30 != 0) {
+        (earliestMinute - appointmentSchedule.hours.startMinute) %
+                appointmentSchedule.slotLength.inMinutes !=
+            0 ||
+        (latestMinute - appointmentSchedule.hours.startMinute) %
+                appointmentSchedule.slotLength.inMinutes !=
+            0) {
       throw const FormatException('Ungültige Wartelistenanfrage');
     }
     return transaction(() async {
@@ -210,7 +201,7 @@ extension ReservationStore on Practice {
           latestMinute,
           durationMinutes,
           staffId,
-          (createdAt ?? DateTime.now()).millisecondsSinceEpoch,
+          (createdAt ?? PracticeTime.now()).millisecondsSinceEpoch,
         ],
       );
       return (await customSelect(
@@ -220,13 +211,13 @@ extension ReservationStore on Practice {
   }
 
   Future<bool> refreshAppointmentWaitlist([DateTime? time]) =>
-      transaction(() => _expireWaitlistOffers(time ?? DateTime.now()));
+      transaction(() => _expireWaitlistOffers(time ?? PracticeTime.now()));
 
   Future<bool> confirmAppointmentWaitlistOffer(
     int entryId, [
     DateTime? time,
   ]) => transaction(() async {
-    final now = time ?? DateTime.now();
+    final now = time ?? PracticeTime.now();
     final rows = await customSelect(
       """
       SELECT * FROM appointments
@@ -272,7 +263,7 @@ extension ReservationStore on Practice {
     int entryId, [
     DateTime? time,
   ]) => transaction(() async {
-    final now = time ?? DateTime.now();
+    final now = time ?? PracticeTime.now();
     final row = await customSelect(
       """
       SELECT * FROM appointments
@@ -302,7 +293,7 @@ extension ReservationStore on Practice {
     int entryId, [
     DateTime? time,
   ]) => transaction(() async {
-    final now = time ?? DateTime.now();
+    final now = time ?? PracticeTime.now();
     final changed = await customUpdate(
       "UPDATE appointment_waitlist SET state='cancelled' WHERE id=? AND state='waiting'",
       variables: [Variable.withInt(entryId)],
@@ -315,7 +306,7 @@ extension ReservationStore on Practice {
     int patientId, [
     DateTime? time,
   ]) => transaction(() async {
-    final now = time ?? DateTime.now();
+    final now = time ?? PracticeTime.now();
     final entries = await customSelect(
       "SELECT id FROM appointment_waitlist WHERE patient_id=? AND state IN ('waiting','offered') ORDER BY created_at,id",
       variables: [Variable.withInt(patientId)],
@@ -392,11 +383,7 @@ extension ReservationStore on Practice {
 
   Future<bool> _offerNextWaiter(Appointment released, DateTime now) async {
     if (!released.start.isAfter(now)) return false;
-    final day = DateTime(
-      released.start.year,
-      released.start.month,
-      released.start.day,
-    );
+    final day = PracticeTime.midnight(released.start);
     final minute = released.start.hour * 60 + released.start.minute;
     final candidates = await customSelect(
       """
@@ -537,7 +524,7 @@ extension ReservationStore on Practice {
           previous.storageValue,
           next.storageValue,
           normalizedActor,
-          (changedAt ?? DateTime.now()).millisecondsSinceEpoch,
+          (changedAt ?? PracticeTime.now()).millisecondsSinceEpoch,
         ],
       );
       return true;
@@ -545,8 +532,8 @@ extension ReservationStore on Practice {
   }
 
   Future<Set<String>> occupiedSlots(DateTime day) async {
-    final from = DateTime(day.year, day.month, day.day);
-    final until = DateTime(day.year, day.month, day.day + 1);
+    final from = PracticeTime.midnight(day);
+    final until = PracticeTime.midnight(day, offset: 1);
     final rows = await customSelect(
       'SELECT start FROM appointments WHERE start >= ? AND start < ?',
       variables: [
@@ -556,7 +543,7 @@ extension ReservationStore on Practice {
     ).get();
     return {
       for (final row in rows)
-        slotKey(DateTime.fromMillisecondsSinceEpoch(row.read<int>('start'))),
+        slotKey(PracticeTime.fromEpoch(row.read<int>('start'))),
     };
   }
 
@@ -569,12 +556,15 @@ extension ReservationStore on Practice {
     int durationMinutes = 30,
   }) async {
     _checkSlot(start, durationMinutes);
-    if (sync && durationMinutes != 30) {
+    if (sync &&
+        (staffId != null ||
+            durationMinutes != appointmentSchedule.slotLength.inMinutes)) {
       throw const FormatException(
         'Synchronized reservations must use 30-minute slots',
       );
     }
     return transaction(() async {
+      if (!start.isAfter(PracticeTime.now())) return false;
       final resourceFilter = staffId == null
           ? ''
           : ' AND (staff_id IS NULL OR staff_id = ?)';
@@ -628,6 +618,8 @@ extension ReservationStore on Practice {
     if (count < 2 || count > 12) {
       throw const FormatException('A series must contain 2 to 12 appointments');
     }
+    _checkSlot(start, durationMinutes);
+    if (!start.isAfter(PracticeTime.now())) return false;
     final starts = [
       for (var index = 0; index < count; index++)
         _weeklyOccurrence(start, index),
@@ -749,7 +741,7 @@ extension ReservationStore on Practice {
                 .toList(),
           AppointmentSeriesScope.allFuture =>
             appointments
-                .where((value) => value.start.isAfter(DateTime.now()))
+                .where((value) => value.start.isAfter(PracticeTime.now()))
                 .toList(),
         };
         if (targets.isEmpty || !targets.any((value) => value.id == item.id)) {
@@ -765,8 +757,7 @@ extension ReservationStore on Practice {
                   start,
                   target.seriesIndex! - item.seriesIndex!,
                 );
-          if (scope == AppointmentSeriesScope.allFuture &&
-              proposedStart.isBefore(DateTime.now())) {
+          if (!proposedStart.isAfter(PracticeTime.now())) {
             return false;
           }
           _checkSlot(proposedStart, durationMinutes);
@@ -834,7 +825,7 @@ extension ReservationStore on Practice {
         return false;
       }
 
-      final now = DateTime.now();
+      final now = PracticeTime.now();
       final targets = switch (scope) {
         AppointmentSeriesScope.single =>
           selected.single.start.isBefore(now) ? [] : [selected.single],
@@ -863,6 +854,10 @@ extension ReservationStore on Practice {
   /// Reuse local title and profile. A rejected request ID is never recycled.
   Future<bool> retryAppointment(Appointment item, DateTime start) async {
     _checkSlot(start, item.durationMinutes);
+    if (item.staffId != null ||
+        item.durationMinutes != appointmentSchedule.slotLength.inMinutes ||
+        !start.isAfter(PracticeTime.now()))
+      return false;
     if (!item.status.needsNewTime && item.status != BookingStatus.local) {
       return false;
     }
@@ -901,7 +896,7 @@ extension ReservationStore on Practice {
   /// for cancellation before releasing the slot on the device.
   Future<bool> cancelAppointment(int id, [DateTime? time]) =>
       transaction(() async {
-        final now = time ?? DateTime.now();
+        final now = time ?? PracticeTime.now();
         final rows = await customSelect(
           'SELECT * FROM appointments WHERE id=?',
           variables: [Variable.withInt(id)],

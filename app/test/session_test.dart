@@ -7,6 +7,7 @@ import 'package:mediflow/data/reservation_api.dart';
 import 'package:mediflow/data/reservation_store.dart';
 import 'package:mediflow/data/reservation_sync.dart';
 import 'package:mediflow/data/session.dart';
+import 'package:mediflow/domain/booking_schedule.dart';
 import 'package:mediflow/features/guest_summary.dart';
 import 'package:mediflow/features/waiting_room/sync.dart';
 import 'package:mediflow/main.dart';
@@ -92,7 +93,7 @@ void main() {
       (name, _) async => _profile(name, Role.reception, [Site.north]),
       api: api,
     );
-    final day = DateTime(2098, 4, 6, 9);
+    final day = PracticeTime.at(2098, 4, 6, 9);
     final files = desk.read(databasesProvider);
     for (final db in files.values) {
       await db.createAppointment('Test', day, sync: true);

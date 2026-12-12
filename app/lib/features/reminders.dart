@@ -2,7 +2,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/booking_clock.dart';
 import '../data/workspace.dart';
+import '../domain/booking_schedule.dart';
 
 const _channel = MethodChannel('dev.ermert.mediflow/reminders');
 
@@ -143,7 +145,7 @@ class _ReminderButtonState extends ConsumerState<ReminderButton>
         final time = widget.appointment.start.subtract(
           const Duration(minutes: 15),
         );
-        if (!time.isAfter(DateTime.now())) {
+        if (!time.isAfter(PracticeTime.now())) {
           throw PlatformException(code: 'past');
         }
         await _channel.invokeMethod<void>('schedule', {
@@ -181,7 +183,8 @@ class _ReminderButtonState extends ConsumerState<ReminderButton>
       _status = const ReminderStatus(problem: 'loading');
       _refreshStatus(site: session.site, id: widget.appointment.id);
     }
-    if (!session.canEdit || !widget.appointment.start.isAfter(DateTime.now())) {
+    final now = ref.watch(bookingNowProvider);
+    if (!session.canEdit || !widget.appointment.start.isAfter(now)) {
       return const SizedBox.shrink();
     }
     return PopupMenuButton<bool>(
@@ -193,7 +196,7 @@ class _ReminderButtonState extends ConsumerState<ReminderButton>
         PopupMenuItem(
           value: true,
           enabled:
-              widget.appointment.start.difference(DateTime.now()) >
+              widget.appointment.start.difference(PracticeTime.now()) >
               const Duration(minutes: 15),
           child: const Text('15 Minuten vorher erinnern'),
         ),

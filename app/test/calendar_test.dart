@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mediflow/data/workspace.dart';
+import 'package:mediflow/domain/booking_schedule.dart';
 import 'package:mediflow/features/booking.dart';
 import 'package:mediflow/features/patients/profile.dart';
 
@@ -9,7 +10,7 @@ void main() {
   testWidgets(
     'a guest sees only linked appointments in the relevant sections',
     (tester) async {
-      final now = DateTime.now();
+      final now = PracticeTime.now();
       final container = ProviderContainer(
         overrides: [
           appointmentsProvider.overrideWith(
@@ -79,8 +80,7 @@ void main() {
   testWidgets('a booking requires a title and an unoccupied half-hour', (
     tester,
   ) async {
-    final now = DateTime.now();
-    final tomorrow = DateTime(now.year, now.month, now.day + 1);
+    final tomorrow = PracticeTime.midnight(PracticeTime.now(), offset: 1);
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -90,7 +90,12 @@ void main() {
               (
                 id: 1,
                 title: 'Demo',
-                start: DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 8),
+                start: PracticeTime.at(
+                  tomorrow.year,
+                  tomorrow.month,
+                  tomorrow.day,
+                  8,
+                ),
                 patientId: null,
                 staffId: null,
                 durationMinutes: 30,
@@ -119,8 +124,7 @@ void main() {
   testWidgets(
     'Buchung bleibt bei schmalem Fenster, großer Schrift und Tastatur erreichbar',
     (tester) async {
-      final now = DateTime.now();
-      final tomorrow = DateTime(now.year, now.month, now.day + 1);
+      final tomorrow = PracticeTime.midnight(PracticeTime.now(), offset: 1);
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(320, 640);
       tester.view.viewInsets = const FakeViewPadding(bottom: 260);

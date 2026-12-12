@@ -21,6 +21,28 @@ jobs:
         run: dart tool/check_readme.dart
       - run: flutter analyze
       - run: flutter test
+  booking-time:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          cache: true
+      - run: flutter pub get
+      - name: Exercise one calendar across four device time zones
+        run: |
+          set -euo pipefail
+          for zone in UTC Europe/Berlin America/Los_Angeles Asia/Tokyo; do
+            echo "Testing device time zone $zone"
+            TZ="$zone" flutter test --no-pub --dart-define="TEST_DEVICE_TZ=$zone" \
+              test/booking_time_test.dart test/calendar_test.dart test/reservations_test.dart \
+              test/appointment_duration_test.dart test/appointment_series_test.dart test/staff_appointments_test.dart
+          done
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 20

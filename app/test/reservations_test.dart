@@ -11,6 +11,7 @@ import 'package:mediflow/data/reservation_api.dart';
 import 'package:mediflow/data/reservation_store.dart';
 import 'package:mediflow/data/reservation_sync.dart';
 import 'package:mediflow/data/workspace.dart';
+import 'package:mediflow/domain/booking_schedule.dart';
 import 'package:mediflow/features/appointments.dart';
 
 class _V4 extends Practice {
@@ -119,13 +120,13 @@ ProviderContainer _desk(_Api api) {
 }
 
 DateTime _tomorrow() {
-  final today = DateTime.now();
-  return DateTime(today.year, today.month, today.day + 1, 8);
+  final today = PracticeTime.now();
+  return PracticeTime.at(today.year, today.month, today.day + 1, 8);
 }
 
 DateTime _futureSlot(int days) {
-  final today = DateTime.now();
-  return DateTime(today.year, today.month, today.day + days, 8);
+  final today = PracticeTime.now();
+  return PracticeTime.at(today.year, today.month, today.day + days, 8);
 }
 
 Future<String> _waitlistState(Practice db, int id) async =>
@@ -176,6 +177,7 @@ void main() {
       final db = Practice(NativeDatabase(file));
       final item = (await db.appointments()).single;
       expect(item.status, BookingStatus.local);
+      expect(item.start.isAtSameMomentAs(start), isTrue);
       expect(item.patientId, 7);
       expect(await db.reservationRequests(Site.center), isEmpty);
       expect(await db.retryAppointment(item, start), isTrue);
@@ -185,6 +187,10 @@ void main() {
       final opened = Practice(NativeDatabase(file));
       addTearDown(opened.close);
       expect((await opened.reservationRequests(Site.center)).single, request);
+      expect(request.slot, slotKey(start));
+      final reloaded = (await opened.appointments()).single;
+      expect(reloaded.start.isAtSameMomentAs(start), isTrue);
+      expect(reloaded.patientId, 7);
       expect(await opened.cancelAppointment(item.id), isTrue);
       await opened.applyReservation(request, ReservationReply.confirmed);
       expect(
@@ -332,7 +338,7 @@ void main() {
     final db = Practice(NativeDatabase.memory());
     addTearDown(db.close);
     final slot = _tomorrow();
-    final date = DateTime(slot.year, slot.month, slot.day);
+    final date = PracticeTime.at(slot.year, slot.month, slot.day);
     final now = DateTime.now();
     Future<int> add({
       required int patientId,
@@ -357,7 +363,7 @@ void main() {
 
     final wrongDate = await add(
       patientId: 1,
-      firstDate: date.add(const Duration(days: 1)),
+      firstDate: PracticeTime.midnight(date, offset: 1),
       order: 1,
     );
     final wrongTime = await add(
@@ -444,7 +450,7 @@ void main() {
       final db = Practice(NativeDatabase.memory());
       addTearDown(db.close);
       final slot = _futureSlot(3);
-      final date = DateTime(slot.year, slot.month, slot.day);
+      final date = PracticeTime.at(slot.year, slot.month, slot.day);
       final now = DateTime.now();
       Future<int> add(int patientId, int order) =>
           db.addAppointmentWaitlistEntry(
@@ -488,9 +494,22 @@ void main() {
     final db = Practice(NativeDatabase.memory());
     addTearDown(db.close);
     final firstSlot = _tomorrow();
-    final lastSlot = firstSlot.add(const Duration(days: 7));
-    final firstDate = DateTime(firstSlot.year, firstSlot.month, firstSlot.day);
-    final lastDate = DateTime(lastSlot.year, lastSlot.month, lastSlot.day);
+    final lastSlot = PracticeTime.at(
+      firstSlot.year,
+      firstSlot.month,
+      firstSlot.day + 7,
+      firstSlot.hour,
+    );
+    final firstDate = PracticeTime.at(
+      firstSlot.year,
+      firstSlot.month,
+      firstSlot.day,
+    );
+    final lastDate = PracticeTime.at(
+      lastSlot.year,
+      lastSlot.month,
+      lastSlot.day,
+    );
     Future<int> add(int patientId, int order) => db.addAppointmentWaitlistEntry(
       patientId: patientId,
       title: 'Wartetermin $order',
@@ -534,7 +553,7 @@ void main() {
     final c = _desk(api);
     final db = c.read(databaseProvider);
     final slot = _tomorrow();
-    final date = DateTime(slot.year, slot.month, slot.day);
+    final date = PracticeTime.at(slot.year, slot.month, slot.day);
     await expectLater(
       c
           .read(workspaceProvider)
