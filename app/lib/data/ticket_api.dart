@@ -1,5 +1,6 @@
-import 'dart:convert';
 import 'dart:io';
+
+import 'demo_http.dart';
 
 typedef TicketVersion = ({String code, String stage, int version});
 
@@ -55,56 +56,20 @@ class ServerpodTickets implements TicketApi {
     String site, [
     TicketVersion? ticket,
   ]) async {
-    const timeout = Duration(seconds: 5);
-    final client = HttpClient()
-      ..connectionTimeout = timeout
-      ..findProxy = (_) => 'DIRECT';
-    Future<(int, Map<String, dynamic>)> send() async {
-      final uri = Uri.http(
-        '127.0.0.1:$port',
-        '/api/queue',
-        ticket == null ? {'site': site} : null,
-      );
-      final request = await client.openUrl(
-        ticket == null ? 'GET' : 'POST',
-        uri,
-      );
-      request.followRedirects = false;
-      if (ticket != null) {
-        final bytes = utf8.encode(
-          jsonEncode({
-            'site': site,
-            'code': ticket.code,
-            'stage': ticket.stage,
-            'version': ticket.version,
-          }),
-        );
-        request.headers.contentType = ContentType.json;
-        request.contentLength = bytes.length;
-        request.add(bytes);
-      }
-      final response = await request.close();
-      final status = response.statusCode;
-      if (status != HttpStatus.ok &&
-          !(ticket != null && status == HttpStatus.conflict)) {
-        throw HttpException('Queue returned $status');
-      }
-      final bytes = <int>[];
-      await for (final chunk in response) {
-        if (bytes.length + chunk.length > 4096) throw const FormatException();
-        bytes.addAll(chunk);
-      }
-      final json = jsonDecode(utf8.decode(bytes));
-      if (json is! Map<String, dynamic> || json['site'] != site) {
-        throw const FormatException('Invalid site');
-      }
-      return (status, json);
-    }
-
-    try {
-      return await send().timeout(timeout);
-    } finally {
-      client.close(force: true);
-    }
+    final result = await demoRequest(
+      port: port,
+      path: '/api/queue',
+      query: ticket == null ? {'site': site} : null,
+      payload: ticket == null
+          ? null
+          : {
+              'site': site,
+              'code': ticket.code,
+              'stage': ticket.stage,
+              'version': ticket.version,
+            },
+    );
+    if (result.$2['site'] != site) throw const FormatException('Invalid site');
+    return result;
   }
 }
