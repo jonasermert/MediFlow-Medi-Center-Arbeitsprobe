@@ -75,6 +75,8 @@ The JSON response names the active site and includes up to two sources. Each sou
 
 To return to retrieval only, run `bash tool/setup.sh` without the flag and stop the optional service with `docker compose --profile ai stop ollama`. To stop everything including the model, use `docker compose --profile ai down`. The named volumes remain available.
 
+Follow the [editorial workflow](editorial/README.md) to draft, approve or retire a section. The image build verifies the published snapshot. Only the current approved versions are copied to the runtime image.
+
 Run `dart tool/evaluate_handbook.dart` from this directory to evaluate the [German questions](tool/fixtures/handbook_de.json). Each positive group pins the only valid source and a required quote fragment. Negative groups require zero sources and zero generation calls. The four counts are reported separately in CI. Every section needs at least two phrasings. Review expected facts independently when content changes. The deterministic generator returns the retrieved sentences so this measures retrieval, isolation and citation, without sampling a model.
 
 [Retrieval checks](tool/check_handbook.dart) run with `dart tool/check_handbook.dart`. The [HTTP checks](tool/check_assistant.sh) run with `bash tool/check_assistant.sh` on the default stack. On the model-enabled stack, `MEDIFLOW_AI=true bash tool/check_assistant.sh` requires real generated answers for Mitte and Nord and checks the collection times against M-02 and N-02. The [dedicated workflow](../.github/workflows/assistant.yml) repeats this test, then stops the model and checks the fallback. See [structured outputs](https://docs.ollama.com/capabilities/structured-outputs) for the model response format.

@@ -98,6 +98,7 @@ class _Answer extends StatelessWidget {
                   '${source.site?.label ?? 'Beide Standorte'} · Stand ${source.revision}',
                   style: theme.textTheme.labelMedium,
                 ),
+                Text('Freigegeben · Version ${source.version}'),
                 const SizedBox(height: 8),
                 for (final sentence in source.sentences)
                   Padding(
