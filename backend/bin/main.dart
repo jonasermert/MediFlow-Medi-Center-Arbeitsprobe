@@ -53,7 +53,12 @@ Future<void> main(List<String> args) async {
       password: password,
     ),
   ], settings: pg.PoolSettings(sslMode: pg.SslMode.disable));
-  final pod = Serverpod(args, Protocol(), WebOnly());
+  final pod = Serverpod(
+    args,
+    Protocol(),
+    WebOnly(),
+    authenticationHandler: (_, token) => authenticateToken(pool, token),
+  );
   pod.webServer.addRoute(LoginRoute(pool), '/api/login');
   pod.webServer.addRoute(SessionRoute(pool), '/api/session');
   pod.webServer.addRoute(SessionRoute(pool, logout: true), '/api/logout');

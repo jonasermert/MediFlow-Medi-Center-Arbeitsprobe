@@ -4,14 +4,15 @@ import 'dart:math';
 import 'package:postgres/postgres.dart' as pg;
 import 'package:serverpod/serverpod.dart';
 
-class Account {
+class Account extends AuthenticationInfo {
   Account(Map<String, dynamic> row)
-    : username = row['username'] as String,
-      role = row['role'] as String,
+    : role = row['role'] as String,
       site = row['site'] as String?,
-      expiresAt = row['expires_at'] as int;
+      expiresAt = row['expires_at'] as int,
+      super(row['username'] as String, {
+        Scope(row['role'] as String),
+      }, authId: row['session_id'] as String);
 
-  final String username;
   final String role;
   final String? site;
   final int expiresAt;
@@ -21,7 +22,7 @@ class Account {
   String get scope => role == 'manager' ? 'both' : site!;
 
   Map<String, Object> get profile => {
-    'username': username,
+    'username': userIdentifier,
     'role': role,
     'sites': role == 'manager' ? ['center', 'north'] : [site!],
     'expiresAt': expiresAt,
@@ -35,23 +36,11 @@ Response _json(Object body) => Response.ok(
   body: Body.fromString(jsonEncode(body), mimeType: MimeType.json),
 );
 
-String? _bearer(Request request) {
-  try {
-    final header = request.headers.authorization?.headerValue;
-    if (header == null) return null;
-    return RegExp(
-      r'^Bearer ([a-f0-9]{64})$',
-      caseSensitive: false,
-    ).firstMatch(header)?.group(1);
-  } on FormatException {
-    return null;
-  }
-}
-
-Future<Account?> _account(pg.Pool pool, String token) async {
+Future<Account?> authenticateToken(pg.Pool pool, String token) async {
+  if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(token)) return null;
   final rows = await pool.execute(
     pg.Sql.named("""
-      SELECT a.username, a.role, a.site,
+      SELECT a.username, a.role, a.site, s.session_id::text AS session_id,
              floor(extract(epoch FROM s.expires_at) * 1000)::bigint AS expires_at
       FROM demo_sessions s JOIN demo_accounts a USING(username)
       WHERE s.token_hash=digest(@token,'sha256') AND s.expires_at > now()
@@ -70,10 +59,8 @@ abstract class ProtectedRoute extends Route {
 
   @override
   Future<Result> handleCall(Session session, Request request) async {
-    final token = _bearer(request);
-    if (token == null) return Response.unauthorized();
-    final account = await _account(pool, token);
-    if (account == null) return Response.unauthorized();
+    final account = session.authenticated;
+    if (account is! Account) return Response.unauthorized();
     if (!allowGuests && !account.canEdit) return Response.forbidden();
     return authorized(AccountRequest(account, request));
   }
@@ -132,7 +119,7 @@ class LoginRoute extends Route {
       parameters: {'name': name, 'password': password, 'token': token},
     );
     if (rows.isEmpty) return Response.unauthorized();
-    final account = await _account(pool, token);
+    final account = await authenticateToken(pool, token);
     if (account == null) return Response.unauthorized();
     return _json({...account.profile, 'token': token});
   }
@@ -151,9 +138,9 @@ class SessionRoute extends ProtectedRoute {
     if (!logout) return _json(context.account.profile);
     await pool.execute(
       pg.Sql.named(
-        "DELETE FROM demo_sessions WHERE token_hash=digest(@token,'sha256')",
+        'DELETE FROM demo_sessions WHERE session_id=CAST(@id AS uuid)',
       ),
-      parameters: {'token': _bearer(context.request)!},
+      parameters: {'id': context.account.authId},
     );
     return _json({'signedOut': true});
   }
