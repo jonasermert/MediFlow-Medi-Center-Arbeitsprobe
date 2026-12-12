@@ -1,10 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/booking_clock.dart';
 import '../data/practice.dart';
-import '../data/reservation_api.dart';
 import '../data/reservation_sync.dart';
 import '../data/workspace.dart';
+import '../domain/booking_schedule.dart';
 
 String _digits(int number) => number.toString().padLeft(2, '0');
 String bookingDate(DateTime day) =>
@@ -30,7 +31,7 @@ Future<void> showBookingForm(
     builder: (_) => Consumer(
       builder: (context, dialogRef, _) {
         final availability = dialogRef.watch(
-          dayAvailabilityProvider(DateUtils.dateOnly(day)),
+          dayAvailabilityProvider(PracticeTime.midnight(day)),
         );
         if (availability.hasError) {
           return AlertDialog(
@@ -42,7 +43,7 @@ Future<void> showBookingForm(
               ),
               FilledButton(
                 onPressed: () => dialogRef.invalidate(
-                  dayAvailabilityProvider(DateUtils.dateOnly(day)),
+                  dayAvailabilityProvider(PracticeTime.midnight(day)),
                 ),
                 child: const Text('Erneut laden'),
               ),
@@ -51,6 +52,7 @@ Future<void> showBookingForm(
         }
         return BookingDialog(
           day: day,
+          now: dialogRef.watch(bookingNowProvider),
           occupied: appointments,
           patients: patients,
           fixedPatient: fixedPatient,
@@ -97,9 +99,10 @@ Future<void> chooseReplacement(
   ValueChanged<DateTime>? onSaved,
 }) async {
   final session = ref.read(sessionProvider);
-  final today = DateUtils.dateOnly(DateTime.now());
+  final today = PracticeTime.midnight(PracticeTime.now());
   final day = await showDatePicker(
     context: context,
+    currentDate: today,
     initialDate: item.start.isBefore(today) ? today : item.start,
     firstDate: today,
     lastDate: DateTime(today.year + 10, 12, 31),
@@ -113,7 +116,7 @@ Future<void> chooseReplacement(
   await showBookingForm(
     context,
     ref,
-    day: day,
+    day: PracticeTime.fromPicker(day),
     retry: item,
     onSaved: onSaved,
     appointments: ref.read(appointmentsProvider).asData?.value ?? [],
@@ -127,6 +130,7 @@ class BookingDialog extends StatefulWidget {
     super.key,
     required this.day,
     required this.occupied,
+    this.now,
     this.patients = const [],
     this.fixedPatient,
     this.retry,
@@ -135,6 +139,7 @@ class BookingDialog extends StatefulWidget {
     this.connectedMode = false,
   });
   final DateTime day;
+  final DateTime? now;
   final List<Appointment> occupied;
   final List<Patient> patients;
   final Patient? fixedPatient;
@@ -155,18 +160,13 @@ class _BookingDialogState extends State<BookingDialog> {
   @override
   Widget build(BuildContext context) {
     final day = widget.day;
-    final occupied = widget.occupied.map((item) => item.start).toSet();
-    final blocked =
-        widget.availability?.occupied[widget.site] ?? const <String>{};
-    final now = DateTime.now();
+    final occupied = <String>{
+      for (final item in widget.occupied) slotKey(item.start),
+      ...?widget.availability?.occupied[widget.site],
+    };
     final checking = widget.connectedMode && widget.availability == null;
-    final slots = daySlots(day)
-        .where(
-          (slot) =>
-              !occupied.contains(slot) &&
-              !blocked.contains(slotKey(slot)) &&
-              slot.isAfter(now),
-        )
+    final slots = appointmentSchedule
+        .available(day, widget.now ?? PracticeTime.now(), occupied)
         .toList();
     return AlertDialog(
       scrollable: true,
@@ -237,7 +237,9 @@ class _BookingDialogState extends State<BookingDialog> {
                   ),
                   const SizedBox(height: 16),
                 ],
-                const Text('Freie Zeiten · je 30 Minuten'),
+                Text(
+                  'Freie Zeiten · je ${appointmentSchedule.slotLength.inMinutes} Minuten · Europe/Berlin',
+                ),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,

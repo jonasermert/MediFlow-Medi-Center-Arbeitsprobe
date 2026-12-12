@@ -1,9 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../data/reservation_api.dart';
+import '../data/booking_clock.dart';
 import '../data/reservation_sync.dart';
 import '../data/session.dart';
+import '../domain/booking_schedule.dart';
 
 class SiteAvailability extends ConsumerWidget {
   const SiteAvailability(this.day, {super.key});
@@ -17,8 +18,7 @@ class SiteAvailability extends ConsumerWidget {
     final state = ref.watch(provider);
     final data = state.asData?.value;
     final sync = ref.watch(reservationSyncProvider);
-    final now = DateTime.now();
-    final slots = daySlots(day).where((slot) => slot.isAfter(now));
+    final now = ref.watch(bookingNowProvider);
     final colors = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final description = switch (data?.source) {
@@ -34,7 +34,7 @@ class SiteAvailability extends ConsumerWidget {
       final blocked = data?.occupied[site];
       final free = blocked == null
           ? null
-          : slots.where((slot) => !blocked.contains(slotKey(slot))).length;
+          : appointmentSchedule.available(day, now, blocked).length;
       final foreground = selected
           ? colors.onPrimaryContainer
           : colors.onSurface;
@@ -108,6 +108,8 @@ class SiteAvailability extends ConsumerWidget {
               ),
             ],
           ),
+          Text('Praxiszeit · Europe/Berlin', style: text.labelMedium),
+          const SizedBox(height: 6),
           Row(
             children: [
               if (session.sites.contains(Site.center)) siteButton(Site.center),

@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/booking_clock.dart';
 import '../../data/practice.dart';
 import '../../data/reservation_sync.dart';
 import '../../data/workspace.dart';
+import '../../domain/booking_schedule.dart';
 import '../booking.dart';
 
 class PatientProfile extends ConsumerWidget {
@@ -25,10 +27,11 @@ class PatientProfile extends ConsumerWidget {
     WidgetRef ref,
     List<Appointment> items,
   ) async {
-    final today = DateUtils.dateOnly(DateTime.now());
+    final today = PracticeTime.midnight(PracticeTime.now());
     final day = await showDatePicker(
       context: context,
-      initialDate: DateUtils.addDaysToDate(today, 1),
+      currentDate: today,
+      initialDate: PracticeTime.midnight(today, offset: 1),
       firstDate: today,
       lastDate: DateTime(today.year + 10, 12, 31),
       helpText: 'Termin planen',
@@ -39,7 +42,7 @@ class PatientProfile extends ConsumerWidget {
     await showBookingForm(
       context,
       ref,
-      day: day,
+      day: PracticeTime.fromPicker(day),
       appointments: items,
       fixedPatient: patient,
     );
@@ -48,6 +51,7 @@ class PatientProfile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider);
+    final now = ref.watch(bookingNowProvider);
     return Scaffold(
       appBar: AppBar(
         leading: onClose == null
@@ -89,14 +93,13 @@ class PatientProfile extends ConsumerWidget {
                     ),
                   ),
                   data: (items) {
-                    final now = DateTime.now();
                     final linked =
                         items
                             .where((item) => item.patientId == patient.id)
                             .toList()
                           ..sort((a, b) => a.start.compareTo(b.start));
                     bool past(Appointment item) => !item.start
-                        .add(const Duration(minutes: 30))
+                        .add(appointmentSchedule.slotLength)
                         .isAfter(now);
                     final upcoming = linked.where((item) => !past(item));
                     final previous = linked.reversed.where(past);
@@ -161,18 +164,17 @@ class _Booking extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final time = item.start;
+    final time = PracticeTime.inBerlin(item.start);
     final canRetry =
         item.status.needsNewTime &&
         ref.watch(sessionProvider).canEdit &&
         ref.watch(reservationApiProvider) != null;
-    String pad(int n) => n.toString().padLeft(2, '0');
     return Card.filled(
       child: ListTile(
         leading: const Icon(Icons.calendar_today_outlined),
         title: Text(item.title),
         subtitle: Text(
-          '${pad(time.day)}.${pad(time.month)}.${time.year} · ${pad(time.hour)}:${pad(time.minute)} Uhr\n${item.status.label}',
+          '${bookingDate(time)} · ${bookingTime(time)} Uhr (Berlin)\n${item.status.label}',
         ),
         onTap: canRetry ? () => chooseReplacement(context, ref, item) : null,
         trailing: canRetry
