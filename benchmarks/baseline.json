@@ -1,0 +1,88 @@
+{
+  "commit": "df3009af5347148e54065b757d54f6a252352be5",
+  "workflow": 48949947581,
+  "flutter": "3.50.3",
+  "runner": "ubuntu-24.04",
+  "profileTarget": "linux-xvfb",
+  "timeline": {
+    "start": "52e5b07c54a44de9fb21ea1442477e4cf7c214d1",
+    "firstApp": "809419be5c0647b1cb3943c0cc1d35ca4c9d79e0",
+    "end": "2cba05a5a29705b273b06ed8493edd7e6e3634ca",
+    "repositorySeconds": 4299,
+    "appSeconds": 4189,
+    "firstParentMerges": 7,
+    "nonMergeCommits": 18,
+    "startUtc": "2026-12-12T06:42:40.000Z",
+    "endUtc": "2026-12-12T07:54:19.000Z"
+  },
+  "eval": {
+    "task": "team-v1",
+    "outcomeChecks": {
+      "assign_ui": true,
+      "owner_lifecycle": true,
+      "site_isolation": true,
+      "read_only_guest": true
+    },
+    "qualityChecks": {
+      "analysisClean": true,
+      "formatted": false
+    },
+    "outcome": 1,
+    "quality": 0.5,
+    "score": 0.825,
+    "functionalPass": true
+  },
+  "runtime": {
+    "profiles1000": {
+      "n": 100,
+      "medianMs": 0.9345,
+      "p95Ms": 1.408
+    },
+    "call": {
+      "n": 100,
+      "medianMs": 0.8015,
+      "p95Ms": 1.08
+    },
+    "book": {
+      "n": 100,
+      "medianMs": 1.264,
+      "p95Ms": 2.138
+    },
+    "rejectDuplicate": {
+      "n": 100,
+      "medianMs": 1.1875,
+      "p95Ms": 1.852
+    }
+  },
+  "frames": {
+    "average_frame_build_time_millis": 0.91,
+    "90th_percentile_frame_build_time_millis": 1.535,
+    "99th_percentile_frame_build_time_millis": 13.197,
+    "worst_frame_build_time_millis": 16.37,
+    "missed_frame_build_budget_count": 1,
+    "average_frame_rasterizer_time_millis": 47.612,
+    "90th_percentile_frame_rasterizer_time_millis": 49.654,
+    "99th_percentile_frame_rasterizer_time_millis": 62.36,
+    "worst_frame_rasterizer_time_millis": 63.19,
+    "average_layer_cache_count": 0,
+    "90th_percentile_layer_cache_count": 0,
+    "99th_percentile_layer_cache_count": 0,
+    "worst_layer_cache_count": 0,
+    "average_layer_cache_memory": 0,
+    "90th_percentile_layer_cache_memory": 0,
+    "99th_percentile_layer_cache_memory": 0,
+    "worst_layer_cache_memory": 0,
+    "average_picture_cache_count": 0,
+    "90th_percentile_picture_cache_count": 0,
+    "99th_percentile_picture_cache_count": 0,
+    "worst_picture_cache_count": 0,
+    "average_picture_cache_memory": 0,
+    "90th_percentile_picture_cache_memory": 0,
+    "99th_percentile_picture_cache_memory": 0,
+    "worst_picture_cache_memory": 0,
+    "missed_frame_rasterizer_budget_count": 132,
+    "frame_count": 132,
+    "new_gen_gc_count": 8,
+    "old_gen_gc_count": 4
+  }
+}
