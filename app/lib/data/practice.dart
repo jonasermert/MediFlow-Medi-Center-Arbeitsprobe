@@ -11,6 +11,21 @@ typedef Patient = ({int id, String name});
 
 class Practice extends GeneratedDatabase {
   Practice(super.executor);
+  Future<void> _addTeam() async {
+    await customStatement(
+      'CREATE TABLE staff(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)',
+    );
+    await customStatement(
+      'ALTER TABLE tasks ADD COLUMN staff_id INTEGER REFERENCES staff(id) ON DELETE SET NULL',
+    );
+    await customStatement(
+      'ALTER TABLE appointments ADD COLUMN patient_id INTEGER REFERENCES patients(id) ON DELETE SET NULL',
+    );
+    await customStatement(
+      "INSERT INTO staff(name) VALUES ('Nora Demo'), ('Alex Beispiel')",
+    );
+  }
+
   Future<void> _addOperations() async {
     await customStatement(
       'CREATE TABLE appointments(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, start INTEGER NOT NULL UNIQUE)',
@@ -35,15 +50,19 @@ class Practice extends GeneratedDatabase {
   }
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   Iterable<TableInfo<Table, dynamic>> get allTables => const [];
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    beforeOpen: (_) async {
+      await customStatement("PRAGMA foreign_keys = ON");
+    },
     onUpgrade: (_, from, to) async {
       if (from < 2) await _addOperations();
+      if (from < 3) await _addTeam();
     },
     onCreate: (_) async {
       await _addOperations();
@@ -59,6 +78,7 @@ class Practice extends GeneratedDatabase {
       await customStatement(
         "INSERT INTO tickets VALUES ('A12','waiting'), ('A13','waiting'), ('B04','called')",
       );
+      await _addTeam();
     },
   );
 

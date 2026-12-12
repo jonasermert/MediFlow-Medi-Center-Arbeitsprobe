@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/workspace.dart';
+import 'staff.dart';
 
 enum _Filter {
   all('Alle'),
@@ -121,12 +122,69 @@ class _TasksState extends ConsumerState<TasksScreen> {
     }
   }
 
+  void _team() {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const StaffScreen()));
+  }
+
+  Future<void> _assign(PracticeTask task, List<StaffMember> team) async {
+    final choice = await showModalBottomSheet<({int? id})>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (sheet) => SafeArea(
+        top: false,
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            ListTile(
+              title: const Text('Aufgabe zuweisen'),
+              subtitle: Text(task.title),
+            ),
+            ListTile(
+              leading: const Icon(Icons.person_off_outlined),
+              title: const Text('Nicht zugewiesen'),
+              selected: task.staffId == null,
+              onTap: () => Navigator.pop(sheet, (id: null)),
+            ),
+            for (final member in team)
+              ListTile(
+                leading: const Icon(Icons.person_outline),
+                title: Text(member.name),
+                subtitle: Text('Team · ${member.id}'),
+                selected: member.id == task.staffId,
+                onTap: () => Navigator.pop(sheet, (id: member.id)),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (mounted && choice != null && choice.id != task.staffId) {
+      await _save(() => ref.read(workspaceProvider).assign(task.id, choice.id));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final canEdit = ref.watch(sessionProvider).canEdit;
+    final staff = ref.watch(staffProvider);
+    final members = staff.asData?.value;
+    final names = {
+      for (final member in members ?? const <StaffMember>[])
+        member.id: member.name,
+    };
     final tasks = ref.watch(tasksProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Aufgaben')),
+      appBar: AppBar(
+        title: const Text('Aufgaben'),
+        actions: [
+          TextButton.icon(
+            onPressed: saving ? null : _team,
+            icon: const Icon(Icons.groups_outlined),
+            label: const Text('Team'),
+          ),
+        ],
+      ),
       floatingActionButton: canEdit && tasks.hasValue
           ? FloatingActionButton.extended(
               onPressed: saving ? null : _add,
@@ -179,6 +237,14 @@ class _TasksState extends ConsumerState<TasksScreen> {
                           child: CheckboxListTile(
                             controlAffinity: ListTileControlAffinity.leading,
                             value: task.done,
+                            subtitle: Text(
+                              task.staffId == null
+                                  ? 'Nicht zugewiesen'
+                                  : names[task.staffId] ??
+                                        (staff.isLoading
+                                            ? 'Team wird geladen …'
+                                            : 'Zuordnung nicht verfügbar'),
+                            ),
                             title: Text(
                               task.title,
                               style: TextStyle(
@@ -200,6 +266,18 @@ class _TasksState extends ConsumerState<TasksScreen> {
                                   },
                           ),
                         ),
+                        if (canEdit)
+                          IconButton(
+                            tooltip: members != null && members.isEmpty
+                                ? 'Team anlegen'
+                                : 'Aufgabe zuweisen',
+                            onPressed: saving || members == null
+                                ? null
+                                : members.isEmpty
+                                ? _team
+                                : () => _assign(task, members),
+                            icon: const Icon(Icons.person_add_alt_1_outlined),
+                          ),
                         if (canEdit)
                           IconButton(
                             tooltip: 'Aufgabe löschen',

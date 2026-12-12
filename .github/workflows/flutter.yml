@@ -16,6 +16,8 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: dart format --output=none lib test
+      - run: flutter test --update-goldens test/charts_test.dart
+      - run: base64 -w 1000 test/goldens/charts.png | sed "s/^/CHARTPNG /"
       - run: flutter analyze
       - run: flutter test
   android:

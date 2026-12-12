@@ -27,7 +27,14 @@ class _LoginState extends ConsumerState<LoginScreen> {
                 children: [
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: ClipRRect(borderRadius: BorderRadius.circular(18), child: Image.asset("assets/mediflow.png",width:64,height:64)),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(18),
+                      child: Image.asset(
+                        "assets/mediflow.png",
+                        width: 64,
+                        height: 64,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 24),
                   Text(

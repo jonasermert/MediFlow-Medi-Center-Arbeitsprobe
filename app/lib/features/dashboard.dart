@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/practice.dart';
 import '../data/workspace.dart';
+import 'charts.dart';
 import 'waiting_room/queue.dart';
 
 class Dashboard extends ConsumerWidget {
@@ -102,29 +103,48 @@ class Dashboard extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               Card.filled(
-                child: ListTile(
-                  leading: const Icon(Icons.calendar_today_outlined),
-                  title: const Text('Tagesplan'),
-                  subtitle: Text(
-                    agenda.hasError
-                        ? 'Nicht verfügbar'
-                        : '${agenda.asData?.value.where((a) => DateUtils.isSameDay(a.start, DateTime.now())).length ?? '…'} Termine heute',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.go('/appointments'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.calendar_today_outlined),
+                      title: const Text('Termine ab heute'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.go('/appointments'),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+                      child: agenda.when(
+                        loading: () => const LinearProgressIndicator(),
+                        error: (_, _) => const Text('Termine nicht verfügbar'),
+                        data: (items) => AppointmentChart(
+                          today: DateTime.now(),
+                          items: items,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               Card.filled(
-                child: ListTile(
-                  leading: const Icon(Icons.checklist),
-                  title: const Text('Teamaufgaben'),
-                  subtitle: Text(
-                    tasks.hasError
-                        ? 'Nicht verfügbar'
-                        : '${tasks.asData?.value.where((t) => !t.done).length ?? '…'} offen',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.go('/tasks'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.checklist),
+                      title: const Text('Teamaufgaben'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.go('/tasks'),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+                      child: tasks.when(
+                        loading: () => const LinearProgressIndicator(),
+                        error: (_, _) => const Text('Aufgaben nicht verfügbar'),
+                        data: (items) => TaskChart(items: items),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               Card.filled(

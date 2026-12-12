@@ -2,7 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/practice.dart';
-import '../../data/session.dart';
+import '../../data/workspace.dart';
+import 'profile.dart';
 
 class PatientsScreen extends ConsumerStatefulWidget {
   const PatientsScreen({super.key});
@@ -70,7 +71,9 @@ class _PatientsState extends ConsumerState<PatientsScreen> {
       context: context,
       builder: (dialog) => AlertDialog(
         title: const Text('Demoprofil löschen?'),
-        content: Text(patient.name),
+        content: Text(
+          '${patient.name}\nTermine bleiben ohne Profilzuordnung erhalten.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialog),
@@ -83,7 +86,19 @@ class _PatientsState extends ConsumerState<PatientsScreen> {
         ],
       ),
     );
-    if (yes == true && mounted) await change((db) => db.remove(patient.id));
+    if (yes == true && mounted) {
+      await change((db) => db.remove(patient.id));
+      if (mounted) ref.invalidate(appointmentsProvider);
+    }
+  }
+
+  Future<void> openProfile(Patient patient) async {
+    final requestedEdit = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => PatientProfile(patient: patient)),
+    );
+    if (mounted && requestedEdit == true && ref.read(sessionProvider).canEdit) {
+      await edit(patient);
+    }
   }
 
   @override
@@ -146,9 +161,7 @@ class _PatientsState extends ConsumerState<PatientsScreen> {
                               ),
                               title: Text(patient.name),
                               subtitle: Text('Demo · ${patient.id}'),
-                              onTap: ref.watch(sessionProvider).canEdit
-                                  ? () => edit(patient)
-                                  : null,
+                              onTap: () => openProfile(patient),
                               trailing: !ref.watch(sessionProvider).canEdit
                                   ? null
                                   : IconButton(
