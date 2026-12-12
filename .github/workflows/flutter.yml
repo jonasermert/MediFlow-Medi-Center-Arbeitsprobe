@@ -16,8 +16,6 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: dart format --output=none lib test
-      - run: flutter test --update-goldens test/charts_test.dart
-      - run: base64 -w 1000 test/goldens/charts.png | sed "s/^/CHARTPNG /"
       - run: flutter analyze
       - run: flutter test
   android:
@@ -50,3 +48,9 @@ jobs:
           channel: stable
           cache: true
       - run: flutter build ios --simulator --debug
+      - name: Run reception flow on iOS simulator
+        run: |
+          device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
+          test "$device" != null
+          xcrun simctl bootstatus "$device" -b
+          flutter test integration_test/reception_test.dart -d "$device"
