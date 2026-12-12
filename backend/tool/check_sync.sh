@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # This contract check mutates synthetic fixtures in the disposable CI database.
 set -euo pipefail
+cd "$(dirname "$0")/.."
+source tool/session.sh
+start_session leitung
 base=http://127.0.0.1:8082/api
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+trap 'rm -rf "$work"; end_session' EXIT
 get_json() {
-  curl -fsS --max-time 5 "$base/$1"
+  session_request -fsS --max-time 5 "$base/$1"
 }
 post_ticket() {
-  curl -sS --max-time 5 -H 'Content-Type: application/json' --data "$1" \
+  session_request -sS --max-time 5 -H 'Content-Type: application/json' --data "$1" \
     -o "$work/$2.json" -w '%{http_code}\n' "$base/queue" > "$work/$2.status"
 }
 
@@ -20,7 +23,7 @@ get_json 'queue?site=north' > "$work/north"
 jq -e '.tickets[1] == {code:"A13",stage:"done",version:1}' "$work/north"
 get_json 'queue?site=center' | jq -e '.site == "center" and
   .tickets[0] == {code:"A12", stage:"waiting", version:0}'
-test "$(curl -sS --max-time 5 -o /dev/null -w '%{http_code}' "$base/queue?site=other")" = 400
+test "$(session_request -sS --max-time 5 -o /dev/null -w '%{http_code}' "$base/queue?site=other")" = 400
 post_ticket '{"site":"center","code":"A12","stage":"unknown","version":0}' bad
 test "$(cat "$work/bad.status")" = 400
 post_ticket '{"site":"center","code":"A12","stage":"done","version":0,"title":"demo"}' extra

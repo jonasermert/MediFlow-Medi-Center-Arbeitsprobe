@@ -1,5 +1,5 @@
 name: mediflow_server
-description: Versioned waiting-room tickets and totals for a local demo.
+description: Authenticated ticket and reservation demo with site-scoped sessions.
 publish_to: none
 environment:
   sdk: ^3.12.2
