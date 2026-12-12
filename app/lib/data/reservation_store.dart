@@ -856,8 +856,9 @@ extension ReservationStore on Practice {
     _checkSlot(start, item.durationMinutes);
     if (item.staffId != null ||
         item.durationMinutes != appointmentSchedule.slotLength.inMinutes ||
-        !start.isAfter(PracticeTime.now()))
+        !start.isAfter(PracticeTime.now())) {
       return false;
+    }
     if (!item.status.needsNewTime && item.status != BookingStatus.local) {
       return false;
     }

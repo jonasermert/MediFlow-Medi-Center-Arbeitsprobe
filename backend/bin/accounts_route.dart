@@ -42,13 +42,14 @@ class AccountsRoute extends ProtectedRoute {
     if (request.mimeType != MimeType.json) return Response(415);
     final length = request.headers.contentLength;
     if (length == null || length > 1024) return Response(413);
-    final AccountChange? change;
+    final AccountChange? parsed;
     try {
-      change = AccountChange.parse(jsonDecode(await request.readAsString()));
+      parsed = AccountChange.parse(jsonDecode(await request.readAsString()));
     } on FormatException {
       return Response.badRequest();
     }
-    if (change == null) return Response.badRequest();
+    if (parsed == null) return Response.badRequest();
+    final AccountChange change = parsed;
     if (change.name == context.account.userIdentifier) {
       return _json(409, {'error': 'self'});
     }
