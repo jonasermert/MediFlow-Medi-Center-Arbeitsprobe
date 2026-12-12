@@ -138,6 +138,10 @@ Der Assistent beantwortet organisatorische Fragen auf Deutsch. Verwende ausschli
 
 ### Wartezimmer abgleichen
 
+**Patienten-Check-in** · Unter „Zur Warteliste“ den Check-in öffnen, ein synthetisches Profil suchen und einen Wartebereich wählen. Die App schlägt den ersten geplanten lokalen oder bestätigten Termin des Berliner Tages vor. Für einen Spontanbesuch „Ohne Termin“ auswählen. Die Aufrufnummer begleitet den Besuch über Aufruf und Behandlung bis zum Abschluss. Solange jemand wartet, lässt sich die Ankunft zurücknehmen.
+
+[Drift](app/lib/data/visits.dart) speichert Ankunft und Terminfortschritt in derselben Transaktion. Ein eindeutiger Index verhindert zwei aktive Besuche für dasselbe lokale Profil. Die [Bedienoberfläche](app/lib/features/waiting_room/check_in.dart) zeigt nach dem Einchecken ausschließlich die Aufrufnummer und organisatorische Angaben. Die drei bestehenden Beispieltickets bleiben separat.
+
 Die [Server-Demo](#anmeldung-und-rollen) gleicht Ticketcode, Standort, Status und Version ab. Dieselbe Startoption aktiviert die [Terminreservierung](#termine-reservieren). Profile, Termintitel, Team und Aufgaben bleiben lokal.
 
 1. Melde dich als `mitte` an und öffne die Warteliste. Warte auf **Warteliste abgeglichen**.
@@ -995,6 +999,8 @@ flutter run --dart-define=MEDIFLOW_SYNC=true
 The assistant covers administrative questions in German. Use fictional data only. [Design and limits](docs/architecture.md#practice-assistant) · [Starting and stopping the service](backend/README.md#local-assistant)
 
 ### Queue synchronization
+
+**Patient check-in** · Open the waiting room, search for a synthetic profile and select a waiting area. Choose a scheduled local or confirmed appointment for the Berlin calendar day or select a walk-in. Follow the ticket through call, treatment and completion. Undo is available while waiting. [Drift](app/lib/data/visits.dart) updates the appointment and visit together and prevents a second active visit for the same local profile. The three original example tickets remain separate.
 
 The [server demo](#sign-in-and-roles) synchronizes site, ticket code, stage and version. The same flag enables [appointment reservations](#appointment-reservations). Profiles, booking titles, staff and tasks stay local.
 
