@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +9,7 @@ import '../data/workspace.dart';
 import 'booking.dart';
 import 'reminders.dart';
 import 'site_availability.dart';
+import 'appointments/waitlist.dart';
 
 class AppointmentsScreen extends ConsumerStatefulWidget {
   const AppointmentsScreen({super.key});
@@ -17,6 +20,25 @@ class AppointmentsScreen extends ConsumerStatefulWidget {
 
 class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
   DateTime day = DateUtils.dateOnly(DateTime.now());
+  Timer? waitlistRefresh;
+
+  @override
+  void initState() {
+    super.initState();
+    waitlistRefresh = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted &&
+          ref.read(sessionProvider).canEdit &&
+          ref.read(reservationApiProvider) == null) {
+        ref.invalidate(appointmentWaitlistProvider);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    waitlistRefresh?.cancel();
+    super.dispose();
+  }
 
   Future<void> selectDay() async {
     final date = await showDatePicker(
@@ -168,6 +190,7 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
     final editable = ref.watch(sessionProvider).canEdit;
     final network = ref.watch(reservationApiProvider) != null;
     final result = ref.watch(appointmentsProvider);
+    final waitlist = ref.watch(appointmentWaitlistProvider);
     final profiles = ref.watch(patientsProvider);
     final staff =
         ref.watch(staffProvider).asData?.value ?? const <StaffMember>[];
@@ -178,6 +201,12 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
       appBar: AppBar(
         title: const Text('Termine'),
         actions: [
+          if (editable && !network)
+            IconButton(
+              tooltip: 'Termin-Warteliste',
+              onPressed: () => showAppointmentWaitlistDialog(context, ref),
+              icon: const Icon(Icons.playlist_add_check),
+            ),
           TextButton(
             onPressed: () =>
                 setState(() => day = DateUtils.dateOnly(DateTime.now())),
@@ -231,10 +260,13 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                     ),
                   ),
                   data: (items) {
+                    final occupiedToday = items
+                        .where((item) => DateUtils.isSameDay(item.start, day))
+                        .toList();
                     final today =
-                        items
+                        occupiedToday
                             .where(
-                              (item) => DateUtils.isSameDay(item.start, day),
+                              (item) => item.status != BookingStatus.offered,
                             )
                             .toList()
                           ..sort((a, b) => a.start.compareTo(b.start));
@@ -248,6 +280,35 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                     return ListView(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       children: [
+                        if (editable && !network)
+                          ...?waitlist.asData?.value
+                              .where(
+                                (entry) =>
+                                    entry.state ==
+                                        AppointmentWaitlistState.offered &&
+                                    entry.offeredStart != null,
+                              )
+                              .map(
+                                (entry) => Card(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.tertiaryContainer,
+                                  child: ListTile(
+                                    leading: const Icon(
+                                      Icons.mark_email_unread_outlined,
+                                    ),
+                                    title: const Text('Neues Terminangebot'),
+                                    subtitle: Text(
+                                      '${bookingDate(entry.offeredStart!)} · ${bookingTime(entry.offeredStart!)} Uhr · ${entry.durationMinutes} Minuten',
+                                    ),
+                                    trailing: const Icon(Icons.chevron_right),
+                                    onTap: () => showAppointmentWaitlistDialog(
+                                      context,
+                                      ref,
+                                    ),
+                                  ),
+                                ),
+                              ),
                         if (editable) SiteAvailability(day),
                         if (editable &&
                             !network &&
@@ -285,7 +346,7 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                                     context,
                                     ref,
                                     day: day,
-                                    appointments: today,
+                                    appointments: occupiedToday,
                                     patients: patients,
                                   ),
                             icon: const Icon(Icons.add),
@@ -383,6 +444,7 @@ class _AppointmentCard extends StatelessWidget {
       BookingStatus.local => Icons.phone_android,
       BookingStatus.conflict || BookingStatus.expired => Icons.error_outline,
       BookingStatus.pending || BookingStatus.cancelling => Icons.schedule,
+      BookingStatus.offered => Icons.mark_email_unread_outlined,
     };
     return Card.filled(
       child: Padding(
