@@ -23,13 +23,28 @@ void main() {
     );
     addTearDown(c.dispose);
     c.read(sessionProvider.notifier).login(Site.center, Role.reception);
+    const controlled = bool.fromEnvironment('BENCH_PHONE');
+    const phone = Size(390, 640);
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: c,
-        child: const MaterialApp(home: PatientsScreen()),
+        child: const MaterialApp(
+          home: controlled
+              ? Center(
+                  child: SizedBox(
+                    width: 390,
+                    height: 640,
+                    child: PatientsScreen(),
+                  ),
+                )
+              : PatientsScreen(),
+        ),
       ),
     );
     await tester.pumpAndSettle();
+    if (controlled) {
+      expect(tester.getSize(find.byType(PatientsScreen)), phone);
+    }
     expect(find.text('Demo 0001'), findsOneWidget);
     final list = find.byType(ListView);
     Future<void> swipe(double dy) async {
