@@ -6,12 +6,12 @@ Future<(int, Map<String, dynamic>)> demoRequest({
   required int port,
   required String path,
   String? bearer,
+  Duration timeout = const Duration(seconds: 5),
   Map<String, String>? query,
   Map<String, Object>? payload,
 }) async {
-  const timeout = Duration(seconds: 5);
   final client = HttpClient()
-    ..connectionTimeout = timeout
+    ..connectionTimeout = const Duration(seconds: 5)
     ..findProxy = (_) => 'DIRECT';
   Future<(int, Map<String, dynamic>)> send() async {
     final uri = Uri.http('127.0.0.1:$port', path, query);
@@ -65,6 +65,7 @@ class SessionConnection {
 
   Future<(int, Map<String, dynamic>)> request({
     required String path,
+    Duration timeout = const Duration(seconds: 5),
     Map<String, String>? query,
     Map<String, Object>? payload,
   }) async {
@@ -77,6 +78,7 @@ class SessionConnection {
         query: query,
         payload: payload,
         bearer: token,
+        timeout: timeout,
       );
       if (_token == null) throw const AccessDenied(401);
       return result;
