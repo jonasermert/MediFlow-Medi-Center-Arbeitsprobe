@@ -720,6 +720,8 @@ state = [...history, (question: question, busy: false, reply: reply)];
 
 ### Tests und Messwerte
 
+Die Flutter-CI veröffentlicht nach `flutter test --coverage` die Zeilenabdeckung im Jobbericht und `lcov.info` als Artefakt. Nach erfolgreicher Prüfung laufen Gerätesimulation, Builds und die [Zeitzonenmatrix](docs/booking-time.md). Die [Kalenderbedienung](docs/calendar-accessibility.md) und die [Handbuchfreigabe](backend/editorial/README.md) haben eigene Prüfschritte. Das Wartezimmer und die Reservierungen wiederholen fehlgeschlagene Abgleiche nach 2 bis maximal 60 Sekunden. Erfolg oder Sitzungswechsel setzen die Wartezeit zurück.
+
 Die [Präsentationstests](app/test/presentation_test.dart) durchlaufen alle fünf Stationen, vergleichen die Auszüge mit dem Handbuch und kontrollieren, dass der Reset die vorhandene Demo unverändert lässt. Der [Integrationstest](app/integration_test/reception_test.dart) wiederholt die Umbuchung und den Neustart in der Flutter-Engine. Ein [eigener Workflow](.github/workflows/diagrams.yml) rendert alle Mermaid-Diagramme dieser README als SVG.
 
 | Frage | Ergebnis oder Prüfmöglichkeit |
@@ -1579,6 +1581,8 @@ state = [...history, (question: question, busy: false, reply: reply)];
 </details>
 
 ### Tests and benchmarks
+
+Flutter CI reports line coverage and archives `lcov.info` after `flutter test --coverage`. Successful checks unlock integration tests, builds and the [time zone matrix](docs/booking-time.md). See the [calendar accessibility notes](docs/calendar-accessibility.md) and [handbook review process](backend/editorial/README.md). Queue and reservation retries back off from two to sixty seconds and reset on success or session change.
 
 The [presentation tests](app/test/presentation_test.dart) cover all five stations, compare the excerpts with the handbook and verify that a reset leaves existing demo data intact. The [integration test](app/integration_test/reception_test.dart) repeats the booking change and reset in the Flutter engine. A [dedicated workflow](.github/workflows/diagrams.yml) renders every Mermaid diagram in this README as SVG.
 

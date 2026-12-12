@@ -1,5 +1,15 @@
 name: Flutter
-on: [pull_request, workflow_dispatch]
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'README.md'
+      - 'tool/**'
+      - '.github/workflows/flutter.yml'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -20,8 +30,17 @@ jobs:
         working-directory: .
         run: dart tool/check_readme.dart
       - run: flutter analyze
-      - run: flutter test
+      - run: flutter test --coverage
+      - name: Zeilenabdeckung auswerten
+        run: |
+          awk -F'[:,]' '/^DA:/{n++; if($3>0) h++} END{if(!n)exit 1; printf "Zeilenabdeckung %.2f%% (%d/%d)\n",100*h/n,h,n}' coverage/lcov.info >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flutter-coverage
+          path: app/coverage/lcov.info
+          if-no-files-found: error
   booking-time:
+    needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 12
     defaults:
@@ -44,6 +63,7 @@ jobs:
               test/appointment_duration_test.dart test/appointment_series_test.dart test/staff_appointments_test.dart
           done
   android:
+    needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -61,6 +81,7 @@ jobs:
           cache: true
       - run: flutter build apk --debug
   ios:
+    needs: check
     runs-on: macos-latest
     timeout-minutes: 20
     defaults:
@@ -74,6 +95,7 @@ jobs:
           cache: true
       - run: flutter build ios --simulator --debug
   integration:
+    needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 12
     defaults:
