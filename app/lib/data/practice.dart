@@ -159,6 +159,37 @@ class Practice extends GeneratedDatabase {
     );
   }
 
+  Future<void> _addAppointmentWaitlist() async {
+    await customStatement("""
+      CREATE TABLE appointment_waitlist(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        patient_id INTEGER NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+        title TEXT NOT NULL,
+        first_date INTEGER NOT NULL,
+        last_date INTEGER NOT NULL,
+        earliest_minute INTEGER NOT NULL,
+        latest_minute INTEGER NOT NULL,
+        duration_minutes INTEGER NOT NULL CHECK(duration_minutes IN (30,60)),
+        staff_id INTEGER REFERENCES staff(id) ON DELETE SET NULL,
+        created_at INTEGER NOT NULL,
+        state TEXT NOT NULL DEFAULT 'waiting'
+          CHECK(state IN ('waiting','offered','accepted','declined','expired','cancelled'))
+      )
+    """);
+    await customStatement(
+      'CREATE INDEX appointment_waitlist_order ON appointment_waitlist(state,created_at,id)',
+    );
+    await customStatement(
+      'ALTER TABLE appointments ADD COLUMN waitlist_entry_id INTEGER REFERENCES appointment_waitlist(id) ON DELETE SET NULL',
+    );
+    await customStatement(
+      'ALTER TABLE appointments ADD COLUMN offer_expires_at INTEGER',
+    );
+    await customStatement(
+      'CREATE UNIQUE INDEX appointment_waitlist_offer ON appointments(waitlist_entry_id) WHERE waitlist_entry_id IS NOT NULL',
+    );
+  }
+
   static Future<Practice> open(Site site) async {
     final folder = await getApplicationSupportDirectory();
     return Practice(
@@ -171,7 +202,7 @@ class Practice extends GeneratedDatabase {
   }
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   Iterable<TableInfo<Table, dynamic>> get allTables => const [];
@@ -190,6 +221,7 @@ class Practice extends GeneratedDatabase {
       if (from < 7) await _addStaffAssignments();
       if (from < 8) await _addAppointmentDurations();
       if (from < 9) await _addAppointmentSeries();
+      if (from < 10) await _addAppointmentWaitlist();
     }),
     onCreate: (_) async {
       await _addOperations();
@@ -212,6 +244,7 @@ class Practice extends GeneratedDatabase {
       await _addStaffAssignments();
       await _addAppointmentDurations();
       await _addAppointmentSeries();
+      await _addAppointmentWaitlist();
     },
   );
 
