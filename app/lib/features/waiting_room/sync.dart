@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/practice.dart';
@@ -9,8 +8,8 @@ import '../../data/ticket_api.dart';
 import '../../data/ticket_store.dart';
 
 final ticketApiProvider = Provider<TicketApi?>((ref) {
-  const enabled = bool.fromEnvironment('MEDIFLOW_SYNC');
-  return kDebugMode && enabled ? const ServerpodTickets() : null;
+  final connection = ref.watch(connectionProvider);
+  return connection == null ? null : ServerpodTickets(connection);
 });
 
 enum SyncPhase { local, pending, running, online, offline, storageError }
@@ -54,8 +53,8 @@ class QueueSync extends Notifier<QueueSyncState> {
   @override
   QueueSyncState build() {
     _session = ref.watch(sessionProvider);
-    _db = ref.watch(databaseProvider);
     _api = _session.canEdit ? ref.watch(ticketApiProvider) : null;
+    if (_api != null) _db = ref.watch(databaseProvider);
     _failures = 0;
     _again = false;
     ref.onDispose(() {
@@ -70,7 +69,8 @@ class QueueSync extends Notifier<QueueSyncState> {
   bool _active(int epoch) =>
       epoch == _epoch &&
       ref.mounted &&
-      identical(_session, ref.read(sessionProvider));
+      identical(_session, ref.read(sessionProvider)) &&
+      _session.canEdit;
 
   void _schedule(Duration delay) {
     _timer?.cancel();

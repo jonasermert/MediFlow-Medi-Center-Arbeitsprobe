@@ -24,17 +24,17 @@ class Dashboard extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('MediFlow'),
         actions: [
-          PopupMenuButton<Site>(
-            tooltip: 'Standort wechseln',
-            initialValue: session.site,
-            onSelected: (site) =>
-                ref.read(sessionProvider.notifier).login(site, session.role!),
-            itemBuilder: (_) => [
-              for (final s in Site.values)
-                PopupMenuItem(value: s, child: Text(s.label)),
-            ],
-            icon: const Icon(Icons.location_on_outlined),
-          ),
+          if (session.sites.length > 1)
+            PopupMenuButton<Site>(
+              tooltip: 'Standort wechseln',
+              initialValue: session.site,
+              onSelected: ref.read(sessionProvider.notifier).switchSite,
+              itemBuilder: (_) => [
+                for (final s in session.sites)
+                  PopupMenuItem(value: s, child: Text(s.label)),
+              ],
+              icon: const Icon(Icons.location_on_outlined),
+            ),
           IconButton(
             tooltip: 'Abmelden',
             onPressed: ref.read(sessionProvider.notifier).logout,
@@ -52,6 +52,11 @@ class Dashboard extends ConsumerWidget {
                 '${session.site.label}  ·  ${session.role?.label}  ·  Demo',
                 style: theme.textTheme.labelLarge,
               ),
+              if (session.grant case final grant?)
+                Text(
+                  '${grant.username} · Angemeldet bis ${TimeOfDay.fromDateTime(grant.expiresAt).format(context)}',
+                  style: theme.textTheme.bodySmall,
+                ),
               const SizedBox(height: 8),
               Text('Praxisübersicht', style: theme.textTheme.headlineLarge),
               const SizedBox(height: 24),

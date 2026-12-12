@@ -76,7 +76,7 @@ class Practice extends GeneratedDatabase {
     return Practice(
       NativeDatabase.createInBackground(
         File(
-          '${folder.path}/mediflow${site == Site.center ? '' : '_north'}.sqlite',
+          '${folder.path}/mediflow${serverDemo ? '' : '_demo'}${site == Site.center ? '' : '_north'}.sqlite',
         ),
       ),
     );
@@ -180,8 +180,11 @@ final databasesProvider = Provider<Map<Site, Practice>>((ref) {
 });
 
 final databaseProvider = Provider<Practice>((ref) {
-  final site = ref.watch(sessionProvider.select((s) => s.site));
-  return ref.watch(databasesProvider)[site]!;
+  final session = ref.watch(sessionProvider);
+  if (ref.watch(serverModeProvider) && !session.canEdit) {
+    throw StateError('Kein Zugriff auf die Praxisdaten');
+  }
+  return ref.watch(databasesProvider)[session.site]!;
 });
 
 final patientsProvider = FutureProvider(

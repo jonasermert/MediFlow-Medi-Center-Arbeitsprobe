@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/session.dart';
+import 'server_login.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -14,6 +15,7 @@ class _LoginState extends ConsumerState<LoginScreen> {
   Role role = Role.reception;
   @override
   Widget build(BuildContext context) {
+    if (ref.watch(serverModeProvider)) return const ServerLogin();
     final theme = Theme.of(context);
     return Scaffold(
       body: SafeArea(
@@ -57,7 +59,7 @@ class _LoginState extends ConsumerState<LoginScreen> {
                   const SizedBox(height: 20),
                   SegmentedButton<Role>(
                     segments: [
-                      for (final r in Role.values)
+                      for (final r in const [Role.reception, Role.guest])
                         ButtonSegment(value: r, label: Text(r.label)),
                     ],
                     selected: {role},

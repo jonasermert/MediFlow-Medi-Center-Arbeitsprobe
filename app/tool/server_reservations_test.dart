@@ -7,13 +7,15 @@ import 'package:mediflow/data/reservation_store.dart';
 import 'package:mediflow/data/reservation_sync.dart';
 import 'package:mediflow/data/workspace.dart';
 
+import 'session_fixture.dart';
+
 void main() {
   test('two offline clients race for one slot, resolve and cancel', () async {
     final slot = DateTime(2098, 4, 5, 9);
     final desks = [ProviderContainer(), ProviderContainer()];
     for (final c in desks) {
       addTearDown(c.dispose);
-      c.read(sessionProvider.notifier).login(Site.center, Role.reception);
+      await signInDemo(c, 'leitung');
       await c
           .read(databaseProvider)
           .createAppointment(
