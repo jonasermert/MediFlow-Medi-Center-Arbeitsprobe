@@ -25,13 +25,10 @@ WITH accounts(username, role, site) AS (VALUES
   ('mitte', 'reception', 'center'),
   ('nord', 'reception', 'north'),
   ('gast', 'guest', 'center')
-), changed AS (
-  INSERT INTO demo_accounts AS existing(username,password_hash,role,site)
-    SELECT username, crypt(secret,gen_salt('bf',11)),role,site
-    FROM accounts JOIN seed_passwords USING(username) WHERE true
-  ON CONFLICT(username) DO NOTHING
-  RETURNING username
 )
-DELETE FROM demo_sessions WHERE username IN (SELECT username FROM changed)
-  OR expires_at <= now();
+INSERT INTO demo_accounts(username,password_hash,role,site)
+  SELECT username, crypt(secret,gen_salt('bf',11)),role,site
+  FROM accounts JOIN seed_passwords USING(username) WHERE true
+ON CONFLICT(username) DO NOTHING;
+DELETE FROM demo_sessions WHERE expires_at <= now();
 COMMIT;
