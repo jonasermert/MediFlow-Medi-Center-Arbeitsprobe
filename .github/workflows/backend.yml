@@ -22,6 +22,11 @@ jobs:
           flutter-version: '3.50.3'
           cache: true
       - run: dart tool/check_handbook.dart
+      - name: Evaluate German questions and access boundaries
+        shell: bash
+        run: |
+          set -o pipefail
+          dart tool/evaluate_handbook.dart | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Sync two Flutter clients with the disposable Serverpod database
         working-directory: app
         run: |
