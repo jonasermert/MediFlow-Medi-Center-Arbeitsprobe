@@ -6,12 +6,9 @@ import '../data/practice.dart';
 import '../data/reservation_sync.dart';
 import '../data/workspace.dart';
 import '../domain/booking_schedule.dart';
+import 'calendar_controls.dart';
 
-String _digits(int number) => number.toString().padLeft(2, '0');
-String bookingDate(DateTime day) =>
-    '${_digits(day.day)}.${_digits(day.month)}.${day.year}';
-String bookingTime(DateTime slot) =>
-    '${_digits(slot.hour)}:${_digits(slot.minute)}';
+export 'calendar_controls.dart' show bookingDate, bookingTime;
 
 Future<void> showBookingForm(
   BuildContext context,
@@ -540,22 +537,18 @@ class _BookingDialogState extends State<BookingDialog> {
                   ),
                   const SizedBox(height: 16),
                 ],
-                Text(
-                  'Freie Startzeiten · ${appointmentSchedule.slotLength.inMinutes}-Minuten-Raster · Europe/Berlin',
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final slot in slots)
-                      ChoiceChip(
-                        label: Text(bookingTime(slot)),
-                        selected: selected == slot,
-                        onSelected: checking
-                            ? null
-                            : (_) => setState(() => selected = slot),
-                      ),
-                  ],
+                BookingTimes(
+                  day: day,
+                  slots: slots,
+                  selected: selected,
+                  durationMinutes: selectedDurationMinutes,
+                  stepMinutes: appointmentSchedule.slotLength.inMinutes,
+                  site: widget.site?.label,
+                  checking: checking,
+                  provisional:
+                      widget.connectedMode &&
+                      widget.availability?.source == AvailabilitySource.offline,
+                  onSelect: (slot) => setState(() => selected = slot),
                 ),
               ],
             ),
