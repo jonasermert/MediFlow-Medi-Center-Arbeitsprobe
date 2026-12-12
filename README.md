@@ -6,6 +6,7 @@
 |---|---|
 | [Rundgang durch die App](#rundgang) | [App walkthrough](#walkthrough) |
 | [Installation](#installation) | [Getting started](#getting-started) |
+| [Wartezimmer abgleichen](#wartezimmer-abgleichen) | [Queue synchronization](#queue-synchronization) |
 | [Tests und Messwerte](#tests-und-messwerte) | [Tests and benchmarks](#tests-and-benchmarks) |
 | [Architektur und Planung](#architektur-und-planung) | [Architecture and roadmap](#architecture-and-roadmap) |
 | [Agenten und Dokumentation](#agenten-und-dokumentation) | [Agents and documentation](#agents-and-documentation) |
@@ -28,7 +29,7 @@ Die Demo ist ein eigenständiges Bewerbungsprojekt. Sie bildet keine bestätigte
 6. **Aufgabe zuweisen.** Öffne **Aufgaben → Team**, lege ein fiktives Teammitglied an und weise ihm eine Aufgabe zu. Die Übersicht zeigt offene Aufgaben ohne Zuordnung, den Fortschritt im Team und die Termine der nächsten sieben Tage.
 7. **Standort und Rolle prüfen.** Wechsle über das Standort-Symbol der Übersicht zu **Nürnberg Nord**. Die Änderungen aus Mitte bleiben dort getrennt. Melde dich ab und öffne die Demo als **Gast**, um die Leseansicht zu prüfen.
 
-Über das Personensymbol mit Plus legst du ein Profil an. Im Profil findest du Bearbeiten und Löschen. Löschst du ein Profil oder ein Teammitglied, bleiben bestehende Termine beziehungsweise Aufgaben ohne Zuordnung erhalten. Das Löschen des lokalen App-Speichers entfernt die Demodaten.
+Über das Personensymbol mit Plus legst du ein Profil an. Im Profil findest du Bearbeiten und Löschen. Löschst du ein Profil oder ein Teammitglied, bleiben bestehende Termine beziehungsweise Aufgaben ohne Zuordnung erhalten. Das Löschen des App-Speichers entfernt die lokalen Demodaten und alle noch nicht übertragenen Änderungen.
 
 ### Installation
 
@@ -44,7 +45,27 @@ flutter test
 flutter run
 ```
 
-Die App funktioniert ohne Server und API-Schlüssel. Die [optionale Serverpod-Demo](backend/) stellt über Docker Compose und PostgreSQL fiktive Standortzahlen unter `GET /api/summary` bereit. Sie erhält keine lokalen App-Daten.
+Die App startet standardmäßig ohne Netzwerkzugriff auf den Demo-Server. Du brauchst keinen API-Schlüssel.
+
+### Wartezimmer abgleichen
+
+Im Debug-Modus kann der **Empfang** die Warteliste eines Standorts über [Serverpod und PostgreSQL](backend/) mit einem zweiten Gerät abgleichen. Nur Standort, Ticketcode, Status und Version werden übertragen. Profile, Termine, Team und Aufgaben bleiben lokal. Die Gastansicht liest ausschließlich den Gerätestand.
+
+Für den lokalen Test brauchst du Docker Compose, Bash, OpenSSL, curl und jq. Starte im Repository-Stamm. Die Zeile mit `adb` gilt für ein Android-Gerät per USB oder den Android-Emulator. Im iOS-Simulator entfällt sie.
+
+```sh
+(cd backend && bash tool/setup.sh && bash tool/smoke.sh)
+adb reverse tcp:8082 tcp:8082
+cd app
+flutter run --dart-define=MEDIFLOW_SYNC=true
+```
+
+1. Wähle **Nürnberg Mitte → Empfang** und öffne die Warteliste. Warte auf **Warteliste abgeglichen**.
+2. Stoppe in einem zweiten Terminal im Ordner `backend/` den Dienst mit `docker compose stop server`. Rufe ein Ticket auf. Die App speichert die Änderung lokal und zeigt den nächsten Versuch an.
+3. Starte den Dienst mit `docker compose start server`. Die App versucht den Abgleich automatisch erneut. **Jetzt abgleichen** startet ihn sofort.
+4. Bei unterschiedlichen Änderungen am selben Ticket zeigt die App beide Stände. Mit **Server übernehmen** verwirfst du die lokale Änderung. **Lokal behalten** sendet deine Auswahl mit der zuletzt gesehenen Serverversion. Eine [Anleitung zum Nachstellen eines Konflikts](backend/README.md#conflict-demo) zeigt den Ablauf mit einem Gerät.
+
+Der Dienst ist eine lokale Demo ohne Anmeldung. Lass ihn an die Loopback-Adresse gebunden. Die [CI-Prüfung mit zwei Flutter-Clients](app/tool/server_sync_test.dart) nutzt eine eigene Testdatenbank.
 
 ### Tests und Messwerte
 
@@ -81,7 +102,7 @@ flowchart TD
   Assistant -.-> Docs["Dokumentensuche"]
 ```
 
-**Datenfluss.** Die App schreibt über Drift in die lokale Datei des ausgewählten Standorts. Der separate Demo-Dienst liest aus seiner eigenen Datenbank. Gestrichelte Verbindungen zeigen geplante Erweiterungen.
+**Datenfluss.** Die App schreibt über Drift in die lokale Datei des ausgewählten Standorts. Der optionale Abgleich verbindet nur die anonymen Tickets mit dem Demo-Dienst. Gestrichelte Verbindungen zeigen geplante Erweiterungen.
 
 ```mermaid
 flowchart TD
@@ -90,17 +111,17 @@ flowchart TD
   State --> Logic["Controller und Dienste"]
   Logic --> Local["Drift"]
   Local --> DB["SQLite pro Standort"]
-  Logic -.-> Client["Geplanter Serverpod-Client"]
-  Client -.-> Server["Serverpod-Demo"]
+  Logic <--> Client["Optionaler Ticketabgleich"]
+  Client <--> Server["Serverpod-Webroute"]
   Server --> PG["PostgreSQL"]
   Server -.-> Cache["Redis"]
   Server -.-> AI["KI-Dienst"]
 ```
 
 <details>
-<summary>Geplant · Offline-Synchronisierung</summary>
+<summary>Offline-Synchronisierung im Wartezimmer</summary>
 
-Bei späterer Synchronisierung soll eine standortübergreifende Buchung erst nach Bestätigung durch den Server verbindlich sein.
+Für jedes Ticket zählt der zuletzt lokal gespeicherte Status. Eine standortübergreifende Terminbuchung mit Serverbestätigung bleibt geplant.
 
 ```mermaid
 flowchart TD
@@ -110,11 +131,16 @@ flowchart TD
   Queue --> Online{"Server erreichbar?"}
   Online -->|Nein| Retry["Später versuchen"]
   Retry --> Queue
-  Online -->|Ja| Send["Änderung mit Version senden"]
-  Send --> Conflict{"Konflikt?"}
-  Conflict -->|Ja| Review["Manuell klären"]
-  Review --> Queue
-  Conflict -->|Nein| Confirm["Bestätigen"]
+  Online -->|Ja| Fetch["Serverstand laden"]
+  Fetch --> Diff{"Version abweichend?"}
+  Diff -->|Nein| Send["Status mit Version senden"]
+  Diff -->|Ja| Same{"Gleicher Status?"}
+  Same -->|Ja| Confirm["Bestätigen"]
+  Same -->|Nein| Review{"Stand auswählen"}
+  Send -->|409| Review
+  Send -->|200| Confirm
+  Review -->|Lokal| Queue
+  Review -->|Server| Confirm
 ```
 
 </details>
@@ -139,7 +165,7 @@ flowchart TD
 
 ### Agenten und Dokumentation
 
-Die [Session-Logs](session-logs/) dokumentieren Aufträge, Entscheidungen und offene Prüfungen als bereinigte Zusammenfassungen. Ein Beispiel für parallele Arbeit ist [Sitzung 04](session-logs/2026-12-12-04.md) mit einem koordinierenden Agenten und fünf spezialisierten Agenten. Die ursprüngliche Planung beschreibt 25 mögliche Rollen. Die tatsächliche Besetzung steht im jeweiligen Protokoll.
+Die [Session-Logs](session-logs/) dokumentieren Aufträge, Entscheidungen und offene Prüfungen als bereinigte Zusammenfassungen. [Sitzung 07](session-logs/2026-12-12-07.md) beschreibt den Offline-Abgleich und den Test mit zwei Clients. Ein Beispiel für parallele Arbeit ist [Sitzung 04](session-logs/2026-12-12-04.md) mit einem koordinierenden Agenten und fünf spezialisierten Agenten. Die ursprüngliche Planung beschreibt 25 mögliche Rollen. Die tatsächliche Besetzung steht im jeweiligen Protokoll.
 
 <details>
 <summary>Ursprünglicher Plan · 25 Rollen und gemeinsame Prüfung</summary>
@@ -186,7 +212,7 @@ This independent application project does not describe verified internal procedu
 6. **Assign a task.** Open **Aufgaben → Team**, create a fictional team member and assign a task. The overview shows unassigned tasks, team progress and the next seven days of appointments.
 7. **Check sites and roles.** Use the dashboard location icon to switch to **Nürnberg Nord**. Changes made in Mitte stay there. Sign out and choose **Gast** to check read-only access.
 
-Use the person-plus icon to add a profile. Open a profile to edit or delete it. Removing a profile or team member leaves bookings or tasks unassigned. Clearing app storage removes all demo changes.
+Use the person-plus icon to add a profile. Open a profile to edit or delete it. Removing a profile or team member leaves bookings or tasks unassigned. Clearing app storage deletes local changes, including any pending uploads.
 
 ### Getting started
 
@@ -202,7 +228,27 @@ flutter test
 flutter run
 ```
 
-The app runs without a server or API keys. The [optional Serverpod demo](backend/) uses Docker Compose and PostgreSQL to serve synthetic site totals through `GET /api/summary`. It receives no local app data.
+By default the app runs locally and makes no requests to the demo server. No API key is required.
+
+### Queue synchronization
+
+In debug mode, **Empfang** can sync a site's waiting list with a second device using [Serverpod and PostgreSQL](backend/). Only the site, ticket code, stage and version travel over the network. Profiles, bookings, staff and tasks stay local. The guest view only reads the local database.
+
+Install Docker Compose, Bash, OpenSSL, curl and jq. Start in the repository root. The `adb` step is for a USB-connected Android device or the emulator. Skip it on the iOS simulator.
+
+```sh
+(cd backend && bash tool/setup.sh && bash tool/smoke.sh)
+adb reverse tcp:8082 tcp:8082
+cd app
+flutter run --dart-define=MEDIFLOW_SYNC=true
+```
+
+1. Select **Nürnberg Mitte → Empfang** and open the queue. Wait for **Warteliste abgeglichen**.
+2. In a second terminal in `backend/`, run `docker compose stop server`. Call a ticket. The app saves the change locally and displays the retry interval.
+3. Run `docker compose start server`. The app retries automatically. Tap **Jetzt abgleichen** to request an immediate update.
+4. If two edits disagree, the app shows both stages. **Server übernehmen** discards your local change. **Lokal behalten** submits your choice against the last server version you saw. Follow the [single-device conflict demo](backend/README.md#conflict-demo) to try both paths.
+
+The local service has no authentication. Keep it bound to loopback. The [two-client CI test](app/tool/server_sync_test.dart) uses a disposable database.
 
 ### Tests and benchmarks
 
@@ -239,7 +285,7 @@ flowchart TD
   Assistant -.-> Docs["Document search"]
 ```
 
-**Data flow.** Drift writes to the selected site's local file. The standalone demo service reads its own database. Dashed paths show proposed extensions.
+**Data flow.** Drift writes to the selected site's local file. Only anonymous tickets participate in the optional sync. Dashed paths show proposed extensions.
 
 ```mermaid
 flowchart TD
@@ -248,17 +294,17 @@ flowchart TD
   State --> Logic["Controllers and services"]
   Logic --> Local["Drift"]
   Local --> DB["SQLite per site"]
-  Logic -.-> Client["Planned Serverpod client"]
-  Client -.-> Server["Serverpod demo"]
+  Logic <--> Client["Optional ticket sync"]
+  Client <--> Server["Serverpod web route"]
   Server --> PG["PostgreSQL"]
   Server -.-> Cache["Redis"]
   Server -.-> AI["AI service"]
 ```
 
 <details>
-<summary>Planned · Offline synchronization</summary>
+<summary>Offline queue synchronization</summary>
 
-Future cross-site bookings would require server confirmation before they become final.
+Only the latest local stage for each ticket is queued. Server confirmation for cross-site bookings remains a future feature.
 
 ```mermaid
 flowchart TD
@@ -268,11 +314,16 @@ flowchart TD
   Queue --> Online{"Server reachable?"}
   Online -->|No| Retry["Retry later"]
   Retry --> Queue
-  Online -->|Yes| Send["Submit versioned change"]
-  Send --> Conflict{"Conflict?"}
-  Conflict -->|Yes| Review["Human review"]
-  Review --> Queue
-  Conflict -->|No| Confirm["Mark synchronized"]
+  Online -->|Yes| Fetch["Load server state"]
+  Fetch --> Diff{"Different version?"}
+  Diff -->|No| Send["Submit versioned stage"]
+  Diff -->|Yes| Same{"Same stage?"}
+  Same -->|Yes| Confirm["Mark synchronized"]
+  Same -->|No| Review{"Choose a stage"}
+  Send -->|409| Review
+  Send -->|200| Confirm
+  Review -->|Local| Queue
+  Review -->|Server| Confirm
 ```
 
 </details>
@@ -297,7 +348,7 @@ flowchart TD
 
 ### Agents and documentation
 
-The [session logs](session-logs/) contain sanitized summaries of assignments, decisions and outstanding checks. [Session 04](session-logs/2026-12-12-04.md) illustrates parallel work with one coordinator and five specialist agents. The original plan describes 25 possible roles. Each session record identifies the actual participants.
+The [session logs](session-logs/) contain sanitized summaries of assignments, decisions and outstanding checks. [Session 07](session-logs/2026-12-12-07.md) covers offline sync and the two-client test. [Session 04](session-logs/2026-12-12-04.md) illustrates parallel work with one coordinator and five specialist agents. The original plan describes 25 possible roles. Each session record identifies the actual participants.
 
 <details>
 <summary>Original plan · 25 roles and shared review</summary>
