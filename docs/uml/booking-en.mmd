@@ -1,0 +1,30 @@
+sequenceDiagram
+  participant UI as BookingCase
+  participant W as Workspace
+  participant D as Practice
+  participant S as ReservationSync
+  participant A as ReservationApi
+  UI->>W: book(09:00)
+  W->>D: createAppointment()
+  D-->>W: saved (pending)
+  W->>S: changed()
+  S->>D: reservationRequests()
+  D-->>S: A · 09:00
+  S->>A: submit(A)
+  rect rgb(161, 41, 58)
+    A-->>S: conflict
+    S->>D: applyReservation(A, conflict)
+  end
+  opt Alternative selected
+    UI->>W: retryBooking(09:30)
+    W->>D: retryAppointment()
+    D-->>W: saved (pending)
+    W->>S: changed()
+    S->>D: reservationRequests()
+    D-->>S: B · 09:30
+    S->>A: submit(B)
+    rect rgb(6, 100, 72)
+      A-->>S: confirmed
+      S->>D: applyReservation(B, confirmed)
+    end
+  end

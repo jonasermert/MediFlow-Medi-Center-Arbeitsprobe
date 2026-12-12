@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - README.md
+      - 'docs/uml/**'
       - .github/workflows/diagrams.yml
   workflow_dispatch:
 permissions:
@@ -20,11 +21,21 @@ jobs:
           set -euo pipefail
           work=$(mktemp -d)
           cp README.md "$work/README.md"
+          # Include the sources of the coloured sequence diagrams in the render check.
+          for src in docs/uml/*.mmd; do
+            svg="${src%.mmd}.svg"
+            test -s "$svg"
+            grep -Fq "($svg)" README.md
+            grep -Fq "($src)" README.md
+            printf '\n```mermaid\n' >> "$work/README.md"
+            cat "$src" >> "$work/README.md"
+            printf '\n```\n' >> "$work/README.md"
+          done
           docker run --rm --network none --user "$(id -u):$(id -g)" \
             -e HOME=/tmp -v "$work:/data" \
             ghcr.io/mermaid-js/mermaid-cli/mermaid-cli:11.12.0 \
             -i /data/README.md -o /data/checked.md
-          expected=$(grep -c '^```mermaid$' README.md)
+          expected=$(grep -c '^```mermaid$' "$work/README.md")
           actual=$(find "$work" -name '*.svg' -type f -size +0c | wc -l)
           test "$actual" -eq "$expected"
           echo "Rendered $actual diagrams."

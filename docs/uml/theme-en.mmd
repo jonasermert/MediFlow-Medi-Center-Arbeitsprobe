@@ -1,0 +1,14 @@
+sequenceDiagram
+  actor OS as Operating system
+  participant Setup as MediFlow theme setup
+  participant Jonas as Jonas Theme
+  participant App as MaterialApp
+  participant Widgets as material_ui widgets
+  loop Once per brightness during startup
+    Setup->>Jonas: Read AppTheme and token extensions
+    Jonas-->>Setup: Color and text tokens
+    Setup->>Setup: Build _appTheme(brightness)
+    Setup->>App: Provide theme and darkTheme
+  end
+  OS->>App: Current system brightness
+  App->>Widgets: ThemeMode.system selects palette
