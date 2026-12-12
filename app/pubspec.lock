@@ -228,6 +228,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.0"
+  jonas_theme:
+    dependency: "direct main"
+    description:
+      path: "packages/jonas_theme"
+      ref: "2ce90f66c9a9cb406c8fd1bdf929ad43785e3903"
+      resolved-ref: "2ce90f66c9a9cb406c8fd1bdf929ad43785e3903"
+      url: "https://github.com/jonasermert/Blog-App.git"
+    source: git
+    version: "1.0.0"
   leak_tracker:
     dependency: transitive
     description:
