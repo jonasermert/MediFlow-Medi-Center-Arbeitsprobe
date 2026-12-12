@@ -59,6 +59,19 @@ class Dashboard extends ConsumerWidget {
                 ),
               const SizedBox(height: 8),
               Text('Praxisübersicht', style: theme.textTheme.headlineLarge),
+              if (session.canAsk) ...[
+                const SizedBox(height: 16),
+                Card.filled(
+                  color: colors.secondaryContainer,
+                  child: ListTile(
+                    leading: const Icon(Icons.auto_awesome_outlined),
+                    title: const Text('Praxisassistent'),
+                    subtitle: const Text('Im Handbuch fragen · Mit Quellen'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/assistant'),
+                  ),
+                ),
+              ],
               const SizedBox(height: 24),
               Card(
                 color: colors.primaryContainer,
