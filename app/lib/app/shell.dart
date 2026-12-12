@@ -1,11 +1,10 @@
-import '../features/tasks.dart';
-import '../features/appointments.dart';
-
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/appointments.dart';
 import '../features/dashboard.dart';
 import '../features/patients/screen.dart';
+import '../features/tasks.dart';
 import '../features/waiting_room/screen.dart';
 
 const destinations = [

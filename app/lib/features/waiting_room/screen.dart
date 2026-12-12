@@ -1,8 +1,7 @@
-import '../../data/session.dart';
-
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../data/session.dart';
 import 'queue.dart';
 
 class WaitingRoom extends ConsumerWidget {
