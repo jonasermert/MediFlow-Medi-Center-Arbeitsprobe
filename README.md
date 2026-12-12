@@ -57,6 +57,8 @@ Starte die App für diesen Rundgang ohne Serveroption. Mit den fiktiven Beispiel
 
 In der lokalen Demo kannst du im Buchungsdialog **wöchentliche Serien mit 2 bis 12 Terminen** anlegen; die Anzahl schließt den ersten Termin ein. Im Kalender lassen sich einzelne Termine oder eine Serie bearbeiten und absagen: nur die ausgewählte Wiederholung, diese und die folgenden oder alle zukünftigen Wiederholungen. Bei Änderungen dient der ausgewählte Termin als Wochenanker; vergangene Termine bleiben unverändert. Eine einzelne Wiederholung kann als Ausnahme auf einen anderen Tag verschoben werden. Konflikte verhindern die ganze Änderung, nicht nur einzelne Buchungen. Serverreservierungen bleiben Einzeltermine und unverändert.
 
+Über das Symbol **Termin-Warteliste** im lokalen Kalender kannst du eine fiktive Anfrage mit Profil, Datumsbereich, Zeitfenster, Dauer und optionalem Mitarbeitendenwunsch vormerken. Wird ein passender lokaler Termin abgesagt, erhält jeweils die älteste passende Anfrage ein Angebot; der freigewordene Platz bleibt bis zur Antwort reserviert. Erst **Annehmen** erstellt den lokalen Termin. Bei **Ablehnen** oder spätestens nach 24 Stunden beziehungsweise zum Terminbeginn geht das Angebot an die nächste passende Person. Die Warteliste und Angebote bleiben auf diesem Gerät; es gibt keine Server-, SMS- oder E-Mail-Benachrichtigungen. Das Löschen eines Demoprofils entfernt auch seine aktiven Anfragen.
+
 ### Installation
 
 Der Benchmark verwendet Flutter 3.50.3. Für Android brauchst du das Flutter-SDK und einen Emulator oder ein Smartphone. Für den iOS-Simulator benötigst du macOS und Xcode. Die nativen Projektdateien sind enthalten. Für ein physisches iPhone richtest du die Signierung in Xcode ein.
@@ -400,29 +402,19 @@ sequenceDiagram
   end
 ```
 
-Gibt [Workspace.book](app/lib/data/workspace.dart) `true` zurück, hat SQLite die Vormerkung auf dem Gerät gespeichert. Die Zusage kommt später über `ReservationSync`.
+Der [Workspace-Controller](app/lib/data/workspace.dart) erneuert nach Änderungen die beobachteten Kalenderdaten und startet den Abgleich. Bei Änderungen an der lokalen Warteliste wird auch deren Provider invalidiert.
 
 ```dart
-void _refreshBookings() {
+void _refreshBookings({bool refreshWaitlist = false}) {
   if (!ref.mounted) return;
   ref.invalidate(appointmentsProvider);
   ref.invalidate(dayAvailabilityProvider);
+  if (refreshWaitlist) ref.invalidate(appointmentWaitlistProvider);
   ref.read(reservationSyncProvider.notifier).changed();
-}
-
-Future<bool> book(String title, DateTime start, {int? patientId}) async {
-  final saved = await _db.createAppointment(
-    _title(title),
-    start,
-    patientId: patientId,
-    sync: ref.read(reservationApiProvider) != null,
-  );
-  if (saved) _refreshBookings();
-  return saved;
 }
 ```
 
-Erst nach erfolgreichem Schreiben markiert `invalidate` die Terminliste und die freien Zeiten als veraltet. Riverpod lädt beobachtete Daten neu. `changed()` plant den Abgleich ein. Ist der Dienst schon beschäftigt, merkt er sich einen weiteren Durchlauf.
+Riverpod lädt beobachtete Daten neu. `changed()` plant den Abgleich ein. Ist der Dienst schon beschäftigt, merkt er sich einen weiteren Durchlauf.
 
 [Das SQL für die Ersatzzeit](app/lib/data/reservation_store.dart) zeigt, welche Felder sich beim zweiten Versuch ändern.
 
@@ -430,7 +422,11 @@ Erst nach erfolgreichem Schreiben markiert `invalidate` die Terminliste und die 
 UPDATE appointments SET start=?, booking_state='pending',
   request_id=lower(hex(randomblob(16))), requested_slot=?
 WHERE id=? AND booking_state=? AND start=?
-  AND NOT EXISTS(SELECT 1 FROM appointments WHERE start=? AND id<>?)
+  AND NOT EXISTS(
+    SELECT 1 FROM appointments
+    WHERE start < ? AND start + duration_minutes * 60000 > ?
+      AND id<>?$resourceFilter
+  )
 ```
 
 `id`, `title` und `patient_id` bleiben erhalten. Für die Ersatzzeit generiert SQLite eine neue Anfrage-ID aus 16 Zufallsbytes. Der Vergleich mit bisheriger Uhrzeit und Status verhindert, dass eine veraltete Ansicht einen inzwischen geänderten Termin verschiebt. `NOT EXISTS` prüft die Belegung auf diesem Gerät. Die Entscheidung zwischen zwei Geräten fällt am [eindeutigen Index auf dem Server](backend/db/002-reservations.sql).
@@ -470,18 +466,19 @@ if (request.cancel) {
     "DELETE FROM appointments WHERE request_id=? AND booking_state='cancelling'",
     [request.id],
   );
-  return;
+} else {
+  final status = switch (reply) {
+    ReservationReply.confirmed => BookingStatus.confirmed,
+    ReservationReply.expired => BookingStatus.expired,
+    ReservationReply.conflict ||
+    ReservationReply.cancelled => BookingStatus.conflict,
+  };
+  await customStatement(
+    "UPDATE appointments SET booking_state=? WHERE request_id=? AND booking_state='pending'",
+    [status.name, request.id],
+  );
 }
-final status = switch (reply) {
-  ReservationReply.confirmed => BookingStatus.confirmed,
-  ReservationReply.expired => BookingStatus.expired,
-  ReservationReply.conflict ||
-  ReservationReply.cancelled => BookingStatus.conflict,
-};
-await customStatement(
-  "UPDATE appointments SET booking_state=? WHERE request_id=? AND booking_state='pending'",
-  [status.name, request.id],
-);
+await recordSuccessfulSync('reservations', DateTime.now());
 ```
 
 Eine verspätete Zusage für A findet nach dem Wechsel zu B keine passende ID. Hat der Empfang A bereits abgesagt, findet das Update zwar die ID, aber keine Zeile mehr im Zustand `pending`. Erst eine bestätigte Absage entfernt den Eintrag. Der [Reservierungstest](app/test/reservations_test.dart) öffnet die Datenbank erneut und spielt diese Reihenfolge nach.
@@ -896,6 +893,8 @@ Bookings made without sync remain **Nur lokal**. For future appointments retaine
 
 The standalone local demo supports 30- or 60-minute appointments, starting on a 30-minute grid. Overlapping appointments are blocked for the same team member; different people can be booked in parallel. Existing appointments migrate as 30 minutes. Unassigned legacy appointments block all team members. These bookings stay on the device; connected/server reservations keep their existing site-wide 30-minute rules.
 
+Use **Termin-Warteliste** in the local calendar to save a fictional request with a profile, date range, time window, duration and optional staff preference. When a matching local appointment is cancelled, the oldest matching request receives an offer, and that slot stays held until the person responds. Only **Annehmen** creates the local booking. **Ablehnen** or expiry after at most 24 hours or at the appointment start advances the offer to the next matching request. The list and offers stay on this device; no server, SMS or email notifications are sent. Deleting a demo profile also removes its active requests.
+
 The demo uses Nürnberg wall time. Set both test devices to **Europe/Berlin**. Reservation requests send the site, time slot, action and an opaque random ID. Other devices only see occupied slots. See the [two-desk booking demo](backend/README.md#appointment-demo).
 
 ### Key code excerpts
@@ -1146,29 +1145,19 @@ sequenceDiagram
   end
 ```
 
-[Workspace.book](app/lib/data/workspace.dart) reports whether SQLite saved the request. A return value of `true` answers “Has my request been saved?” Confirmation comes through `ReservationSync`.
+[The Workspace controller](app/lib/data/workspace.dart) refreshes observed calendar data after changes and starts synchronization. Changes to the local waitlist also invalidate its provider.
 
 ```dart
-void _refreshBookings() {
+void _refreshBookings({bool refreshWaitlist = false}) {
   if (!ref.mounted) return;
   ref.invalidate(appointmentsProvider);
   ref.invalidate(dayAvailabilityProvider);
+  if (refreshWaitlist) ref.invalidate(appointmentWaitlistProvider);
   ref.read(reservationSyncProvider.notifier).changed();
-}
-
-Future<bool> book(String title, DateTime start, {int? patientId}) async {
-  final saved = await _db.createAppointment(
-    _title(title),
-    start,
-    patientId: patientId,
-    sync: ref.read(reservationApiProvider) != null,
-  );
-  if (saved) _refreshBookings();
-  return saved;
 }
 ```
 
-Only a successful write calls `invalidate` to mark the appointment list and availability as stale. Riverpod reloads the data being watched. `changed()` schedules synchronization. If the worker is already busy, it arranges another pass.
+Riverpod reloads the data being watched. `changed()` schedules synchronization. If the worker is already busy, it arranges another pass.
 
 [The SQL for a replacement slot](app/lib/data/reservation_store.dart) shows which columns change on the second attempt.
 
@@ -1176,7 +1165,11 @@ Only a successful write calls `invalidate` to mark the appointment list and avai
 UPDATE appointments SET start=?, booking_state='pending',
   request_id=lower(hex(randomblob(16))), requested_slot=?
 WHERE id=? AND booking_state=? AND start=?
-  AND NOT EXISTS(SELECT 1 FROM appointments WHERE start=? AND id<>?)
+  AND NOT EXISTS(
+    SELECT 1 FROM appointments
+    WHERE start < ? AND start + duration_minutes * 60000 > ?
+      AND id<>?$resourceFilter
+  )
 ```
 
 `id`, `title` and `patient_id` stay intact. SQLite generates a new request ID from 16 random bytes for the replacement slot. Checking the previous time and status prevents a stale view from moving an appointment that has since changed. `NOT EXISTS` checks availability on this device. The [unique index on the server](backend/db/002-reservations.sql) arbitrates between devices.
@@ -1216,18 +1209,19 @@ if (request.cancel) {
     "DELETE FROM appointments WHERE request_id=? AND booking_state='cancelling'",
     [request.id],
   );
-  return;
+} else {
+  final status = switch (reply) {
+    ReservationReply.confirmed => BookingStatus.confirmed,
+    ReservationReply.expired => BookingStatus.expired,
+    ReservationReply.conflict ||
+    ReservationReply.cancelled => BookingStatus.conflict,
+  };
+  await customStatement(
+    "UPDATE appointments SET booking_state=? WHERE request_id=? AND booking_state='pending'",
+    [status.name, request.id],
+  );
 }
-final status = switch (reply) {
-  ReservationReply.confirmed => BookingStatus.confirmed,
-  ReservationReply.expired => BookingStatus.expired,
-  ReservationReply.conflict ||
-  ReservationReply.cancelled => BookingStatus.conflict,
-};
-await customStatement(
-  "UPDATE appointments SET booking_state=? WHERE request_id=? AND booking_state='pending'",
-  [status.name, request.id],
-);
+await recordSuccessfulSync('reservations', DateTime.now());
 ```
 
 A late confirmation for A cannot find the ID after a move to B. If the receptionist has already cancelled A, its ID still matches but the row is no longer `pending`. Only an acknowledged cancellation removes the row. The [reservation test](app/test/reservations_test.dart) reopens the database and replays this sequence.

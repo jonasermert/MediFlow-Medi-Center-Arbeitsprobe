@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:drift/drift.dart' show MigrationStrategy;
+import 'package:drift/drift.dart' show MigrationStrategy, Variable;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,6 +65,50 @@ class _Api implements ReservationApi {
   }
 }
 
+class _V9 extends Practice {
+  _V9(super.executor);
+
+  @override
+  int get schemaVersion => 9;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    beforeOpen: (_) async {
+      await customStatement('PRAGMA foreign_keys = ON');
+    },
+    onCreate: (_) async {
+      await customStatement(
+        'CREATE TABLE patients(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)',
+      );
+      await customStatement(
+        "INSERT INTO patients(id,name) VALUES (1,'Fiktives Profil')",
+      );
+      await customStatement(
+        'CREATE TABLE staff(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)',
+      );
+      await customStatement(
+        "INSERT INTO staff(id,name) VALUES (1,'Nora Demo')",
+      );
+      await customStatement("""
+        CREATE TABLE appointments(
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          title TEXT NOT NULL,
+          start INTEGER NOT NULL,
+          patient_id INTEGER REFERENCES patients(id) ON DELETE SET NULL,
+          booking_state TEXT NOT NULL DEFAULT 'local',
+          request_id TEXT,
+          requested_slot TEXT,
+          staff_id INTEGER REFERENCES staff(id) ON DELETE SET NULL,
+          duration_minutes INTEGER NOT NULL DEFAULT 30,
+          series_id TEXT,
+          series_index INTEGER,
+          series_count INTEGER
+        )
+      """);
+    },
+  );
+}
+
 ProviderContainer _desk(_Api api) {
   final c = ProviderContainer(
     overrides: [reservationApiProvider.overrideWithValue(api)],
@@ -78,6 +122,20 @@ DateTime _tomorrow() {
   final today = DateTime.now();
   return DateTime(today.year, today.month, today.day + 1, 8);
 }
+
+DateTime _futureSlot(int days) {
+  final today = DateTime.now();
+  return DateTime(today.year, today.month, today.day + days, 8);
+}
+
+Future<String> _waitlistState(Practice db, int id) async =>
+    (await db
+            .customSelect(
+              'SELECT state FROM appointment_waitlist WHERE id=?',
+              variables: [Variable.withInt(id)],
+            )
+            .getSingle())
+        .read<String>('state');
 
 Future<void> _calendar(WidgetTester tester, ProviderContainer c) async {
   tester.view.devicePixelRatio = 1;
@@ -140,6 +198,315 @@ void main() {
       expect(await opened.appointments(), isEmpty);
     },
   );
+
+  test(
+    'schema 10 preserves bookings and waitlist entries after reopening',
+    () async {
+      final folder = await Directory.systemTemp.createTemp();
+      addTearDown(() => folder.delete(recursive: true));
+      final file = File('${folder.path}/waitlist.sqlite');
+      final start = _futureSlot(2);
+      final old = _V9(NativeDatabase(file));
+      await old.customStatement(
+        "INSERT INTO appointments(title,start,patient_id,staff_id) VALUES ('Fiktiver Termin',?,1,1)",
+        [start.millisecondsSinceEpoch],
+      );
+      await old.close();
+
+      final upgraded = Practice(NativeDatabase(file));
+      final original = (await upgraded.appointments()).single;
+      expect(original.status, BookingStatus.local);
+      expect(original.patientId, 1);
+      expect(original.staffId, 1);
+      final entryId = await upgraded.addAppointmentWaitlistEntry(
+        patientId: 1,
+        title: 'Kontrolltermin',
+        firstDate: start,
+        lastDate: start,
+        earliestMinute: 8 * 60,
+        latestMinute: 8 * 60 + 30,
+        durationMinutes: 30,
+        staffId: null,
+      );
+      await upgraded.close();
+
+      final reopened = Practice(NativeDatabase(file));
+      addTearDown(reopened.close);
+      expect((await reopened.appointments()).single, original);
+      final entry = (await reopened.activeWaitlistEntries()).single;
+      expect(entry.id, entryId);
+      expect(entry.state, AppointmentWaitlistState.waiting);
+      expect(entry.title, 'Kontrolltermin');
+    },
+  );
+
+  test('cancellation offers the slot FIFO to matching waiters only', () async {
+    final db = Practice(NativeDatabase.memory());
+    addTearDown(db.close);
+    final slot = _tomorrow();
+    final date = DateTime(slot.year, slot.month, slot.day);
+    final now = DateTime.now();
+    Future<int> add({
+      required int patientId,
+      required DateTime firstDate,
+      DateTime? lastDate,
+      int earliest = 8 * 60,
+      int latest = 8 * 60 + 30,
+      int duration = 30,
+      int? staffId,
+      required int order,
+    }) => db.addAppointmentWaitlistEntry(
+      patientId: patientId,
+      title: 'Wartetermin $order',
+      firstDate: firstDate,
+      lastDate: lastDate ?? firstDate,
+      earliestMinute: earliest,
+      latestMinute: latest,
+      durationMinutes: duration,
+      staffId: staffId,
+      createdAt: DateTime(2026, 1, 1).add(Duration(seconds: order)),
+    );
+
+    final wrongDate = await add(
+      patientId: 1,
+      firstDate: date.add(const Duration(days: 1)),
+      order: 1,
+    );
+    final wrongTime = await add(
+      patientId: 1,
+      firstDate: date,
+      earliest: 9 * 60,
+      latest: 9 * 60 + 30,
+      order: 2,
+    );
+    final wrongDuration = await add(
+      patientId: 1,
+      firstDate: date,
+      duration: 60,
+      order: 3,
+    );
+    final wrongStaff = await add(
+      patientId: 2,
+      firstDate: date,
+      staffId: 2,
+      order: 4,
+    );
+    final first = await add(
+      patientId: 1,
+      firstDate: date,
+      staffId: 1,
+      order: 5,
+    );
+    final second = await add(patientId: 2, firstDate: date, order: 6);
+
+    expect(
+      await db.createAppointment(
+        'Abgesagter Termin',
+        slot,
+        sync: false,
+        patientId: 1,
+        staffId: 1,
+      ),
+      isTrue,
+    );
+    final appointment = (await db.appointments()).single;
+    expect(await db.cancelAppointment(appointment.id, now), isFalse);
+
+    var entries = await db.activeWaitlistEntries();
+    expect(
+      entries.singleWhere((entry) => entry.id == first).state,
+      AppointmentWaitlistState.offered,
+    );
+    expect(
+      entries.singleWhere((entry) => entry.id == second).state,
+      AppointmentWaitlistState.waiting,
+    );
+    for (final id in [wrongDate, wrongTime, wrongDuration, wrongStaff]) {
+      expect(
+        entries.singleWhere((entry) => entry.id == id).state,
+        AppointmentWaitlistState.waiting,
+      );
+    }
+    expect((await db.appointments()).single.status, BookingStatus.offered);
+    expect(await db.declineAppointmentWaitlistOffer(first), isTrue);
+
+    entries = await db.activeWaitlistEntries();
+    expect(await _waitlistState(db, first), 'declined');
+    expect(
+      entries.singleWhere((entry) => entry.id == second).state,
+      AppointmentWaitlistState.offered,
+    );
+    expect(await db.confirmAppointmentWaitlistOffer(second), isTrue);
+    final booked = (await db.appointments()).single;
+    expect(booked.status, BookingStatus.local);
+    expect(booked.patientId, 2);
+    expect(booked.staffId, 1);
+    expect(booked.start, slot);
+    expect(
+      (await db.activeWaitlistEntries()).where(
+        (entry) => entry.state == AppointmentWaitlistState.offered,
+      ),
+      isEmpty,
+    );
+  });
+
+  test(
+    'offers expire after 24 hours and advance before the slot begins',
+    () async {
+      final db = Practice(NativeDatabase.memory());
+      addTearDown(db.close);
+      final slot = _futureSlot(3);
+      final date = DateTime(slot.year, slot.month, slot.day);
+      final now = DateTime.now();
+      Future<int> add(int patientId, int order) =>
+          db.addAppointmentWaitlistEntry(
+            patientId: patientId,
+            title: 'Wartetermin $order',
+            firstDate: date,
+            lastDate: date,
+            earliestMinute: 8 * 60,
+            latestMinute: 8 * 60 + 30,
+            durationMinutes: 30,
+            staffId: null,
+            createdAt: now.add(Duration(seconds: order)),
+          );
+
+      final first = await add(1, 1);
+      final second = await add(2, 2);
+      await db.createAppointment('Abgesagter Termin', slot, sync: false);
+      final appointment = (await db.appointments()).single;
+      await db.cancelAppointment(appointment.id, now);
+      final offered = (await db.activeWaitlistEntries()).singleWhere(
+        (entry) => entry.id == first,
+      );
+      expect(
+        offered.offerExpiresAt!.millisecondsSinceEpoch,
+        now.add(const Duration(hours: 24)).millisecondsSinceEpoch,
+      );
+
+      final afterExpiry = now.add(const Duration(hours: 24, seconds: 1));
+      expect(await db.refreshAppointmentWaitlist(afterExpiry), isTrue);
+      final entries = await db.activeWaitlistEntries();
+      expect(await _waitlistState(db, first), 'expired');
+      expect(
+        entries.singleWhere((entry) => entry.id == second).state,
+        AppointmentWaitlistState.offered,
+      );
+      expect(entries.single.offeredStart, slot);
+    },
+  );
+
+  test('series cancellation offers each released occurrence once', () async {
+    final db = Practice(NativeDatabase.memory());
+    addTearDown(db.close);
+    final firstSlot = _tomorrow();
+    final lastSlot = firstSlot.add(const Duration(days: 7));
+    final firstDate = DateTime(firstSlot.year, firstSlot.month, firstSlot.day);
+    final lastDate = DateTime(lastSlot.year, lastSlot.month, lastSlot.day);
+    Future<int> add(int patientId, int order) => db.addAppointmentWaitlistEntry(
+      patientId: patientId,
+      title: 'Wartetermin $order',
+      firstDate: firstDate,
+      lastDate: lastDate,
+      earliestMinute: 8 * 60,
+      latestMinute: 8 * 60,
+      durationMinutes: 30,
+      staffId: null,
+      createdAt: DateTime(2026, 1, 1).add(Duration(seconds: order)),
+    );
+    final first = await add(1, 1);
+    final second = await add(2, 2);
+    expect(
+      await db.createAppointmentSeries(
+        'Wöchentliche Serie',
+        firstSlot,
+        count: 2,
+      ),
+      isTrue,
+    );
+    final series = await db.appointments();
+    expect(
+      await db.cancelAppointmentSeries(
+        series.first,
+        AppointmentSeriesScope.allFuture,
+      ),
+      isTrue,
+    );
+    final offers = await db.activeWaitlistEntries();
+    expect(offers.map((entry) => entry.id), [first, second]);
+    expect(offers.map((entry) => entry.offeredStart), [firstSlot, lastSlot]);
+    expect(
+      (await db.appointments()).map((item) => item.status),
+      everyElement(BookingStatus.offered),
+    );
+  });
+
+  test('server-backed reservations reject the local waitlist', () async {
+    final api = _Api();
+    final c = _desk(api);
+    final db = c.read(databaseProvider);
+    final slot = _tomorrow();
+    final date = DateTime(slot.year, slot.month, slot.day);
+    await expectLater(
+      c
+          .read(workspaceProvider)
+          .addAppointmentWaitlistEntry(
+            patientId: 1,
+            title: 'Kontrolltermin',
+            firstDate: date,
+            lastDate: date,
+            earliestMinute: 8 * 60,
+            latestMinute: 8 * 60,
+            durationMinutes: 30,
+            staffId: null,
+          ),
+      throwsA(isA<FormatException>()),
+    );
+    expect(await db.activeWaitlistEntries(), isEmpty);
+    expect(api.sent, isEmpty);
+  });
+
+  testWidgets('the local calendar lets reception accept a waitlist offer', (
+    tester,
+  ) async {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    c.read(sessionProvider.notifier).login(Site.center, Role.reception);
+    final db = c.read(databaseProvider);
+    final slot = _tomorrow();
+    await _calendar(tester, c);
+    await tester.tap(find.byTooltip('Termin-Warteliste'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Vormerken'));
+    await tester.tap(find.text('Vormerken'));
+    await tester.pumpAndSettle();
+    final request = (await db.activeWaitlistEntries()).single;
+    expect(request.patientId, (await db.patients()).first.id);
+    expect(request.state, AppointmentWaitlistState.waiting);
+    await tester.tap(find.text('Schließen'));
+    await tester.pumpAndSettle();
+
+    await c
+        .read(workspaceProvider)
+        .book('Abgesagter Termin', slot, patientId: 2);
+    final original = (await db.appointments()).single;
+    await c.read(workspaceProvider).cancel(original.id);
+
+    await tester.pumpAndSettle();
+    expect(find.text('Neues Terminangebot'), findsOneWidget);
+    await tester.tap(find.byTooltip('Termin-Warteliste'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Annehmen'));
+    await tester.tap(find.text('Annehmen'));
+    await tester.pumpAndSettle();
+
+    final appointment = (await db.appointments()).single;
+    expect(appointment.title, 'Kontrolltermin');
+    expect(appointment.patientId, request.patientId);
+    expect(appointment.status, BookingStatus.local);
+    expect(await db.activeWaitlistEntries(), isEmpty);
+    await _close(tester, c);
+  });
 
   test(
     'a guest cannot upload, rebook or cancel another desk’s request',

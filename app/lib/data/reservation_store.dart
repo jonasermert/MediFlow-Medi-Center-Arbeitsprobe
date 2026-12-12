@@ -10,7 +10,8 @@ enum BookingStatus {
   confirmed('Bestätigt'),
   conflict('Zeit bereits belegt'),
   expired('Zeit verstrichen'),
-  cancelling('Absage ausstehend');
+  cancelling('Absage ausstehend'),
+  offered('Angebot aus Warteliste');
 
   const BookingStatus(this.label);
   final String label;
@@ -18,7 +19,32 @@ enum BookingStatus {
   bool get scheduled => this == local || this == confirmed;
 }
 
+enum AppointmentWaitlistState {
+  waiting,
+  offered,
+  accepted,
+  declined,
+  expired,
+  cancelled,
+}
+
 enum AppointmentSeriesScope { single, fromOccurrence, allFuture }
+
+typedef AppointmentWaitlistEntry = ({
+  int id,
+  int patientId,
+  String title,
+  DateTime firstDate,
+  DateTime lastDate,
+  int earliestMinute,
+  int latestMinute,
+  int durationMinutes,
+  int? staffId,
+  DateTime createdAt,
+  AppointmentWaitlistState state,
+  DateTime? offeredStart,
+  DateTime? offerExpiresAt,
+});
 
 typedef Appointment = ({
   int id,
@@ -74,6 +100,339 @@ void _checkSlot(DateTime slot, int durationMinutes) {
 }
 
 extension ReservationStore on Practice {
+  Future<List<AppointmentWaitlistEntry>> activeWaitlistEntries() async {
+    final rows = await customSelect("""
+      SELECT w.*, a.start AS offered_start, a.offer_expires_at
+      FROM appointment_waitlist w
+      LEFT JOIN appointments a ON a.waitlist_entry_id=w.id
+      WHERE w.state IN ('waiting','offered')
+      ORDER BY w.created_at,w.id
+    """).get();
+    return [
+      for (final row in rows)
+        (
+          id: row.read<int>('id'),
+          patientId: row.read<int>('patient_id'),
+          title: row.read<String>('title'),
+          firstDate: DateTime.fromMillisecondsSinceEpoch(
+            row.read<int>('first_date'),
+          ),
+          lastDate: DateTime.fromMillisecondsSinceEpoch(
+            row.read<int>('last_date'),
+          ),
+          earliestMinute: row.read<int>('earliest_minute'),
+          latestMinute: row.read<int>('latest_minute'),
+          durationMinutes: row.read<int>('duration_minutes'),
+          staffId: row.readNullable<int>('staff_id'),
+          createdAt: DateTime.fromMillisecondsSinceEpoch(
+            row.read<int>('created_at'),
+          ),
+          state: AppointmentWaitlistState.values.byName(
+            row.read<String>('state'),
+          ),
+          offeredStart: row.readNullable<int>('offered_start') == null
+              ? null
+              : DateTime.fromMillisecondsSinceEpoch(
+                  row.read<int>('offered_start'),
+                ),
+          offerExpiresAt: row.readNullable<int>('offer_expires_at') == null
+              ? null
+              : DateTime.fromMillisecondsSinceEpoch(
+                  row.read<int>('offer_expires_at'),
+                ),
+        ),
+    ];
+  }
+
+  Future<int> addAppointmentWaitlistEntry({
+    required int patientId,
+    required String title,
+    required DateTime firstDate,
+    required DateTime lastDate,
+    required int earliestMinute,
+    required int latestMinute,
+    required int durationMinutes,
+    required int? staffId,
+    DateTime? createdAt,
+  }) async {
+    final first = DateTime(firstDate.year, firstDate.month, firstDate.day);
+    final last = DateTime(lastDate.year, lastDate.month, lastDate.day);
+    if (title.trim().isEmpty ||
+        title.trim().length > 80 ||
+        first.isAfter(last) ||
+        !const {30, 60}.contains(durationMinutes) ||
+        earliestMinute < 8 * 60 ||
+        latestMinute > 18 * 60 - durationMinutes ||
+        earliestMinute > latestMinute ||
+        earliestMinute % 30 != 0 ||
+        latestMinute % 30 != 0) {
+      throw const FormatException('Ungültige Wartelistenanfrage');
+    }
+    return transaction(() async {
+      await customStatement(
+        """
+        INSERT INTO appointment_waitlist(
+          patient_id,title,first_date,last_date,earliest_minute,
+          latest_minute,duration_minutes,staff_id,created_at
+        ) VALUES (?,?,?,?,?,?,?,?,?)
+        """,
+        [
+          patientId,
+          title.trim(),
+          first.millisecondsSinceEpoch,
+          last.millisecondsSinceEpoch,
+          earliestMinute,
+          latestMinute,
+          durationMinutes,
+          staffId,
+          (createdAt ?? DateTime.now()).millisecondsSinceEpoch,
+        ],
+      );
+      return (await customSelect(
+        'SELECT last_insert_rowid() AS id',
+      ).getSingle()).read<int>('id');
+    });
+  }
+
+  Future<bool> refreshAppointmentWaitlist([DateTime? time]) =>
+      transaction(() => _expireWaitlistOffers(time ?? DateTime.now()));
+
+  Future<bool> confirmAppointmentWaitlistOffer(
+    int entryId, [
+    DateTime? time,
+  ]) => transaction(() async {
+    final now = time ?? DateTime.now();
+    final rows = await customSelect(
+      """
+      SELECT * FROM appointments
+      WHERE waitlist_entry_id=? AND booking_state='offered'
+      """,
+      variables: [Variable.withInt(entryId)],
+    ).get();
+    if (rows.isEmpty) return false;
+    final offer = _appointmentFromRow(rows.single);
+    final expiry = rows.single.readNullable<int>('offer_expires_at');
+    if (expiry == null ||
+        expiry <= now.millisecondsSinceEpoch ||
+        !offer.start.isAfter(now)) {
+      await _expireWaitlistOffers(now);
+      return false;
+    }
+    final changed = await customUpdate(
+      """
+      UPDATE appointments
+      SET booking_state='local',
+        staff_id=COALESCE((SELECT staff_id FROM appointment_waitlist WHERE id=?),staff_id),
+        waitlist_entry_id=NULL,offer_expires_at=NULL
+      WHERE id=? AND waitlist_entry_id=? AND booking_state='offered'
+        AND offer_expires_at>? AND start>?
+      """,
+      variables: [
+        Variable.withInt(entryId),
+        Variable.withInt(offer.id),
+        Variable.withInt(entryId),
+        Variable.withInt(now.millisecondsSinceEpoch),
+        Variable.withInt(now.millisecondsSinceEpoch),
+      ],
+    );
+    if (changed != 1) return false;
+    await customUpdate(
+      "UPDATE appointment_waitlist SET state='accepted' WHERE id=? AND state='offered'",
+      variables: [Variable.withInt(entryId)],
+    );
+    return true;
+  });
+
+  Future<bool> declineAppointmentWaitlistOffer(
+    int entryId, [
+    DateTime? time,
+  ]) => transaction(() async {
+    final now = time ?? DateTime.now();
+    final row = await customSelect(
+      """
+      SELECT * FROM appointments
+      WHERE waitlist_entry_id=? AND booking_state='offered'
+      """,
+      variables: [Variable.withInt(entryId)],
+    ).get();
+    if (row.isEmpty) return false;
+    final offer = _appointmentFromRow(row.single);
+    final expiry = row.single.readNullable<int>('offer_expires_at');
+    if (expiry == null ||
+        expiry <= now.millisecondsSinceEpoch ||
+        !offer.start.isAfter(now)) {
+      await _expireWaitlistOffers(now);
+      return false;
+    }
+    await customUpdate(
+      "UPDATE appointment_waitlist SET state='declined' WHERE id=? AND state='offered'",
+      variables: [Variable.withInt(entryId)],
+    );
+    await customStatement('DELETE FROM appointments WHERE id=?', [offer.id]);
+    if (offer.start.isAfter(now)) await _offerNextWaiter(offer, now);
+    return true;
+  });
+
+  Future<bool> removeAppointmentWaitlistEntry(
+    int entryId, [
+    DateTime? time,
+  ]) => transaction(() async {
+    final now = time ?? DateTime.now();
+    final changed = await customUpdate(
+      "UPDATE appointment_waitlist SET state='cancelled' WHERE id=? AND state='waiting'",
+      variables: [Variable.withInt(entryId)],
+    );
+    if (changed == 1) return true;
+    return _releaseWaitlistOffer(entryId, 'cancelled', now);
+  });
+
+  Future<void> removePatientFromAppointmentWaitlist(
+    int patientId, [
+    DateTime? time,
+  ]) => transaction(() async {
+    final now = time ?? DateTime.now();
+    final entries = await customSelect(
+      "SELECT id FROM appointment_waitlist WHERE patient_id=? AND state IN ('waiting','offered') ORDER BY created_at,id",
+      variables: [Variable.withInt(patientId)],
+    ).get();
+    for (final row in entries) {
+      await customUpdate(
+        "UPDATE appointment_waitlist SET state='cancelled' WHERE id=?",
+        variables: [Variable.withInt(row.read<int>('id'))],
+      );
+      await _releaseWaitlistOffer(
+        row.read<int>('id'),
+        'cancelled',
+        now,
+        updateEntry: false,
+      );
+    }
+  });
+
+  Future<bool> _releaseWaitlistOffer(
+    int entryId,
+    String state,
+    DateTime now, {
+    bool updateEntry = true,
+  }) async {
+    final rows = await customSelect(
+      """
+      SELECT * FROM appointments
+      WHERE waitlist_entry_id=? AND booking_state='offered'
+      """,
+      variables: [Variable.withInt(entryId)],
+    ).get();
+    if (rows.isEmpty) return false;
+    final offer = _appointmentFromRow(rows.single);
+    if (updateEntry) {
+      await customUpdate(
+        'UPDATE appointment_waitlist SET state=? WHERE id=? AND state=?',
+        variables: [
+          Variable.withString(state),
+          Variable.withInt(entryId),
+          Variable.withString('offered'),
+        ],
+      );
+    }
+    await customStatement('DELETE FROM appointments WHERE id=?', [offer.id]);
+    if (offer.start.isAfter(now)) await _offerNextWaiter(offer, now);
+    return true;
+  }
+
+  Future<bool> _expireWaitlistOffers(DateTime now) async {
+    final rows = await customSelect(
+      """
+      SELECT * FROM appointments
+      WHERE booking_state='offered'
+        AND (offer_expires_at<=? OR start<=?)
+      ORDER BY start,id
+      """,
+      variables: [
+        Variable.withInt(now.millisecondsSinceEpoch),
+        Variable.withInt(now.millisecondsSinceEpoch),
+      ],
+    ).get();
+    for (final row in rows) {
+      final offer = _appointmentFromRow(row);
+      final entryId = row.read<int>('waitlist_entry_id');
+      await customUpdate(
+        "UPDATE appointment_waitlist SET state='expired' WHERE id=? AND state='offered'",
+        variables: [Variable.withInt(entryId)],
+      );
+      await customStatement('DELETE FROM appointments WHERE id=?', [offer.id]);
+      if (offer.start.isAfter(now)) await _offerNextWaiter(offer, now);
+    }
+    return rows.isNotEmpty;
+  }
+
+  Future<bool> _offerNextWaiter(Appointment released, DateTime now) async {
+    if (!released.start.isAfter(now)) return false;
+    final day = DateTime(
+      released.start.year,
+      released.start.month,
+      released.start.day,
+    );
+    final minute = released.start.hour * 60 + released.start.minute;
+    final candidates = await customSelect(
+      """
+      SELECT * FROM appointment_waitlist
+      WHERE state='waiting' AND first_date<=? AND last_date>=?
+        AND earliest_minute<=? AND latest_minute>=?
+        AND duration_minutes=?
+        AND (?=0 OR staff_id IS NULL OR staff_id=?)
+      ORDER BY created_at,id
+      LIMIT 1
+      """,
+      variables: [
+        Variable.withInt(day.millisecondsSinceEpoch),
+        Variable.withInt(day.millisecondsSinceEpoch),
+        Variable.withInt(minute),
+        Variable.withInt(minute),
+        Variable.withInt(released.durationMinutes),
+        Variable.withInt(released.staffId == null ? 0 : 1),
+        Variable.withInt(released.staffId ?? -1),
+      ],
+    ).get();
+    if (candidates.isEmpty) return false;
+    final candidate = candidates.single;
+    final entryId = candidate.read<int>('id');
+    final changed = await customUpdate(
+      "UPDATE appointment_waitlist SET state='offered' WHERE id=? AND state='waiting'",
+      variables: [Variable.withInt(entryId)],
+    );
+    if (changed != 1) return false;
+    final expiry = now.add(const Duration(hours: 24));
+    final expiresAt = expiry.isBefore(released.start) ? expiry : released.start;
+    await customStatement(
+      """
+      INSERT INTO appointments(
+        title,start,patient_id,booking_state,request_id,requested_slot,
+        staff_id,duration_minutes,series_id,series_index,series_count,
+        waitlist_entry_id,offer_expires_at
+      ) VALUES (?,?,?,'offered',NULL,NULL,?,?,NULL,NULL,NULL,?,?)
+      ON CONFLICT DO NOTHING
+      """,
+      [
+        candidate.read<String>('title'),
+        released.start.millisecondsSinceEpoch,
+        candidate.read<int>('patient_id'),
+        released.staffId,
+        released.durationMinutes,
+        entryId,
+        expiresAt.millisecondsSinceEpoch,
+      ],
+    );
+    final inserted = (await customSelect(
+      'SELECT changes() AS n',
+    ).getSingle()).read<int>('n');
+    if (inserted == 1) return true;
+    await customUpdate(
+      "UPDATE appointment_waitlist SET state='waiting' WHERE id=? AND state='offered'",
+      variables: [Variable.withInt(entryId)],
+    );
+    return false;
+  }
+
   Future<List<Appointment>> appointments() async {
     final rows = await customSelect(
       'SELECT * FROM appointments ORDER BY start',
@@ -354,44 +713,41 @@ extension ReservationStore on Practice {
     if (item.status != BookingStatus.local) return false;
 
     return transaction(() async {
-      final selected = await customSelect(
-        "SELECT id FROM appointments WHERE id=? AND series_id=? AND start=? AND booking_state='local'",
-        variables: [
-          Variable.withInt(item.id),
-          Variable.withString(seriesId),
-          Variable.withInt(item.start.millisecondsSinceEpoch),
-        ],
+      final all = await customSelect(
+        "SELECT * FROM appointments WHERE series_id=? AND booking_state='local' ORDER BY series_index",
+        variables: [Variable.withString(seriesId)],
       ).get();
-      if (selected.isEmpty) return false;
+      final appointments = [for (final row in all) _appointmentFromRow(row)];
+      final selected = appointments.where((value) => value.id == item.id);
+      if (selected.length != 1 ||
+          selected.single.start != item.start ||
+          selected.single.seriesIndex != item.seriesIndex) {
+        return false;
+      }
 
-      final now = DateTime.now().millisecondsSinceEpoch;
-      final (where, values) = switch (scope) {
-        AppointmentSeriesScope.single => (
-          'id=? AND start>=?',
-          <Variable>[
-            Variable.withInt(item.id),
-            Variable.withInt(now),
-            Variable.withString(seriesId),
-          ],
-        ),
-        AppointmentSeriesScope.fromOccurrence => (
-          'series_index>=? AND start>=?',
-          <Variable>[
-            Variable.withInt(item.seriesIndex!),
-            Variable.withInt(now),
-            Variable.withString(seriesId),
-          ],
-        ),
-        AppointmentSeriesScope.allFuture => (
-          'start>=?',
-          <Variable>[Variable.withInt(now), Variable.withString(seriesId)],
-        ),
+      final now = DateTime.now();
+      final targets = switch (scope) {
+        AppointmentSeriesScope.single =>
+          selected.single.start.isBefore(now) ? [] : [selected.single],
+        AppointmentSeriesScope.fromOccurrence =>
+          appointments
+              .where(
+                (value) =>
+                    value.seriesIndex! >= item.seriesIndex! &&
+                    !value.start.isBefore(now),
+              )
+              .toList(),
+        AppointmentSeriesScope.allFuture =>
+          appointments.where((value) => !value.start.isBefore(now)).toList(),
       };
-      return (await customUpdate(
-            "DELETE FROM appointments WHERE $where AND series_id=? AND booking_state='local'",
-            variables: values,
-          )) >
-          0;
+      for (final target in targets) {
+        final deleted = await customUpdate(
+          "DELETE FROM appointments WHERE id=? AND booking_state='local'",
+          variables: [Variable.withInt(target.id)],
+        );
+        if (deleted == 1) await _offerNextWaiter(target, now);
+      }
+      return targets.isNotEmpty;
     });
   }
 
@@ -434,19 +790,39 @@ extension ReservationStore on Practice {
 
   /// An unacknowledged request may have reached PostgreSQL. Reuse its ID
   /// for cancellation before releasing the slot on the device.
-  Future<bool> cancelAppointment(int id) => transaction(() async {
-    final count = await customUpdate(
-      """
+  Future<bool> cancelAppointment(int id, [DateTime? time]) =>
+      transaction(() async {
+        final now = time ?? DateTime.now();
+        final rows = await customSelect(
+          'SELECT * FROM appointments WHERE id=?',
+          variables: [Variable.withInt(id)],
+        ).get();
+        if (rows.isEmpty) return false;
+        final item = _appointmentFromRow(rows.single);
+        if (item.status == BookingStatus.local) {
+          await customStatement('DELETE FROM appointments WHERE id=?', [id]);
+          await _offerNextWaiter(item, now);
+          return false;
+        }
+        if (item.status == BookingStatus.offered) {
+          return _releaseWaitlistOffer(
+            rows.single.read<int>('waitlist_entry_id'),
+            'declined',
+            now,
+          );
+        }
+        final count = await customUpdate(
+          """
       UPDATE appointments SET booking_state='cancelling'
       WHERE id=? AND booking_state IN ('pending','confirmed','cancelling')
     """,
-      variables: [Variable.withInt(id)],
-    );
-    if (count == 0) {
-      await customStatement('DELETE FROM appointments WHERE id=?', [id]);
-    }
-    return count != 0;
-  });
+          variables: [Variable.withInt(id)],
+        );
+        if (count == 0) {
+          await customStatement('DELETE FROM appointments WHERE id=?', [id]);
+        }
+        return count != 0;
+      });
 
   Future<List<ReservationRequest>> reservationRequests(Site site) async {
     final rows = await customSelect("""

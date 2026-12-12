@@ -92,7 +92,11 @@ class PatientProfile extends ConsumerWidget {
                     final now = DateTime.now();
                     final linked =
                         items
-                            .where((item) => item.patientId == patient.id)
+                            .where(
+                              (item) =>
+                                  item.patientId == patient.id &&
+                                  item.status != BookingStatus.offered,
+                            )
                             .toList()
                           ..sort((a, b) => a.start.compareTo(b.start));
                     bool past(Appointment item) => !item.start
