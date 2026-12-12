@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/session.dart';
+import 'presentation/screen.dart';
 import 'server_login.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -77,6 +78,8 @@ class _LoginState extends ConsumerState<LoginScreen> {
                         ref.read(sessionProvider.notifier).login(site, role),
                     child: const Text('Demo starten'),
                   ),
+                  const SizedBox(height: 8),
+                  const PresentationButton(),
                   const SizedBox(height: 12),
                   const Text(
                     'Nur erfundene Daten verwenden. Die Rollenwahl ist keine sichere Anmeldung.',
