@@ -11,8 +11,9 @@ void main() {
     session.login(Site.center, Role.reception);
     final service = c.read(workspaceProvider);
     await service.addStaff('Demo');
-    final owner = (await c.read(staffProvider.future))
-        .singleWhere((s) => s.name == 'Demo');
+    final owner = (await c.read(
+      staffProvider.future,
+    )).singleWhere((s) => s.name == 'Demo');
     final task = (await c.read(tasksProvider.future)).first;
     await service.assign(task.id, owner.id);
     expect((await c.read(tasksProvider.future)).first.staffId, owner.id);
