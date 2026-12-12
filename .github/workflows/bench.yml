@@ -1,0 +1,74 @@
+name: MediFlow Bench
+on:
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'benchmarks/**'
+      - '.github/workflows/bench.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bench:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          cache: true
+      - run: flutter pub get
+        working-directory: app
+      - name: Record environment and frozen Git interval
+        run: |
+          dart analyze benchmarks
+          dart benchmarks/check.dart
+          dart benchmarks/timeline.dart
+          git rev-parse HEAD > app/build/bench/revision.txt
+          flutter --version --machine > app/build/bench/flutter.json
+          cp app/pubspec.lock app/build/bench/
+      - name: Measure file-backed operations
+        working-directory: app
+        run: flutter test --no-pub --reporter expanded benchmark/runtime_test.dart
+      - name: Grade the team assignment task
+        run: dart benchmarks/evaluate.dart
+      - name: Summarize
+        if: always() && hashFiles('app/build/bench/evaluation.json') != ''
+        run: dart benchmarks/report.dart | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mediflow-results
+          path: app/build/bench/
+  scroll:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          cache: true
+      - name: Prepare temporary desktop target
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libgtk-3-dev ninja-build xvfb xauth libgl1-mesa-dri
+          flutter create --platforms=linux --project-name=mediflow --no-pub "$RUNNER_TEMP/runner"
+          cp -R "$RUNNER_TEMP/runner/linux" linux
+          flutter pub get
+      - name: Profile five flings in the patient directory
+        run: xvfb-run -a flutter drive --profile -d linux --driver=test_driver/bench.dart --target=integration_test/scroll_test.dart
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mediflow-scroll-linux
+          path: app/build/bench/scroll.json
+          if-no-files-found: error
