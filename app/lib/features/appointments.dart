@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/practice.dart';
+import '../data/reservation_sync.dart';
 import '../data/workspace.dart';
 import 'booking.dart';
 import 'reminders.dart';
+import 'site_availability.dart';
 
 class AppointmentsScreen extends ConsumerStatefulWidget {
   const AppointmentsScreen({super.key});
@@ -37,10 +39,12 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
   }
 
   Future<void> cancel(Appointment item) async {
+    final session = ref.read(sessionProvider);
+    final discard = item.status.needsNewTime;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: const Text('Termin absagen?'),
+        title: Text(discard ? 'Vormerkung entfernen?' : 'Termin absagen?'),
         content: Text(
           '${item.title}\n${bookingDate(item.start)} · ${bookingTime(item.start)} Uhr',
         ),
@@ -51,29 +55,60 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Absagen'),
+            child: Text(discard ? 'Entfernen' : 'Absagen'),
           ),
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !mounted || session != ref.read(sessionProvider)) {
+      return;
+    }
     try {
       final site = ref.read(sessionProvider).site;
-      await ref.read(workspaceProvider).cancel(item.id);
+      final queued = await ref.read(workspaceProvider).cancel(item.id);
+      final message = queued
+          ? 'Absage zur Übertragung vorgemerkt'
+          : discard
+          ? 'Vormerkung entfernt'
+          : 'Termin abgesagt';
       try {
         await cancelReminder(site, item.id);
-        notify('Termin abgesagt');
+        notify(message);
       } catch (_) {
-        notify('Termin abgesagt. Erinnerung konnte nicht entfernt werden.');
+        notify('$message. Erinnerung konnte nicht entfernt werden.');
       }
     } catch (_) {
       notify('Absage fehlgeschlagen. Bitte erneut versuchen.');
     }
   }
 
+  Future<void> requestConfirmation(Appointment item) async {
+    final site = ref.read(sessionProvider).site;
+    try {
+      final queued = await ref
+          .read(workspaceProvider)
+          .retryBooking(item, item.start);
+      if (!queued) {
+        notify('Der Termin hat sich geändert. Bitte erneut prüfen.');
+        return;
+      }
+      try {
+        await cancelReminder(site, item.id);
+        notify(
+          'Bestätigung angefragt. Erinnerungen bitte danach neu aktivieren.',
+        );
+      } catch (_) {
+        notify('Bestätigung angefragt. Lokale Erinnerung bitte prüfen.');
+      }
+    } catch (_) {
+      notify('Vormerkung fehlgeschlagen. Bitte erneut versuchen.');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final editable = ref.watch(sessionProvider).canEdit;
+    final network = ref.watch(reservationApiProvider) != null;
     final result = ref.watch(appointmentsProvider);
     final profiles = ref.watch(patientsProvider);
     final patients = profiles.asData?.value ?? const <Patient>[];
@@ -142,9 +177,27 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                             )
                             .toList()
                           ..sort((a, b) => a.start.compareTo(b.start));
+                    final other = items
+                        .where(
+                          (item) =>
+                              item.status.needsNewTime &&
+                              !DateUtils.isSameDay(item.start, day),
+                        )
+                        .firstOrNull;
                     return ListView(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       children: [
+                        if (editable) SiteAvailability(day),
+                        if (editable && other != null)
+                          TextButton.icon(
+                            onPressed: () => setState(
+                              () => day = DateUtils.dateOnly(other.start),
+                            ),
+                            icon: const Icon(Icons.event_busy_outlined),
+                            label: Text(
+                              'Ersatzzeit für ${bookingDate(other.start)} wählen',
+                            ),
+                          ),
                         if (profiles.hasError)
                           TextButton(
                             onPressed: () => ref.invalidate(patientsProvider),
@@ -170,32 +223,29 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                             child: Text('Keine Termine an diesem Tag'),
                           ),
                         for (final item in today)
-                          Card.filled(
-                            child: ListTile(
-                              leading: Text(
-                                bookingTime(item.start),
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                              title: Text(item.title),
-                              subtitle: Text(
-                                aliases[item.patientId] ?? '30 Minuten',
-                              ),
-                              trailing: editable
-                                  ? Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        ReminderButton(appointment: item),
-                                        IconButton(
-                                          tooltip: 'Termin absagen',
-                                          onPressed: () => cancel(item),
-                                          icon: const Icon(
-                                            Icons.event_busy_outlined,
-                                          ),
-                                        ),
-                                      ],
-                                    )
-                                  : null,
-                            ),
+                          _AppointmentCard(
+                            item: item,
+                            alias: aliases[item.patientId],
+                            onCancel:
+                                editable &&
+                                    item.status != BookingStatus.cancelling
+                                ? () => cancel(item)
+                                : null,
+                            onRetry: !editable || !network
+                                ? null
+                                : item.status.needsNewTime
+                                ? () => chooseReplacement(
+                                    context,
+                                    ref,
+                                    item,
+                                    onSaved: (date) => setState(
+                                      () => day = DateUtils.dateOnly(date),
+                                    ),
+                                  )
+                                : item.status == BookingStatus.local &&
+                                      item.start.isAfter(DateTime.now())
+                                ? () => requestConfirmation(item)
+                                : null,
                           ),
                       ],
                     );
@@ -204,6 +254,92 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AppointmentCard extends StatelessWidget {
+  const _AppointmentCard({
+    required this.item,
+    required this.alias,
+    required this.onCancel,
+    required this.onRetry,
+  });
+
+  final Appointment item;
+  final String? alias;
+  final VoidCallback? onCancel;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final status = item.status;
+    final color = status.needsNewTime
+        ? theme.colorScheme.error
+        : theme.colorScheme.primary;
+    final icon = switch (status) {
+      BookingStatus.confirmed => Icons.check_circle_outline,
+      BookingStatus.local => Icons.phone_android,
+      BookingStatus.conflict || BookingStatus.expired => Icons.error_outline,
+      BookingStatus.pending || BookingStatus.cancelling => Icons.schedule,
+    };
+    return Card.filled(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${bookingTime(item.start)} Uhr · 30 Minuten',
+                    style: theme.textTheme.labelLarge,
+                  ),
+                ),
+                if (onCancel != null && status.scheduled)
+                  ReminderButton(appointment: item),
+                if (onCancel != null)
+                  IconButton(
+                    tooltip: status.needsNewTime
+                        ? 'Vormerkung entfernen'
+                        : 'Termin absagen',
+                    onPressed: onCancel,
+                    icon: const Icon(Icons.event_busy_outlined),
+                  ),
+              ],
+            ),
+            Text(item.title, style: theme.textTheme.titleMedium),
+            if (alias != null) Text(alias!),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Icon(icon, size: 18, color: color),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    status.label,
+                    style: theme.textTheme.labelLarge?.copyWith(color: color),
+                  ),
+                ),
+              ],
+            ),
+            if (onRetry != null)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  onPressed: onRetry,
+                  child: Text(
+                    status.needsNewTime
+                        ? 'Neue Zeit wählen'
+                        : 'Bestätigung anfragen',
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );

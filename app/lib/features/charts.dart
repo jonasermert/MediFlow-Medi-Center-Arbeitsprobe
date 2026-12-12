@@ -22,6 +22,7 @@ class AppointmentChart extends StatelessWidget {
     );
     final counts = <DateTime, int>{for (final day in days) day: 0};
     for (final item in items) {
+      if (!item.status.scheduled) continue;
       final day = DateUtils.dateOnly(item.start.toLocal());
       if (counts.containsKey(day)) counts[day] = counts[day]! + 1;
     }
