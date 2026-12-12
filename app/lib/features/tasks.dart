@@ -123,8 +123,9 @@ class _TasksState extends ConsumerState<TasksScreen> {
   }
 
   void _team() {
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const StaffScreen()));
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const StaffScreen()));
   }
 
   Future<void> _assign(PracticeTask task, List<StaffMember> team) async {
