@@ -38,6 +38,7 @@ void main() {
                                 ),
                                 patientId: null,
                                 staffId: null,
+                                durationMinutes: 30,
                                 status: BookingStatus.local,
                               ),
                           ],
