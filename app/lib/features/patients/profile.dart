@@ -162,6 +162,13 @@ class _Booking extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final time = item.start;
+    final staffName = ref
+        .watch(staffProvider)
+        .asData
+        ?.value
+        .where((member) => member.id == item.staffId)
+        .firstOrNull
+        ?.name;
     final canRetry =
         item.status.needsNewTime &&
         ref.watch(sessionProvider).canEdit &&
@@ -172,7 +179,11 @@ class _Booking extends ConsumerWidget {
         leading: const Icon(Icons.calendar_today_outlined),
         title: Text(item.title),
         subtitle: Text(
-          '${pad(time.day)}.${pad(time.month)}.${time.year} · ${pad(time.hour)}:${pad(time.minute)} Uhr\n${item.status.label}',
+          [
+            '${pad(time.day)}.${pad(time.month)}.${time.year} · ${pad(time.hour)}:${pad(time.minute)} Uhr',
+            if (staffName != null) 'Mitarbeitende: $staffName',
+            item.status.label,
+          ].join('\n'),
         ),
         onTap: canRetry ? () => chooseReplacement(context, ref, item) : null,
         trailing: canRetry

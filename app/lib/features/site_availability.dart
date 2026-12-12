@@ -17,17 +17,22 @@ class SiteAvailability extends ConsumerWidget {
     final state = ref.watch(provider);
     final data = state.asData?.value;
     final sync = ref.watch(reservationSyncProvider);
+    final localDemo = ref.watch(reservationApiProvider) == null;
     final now = DateTime.now();
     final slots = daySlots(day).where((slot) => slot.isAfter(now));
     final colors = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final description = switch (data?.source) {
-      AvailabilitySource.server => 'Server und Gerät',
-      AvailabilitySource.offline => 'Offline · nur Gerätestand',
-      AvailabilitySource.local => 'Nur Gerätestand',
-      null =>
-        state.hasError ? 'Abruf fehlgeschlagen' : 'Zeiten werden geladen …',
-    };
+    final description = localDemo
+        ? 'Lokaler Teamkalender · je Mitarbeitende'
+        : switch (data?.source) {
+            AvailabilitySource.server => 'Server und Gerät',
+            AvailabilitySource.offline => 'Offline · nur Gerätestand',
+            AvailabilitySource.local => 'Nur Gerätestand',
+            null =>
+              state.hasError
+                  ? 'Abruf fehlgeschlagen'
+                  : 'Zeiten werden geladen …',
+          };
 
     Widget siteButton(Site site) {
       final selected = session.site == site;
@@ -69,7 +74,11 @@ class SiteAvailability extends ConsumerWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      free == null ? '…' : '$free frei',
+                      localDemo
+                          ? 'Teamkalender'
+                          : free == null
+                          ? '…'
+                          : '$free frei',
                       style: text.titleLarge?.copyWith(color: foreground),
                     ),
                   ],

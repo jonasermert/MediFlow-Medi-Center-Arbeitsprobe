@@ -124,3 +124,11 @@ The [Dart tests](../app/test/reservations_test.dart) cover migration, reopening,
 Die Praxisübersicht öffnet eine eigene Statusseite für Wartelisten- und Terminabgleich. Ticketstatus und Konflikte beziehen sich auf den aktiven Standort. Termin-Anfragen und Absagen werden über alle für das Konto freigegebenen Standorte gezählt. Profil- und Termintitel bleiben lokal; die Statusseite ist für Gäste gesperrt.
 
 Die Drift-Migration 6 ergänzt pro Standortdatei `sync_receipts`. Sie speichert für Ticket- und Reservierungsabgleich jeweils den Zeitpunkt der letzten erfolgreich abgeschlossenen Übertragung. Die lokale Reservierungsantwort und ihr Zeitstempel werden in derselben SQLite-Transaktion angewendet. Der Zeitstempel bleibt über App-Neustarts erhalten; ausstehende Änderungen bleiben wie bisher in ihren jeweiligen Fachtabellen gespeichert.
+
+## Version 7 · Mitarbeitendenkalender in der lokalen Demo
+
+Neue lokale Demo-Termine können einer Person aus dem Team zugeordnet werden. Dieselbe Person kann in einem halbstündigen Zeitfenster nur einen Termin haben; unterschiedliche Personen dürfen parallel gebucht werden. Nicht zugeordnete Alttermine blockieren weiterhin das Zeitfenster für alle. Die Profil- und Kalenderansicht zeigen die Zuordnung; beim Löschen einer Person bleibt der Termin erhalten und wird wieder nicht zugeordnet.
+
+Die transaktionale Drift-Migration 7 baut die Termintabelle um, erhält IDs, Profile, Status und Reservierungsanfragen und ergänzt `staff_id` als nullable Fremdschlüssel mit `ON DELETE SET NULL`. Ein partieller eindeutiger Index schützt die Kombination aus Zeit und Person. Die Ressourcenzuordnung gilt ausschließlich für die lokale Demo: Der Serverbetrieb behält seine standortweite Verfügbarkeits- und Reservierungslogik. Die Teamkalender-Karten behaupten in der lokalen Demo deshalb keine globale Zahl freier Zeiten.
+
+Der Regressionstest migriert eine v6-Datei, schließt und öffnet sie erneut, prüft erhaltene Anfragen, parallele Buchungen verschiedener Personen sowie Konflikte mit derselben Person und nicht zugeordneten Terminen. Der Widgettest prüft, dass die Personenauswahl die angebotenen Zeiten aktualisiert und im Entwurf die Zuordnung speichert.

@@ -111,8 +111,11 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
     final network = ref.watch(reservationApiProvider) != null;
     final result = ref.watch(appointmentsProvider);
     final profiles = ref.watch(patientsProvider);
+    final staff =
+        ref.watch(staffProvider).asData?.value ?? const <StaffMember>[];
     final patients = profiles.asData?.value ?? const <Patient>[];
     final aliases = {for (final p in patients) p.id: '${p.name} · #${p.id}'};
+    final staffNames = {for (final person in staff) person.id: person.name};
     return Scaffold(
       appBar: AppBar(
         title: const Text('Termine'),
@@ -239,6 +242,7 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                           _AppointmentCard(
                             item: item,
                             alias: aliases[item.patientId],
+                            staffName: staffNames[item.staffId],
                             onCancel:
                                 editable &&
                                     item.status != BookingStatus.cancelling
@@ -277,12 +281,14 @@ class _AppointmentCard extends StatelessWidget {
   const _AppointmentCard({
     required this.item,
     required this.alias,
+    required this.staffName,
     required this.onCancel,
     required this.onRetry,
   });
 
   final Appointment item;
   final String? alias;
+  final String? staffName;
   final VoidCallback? onCancel;
   final VoidCallback? onRetry;
 
@@ -327,6 +333,7 @@ class _AppointmentCard extends StatelessWidget {
             ),
             Text(item.title, style: theme.textTheme.titleMedium),
             if (alias != null) Text(alias!),
+            if (staffName != null) Text('Mitarbeitende: $staffName'),
             const SizedBox(height: 8),
             Row(
               children: [

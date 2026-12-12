@@ -25,6 +25,21 @@ Future<void> showBookingForm(
   final session = ref.read(sessionProvider);
   if (!session.canEdit) return;
   final sync = ref.read(reservationApiProvider) != null;
+  final localStaffMode = !sync;
+  final List<StaffMember> localStaff;
+  try {
+    localStaff = localStaffMode
+        ? await ref.read(staffProvider.future)
+        : const [];
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Team konnte nicht geladen werden.')),
+      );
+    }
+    return;
+  }
+  if (!context.mounted || ref.read(sessionProvider) != session) return;
   final draft = await showDialog<BookingDraft>(
     context: context,
     builder: (_) => Consumer(
@@ -57,6 +72,8 @@ Future<void> showBookingForm(
           site: session.site,
           availability: availability.asData?.value,
           connectedMode: sync,
+          localStaffMode: localStaffMode,
+          localStaff: localStaff,
           retry: retry,
         );
       },
@@ -76,6 +93,7 @@ Future<void> showBookingForm(
             draft.title,
             draft.start,
             patientId: draft.patientId,
+            staffId: draft.staffId,
           )
         : await workspace.retryBooking(retry, draft.start);
     if (saved && context.mounted) onSaved?.call(draft.start);
@@ -120,7 +138,12 @@ Future<void> chooseReplacement(
   );
 }
 
-typedef BookingDraft = ({String title, DateTime start, int? patientId});
+typedef BookingDraft = ({
+  String title,
+  DateTime start,
+  int? patientId,
+  int? staffId,
+});
 
 class BookingDialog extends StatefulWidget {
   const BookingDialog({
@@ -133,6 +156,8 @@ class BookingDialog extends StatefulWidget {
     this.site,
     this.availability,
     this.connectedMode = false,
+    this.localStaffMode = false,
+    this.localStaff = const [],
   });
   final DateTime day;
   final List<Appointment> occupied;
@@ -142,6 +167,8 @@ class BookingDialog extends StatefulWidget {
   final Site? site;
   final DayAvailability? availability;
   final bool connectedMode;
+  final bool localStaffMode;
+  final List<StaffMember> localStaff;
 
   @override
   State<BookingDialog> createState() => _BookingDialogState();
@@ -151,19 +178,37 @@ class _BookingDialogState extends State<BookingDialog> {
   late String title = widget.retry?.title ?? '';
   DateTime? selected;
   int? patientId;
+  int? selectedStaffId;
+
+  @override
+  void initState() {
+    super.initState();
+    selectedStaffId =
+        widget.retry?.staffId ??
+        (widget.localStaff.isEmpty ? null : widget.localStaff.first.id);
+  }
 
   @override
   Widget build(BuildContext context) {
     final day = widget.day;
     final occupied = widget.occupied.map((item) => item.start).toSet();
-    final blocked =
-        widget.availability?.occupied[widget.site] ?? const <String>{};
+    final blocked = widget.connectedMode
+        ? widget.availability?.occupied[widget.site] ?? const <String>{}
+        : const <String>{};
     final now = DateTime.now();
     final checking = widget.connectedMode && widget.availability == null;
     final slots = daySlots(day)
         .where(
           (slot) =>
-              !occupied.contains(slot) &&
+              (widget.localStaffMode
+                  ? selectedStaffId != null &&
+                        !widget.occupied.any(
+                          (item) =>
+                              item.start == slot &&
+                              (item.staffId == null ||
+                                  item.staffId == selectedStaffId),
+                        )
+                  : !occupied.contains(slot)) &&
               !blocked.contains(slotKey(slot)) &&
               slot.isAfter(now),
         )
@@ -171,12 +216,37 @@ class _BookingDialogState extends State<BookingDialog> {
     return AlertDialog(
       scrollable: true,
       title: Text('Termin am ${bookingDate(day)}'),
-      content: slots.isEmpty
-          ? const Text('Keine freie Zeit mehr. Bitte einen anderen Tag wählen.')
+      content: widget.localStaffMode && widget.localStaff.isEmpty
+          ? const Text('Füge im Team zuerst ein Teammitglied hinzu.')
           : Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (widget.localStaffMode) ...[
+                  DropdownButtonFormField<int>(
+                    isExpanded: true,
+                    initialValue: selectedStaffId,
+                    decoration: const InputDecoration(
+                      labelText: 'Mitarbeitende',
+                    ),
+                    items: [
+                      for (final member in widget.localStaff)
+                        DropdownMenuItem(
+                          value: member.id,
+                          child: Text(member.name),
+                        ),
+                    ],
+                    onChanged: (id) => setState(() {
+                      selectedStaffId = id;
+                      selected = null;
+                    }),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                if (slots.isEmpty)
+                  const Text(
+                    'Keine freie Zeit mehr. Bitte einen anderen Tag oder ein anderes Teammitglied wählen.',
+                  ),
                 if (widget.site case final Site site)
                   Text(
                     site.label,
@@ -267,6 +337,7 @@ class _BookingDialogState extends State<BookingDialog> {
                     title: title,
                     start: selected!,
                     patientId: widget.fixedPatient?.id ?? patientId,
+                    staffId: widget.localStaffMode ? selectedStaffId : null,
                   )),
             child: Text(widget.connectedMode ? 'Vormerken' : 'Speichern'),
           ),

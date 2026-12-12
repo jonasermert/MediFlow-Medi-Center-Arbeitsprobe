@@ -75,6 +75,36 @@ class Practice extends GeneratedDatabase {
     'CREATE TABLE sync_receipts(channel TEXT PRIMARY KEY, last_success INTEGER NOT NULL)',
   );
 
+  Future<void> _addStaffAssignments() async {
+    await customStatement("""
+      CREATE TABLE appointments_v7(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        start INTEGER NOT NULL,
+        patient_id INTEGER REFERENCES patients(id) ON DELETE SET NULL,
+        booking_state TEXT NOT NULL DEFAULT 'local',
+        request_id TEXT,
+        requested_slot TEXT,
+        staff_id INTEGER REFERENCES staff(id) ON DELETE SET NULL
+      )
+    """);
+    await customStatement("""
+      INSERT INTO appointments_v7(
+        id,title,start,patient_id,booking_state,request_id,requested_slot
+      )
+      SELECT id,title,start,patient_id,booking_state,request_id,requested_slot
+      FROM appointments
+    """);
+    await customStatement('DROP TABLE appointments');
+    await customStatement('ALTER TABLE appointments_v7 RENAME TO appointments');
+    await customStatement(
+      'CREATE UNIQUE INDEX reservation_key ON appointments(request_id)',
+    );
+    await customStatement(
+      'CREATE UNIQUE INDEX appointment_staff_slot ON appointments(start,staff_id) WHERE staff_id IS NOT NULL',
+    );
+  }
+
   static Future<Practice> open(Site site) async {
     final folder = await getApplicationSupportDirectory();
     return Practice(
@@ -87,7 +117,7 @@ class Practice extends GeneratedDatabase {
   }
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   Iterable<TableInfo<Table, dynamic>> get allTables => const [];
@@ -103,6 +133,7 @@ class Practice extends GeneratedDatabase {
       if (from < 4) await _addTicketSync();
       if (from < 5) await _addReservations();
       if (from < 6) await _addSyncReceipts();
+      if (from < 7) await _addStaffAssignments();
     }),
     onCreate: (_) async {
       await _addOperations();
@@ -122,6 +153,7 @@ class Practice extends GeneratedDatabase {
       await _addTicketSync();
       await _addReservations();
       await _addSyncReceipts();
+      await _addStaffAssignments();
     },
   );
 
@@ -174,6 +206,13 @@ class Practice extends GeneratedDatabase {
         """,
         [channel, time.millisecondsSinceEpoch],
       );
+
+  Future<List<({int id, String name})>> staffMembers() async => [
+    for (final row in await customSelect(
+      'SELECT id,name FROM staff ORDER BY name COLLATE NOCASE,id',
+    ).get())
+      (id: row.read<int>('id'), name: row.read<String>('name')),
+  ];
 
   Future<bool> setStage(
     String code,
