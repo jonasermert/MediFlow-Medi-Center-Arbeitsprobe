@@ -11,9 +11,9 @@ abstract interface class TicketApi {
 
 /// The development server is only reachable through the device loopback.
 class ServerpodTickets implements TicketApi {
-  const ServerpodTickets({this.port = 8082});
+  const ServerpodTickets(this.connection);
 
-  final int port;
+  final SessionConnection connection;
   static const _codes = {'A12', 'A13', 'B04'};
   static const _stages = {'waiting', 'called', 'done'};
 
@@ -56,8 +56,7 @@ class ServerpodTickets implements TicketApi {
     String site, [
     TicketVersion? ticket,
   ]) async {
-    final result = await demoRequest(
-      port: port,
+    final result = await connection.request(
       path: '/api/queue',
       query: ticket == null ? {'site': site} : null,
       payload: ticket == null
