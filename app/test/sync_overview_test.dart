@@ -9,15 +9,38 @@ import 'package:mediflow/data/practice.dart';
 import 'package:mediflow/data/session.dart';
 import 'package:mediflow/features/sync_overview.dart';
 
-class _VersionFive extends Practice {
-  _VersionFive(super.executor);
+class _VersionSix extends Practice {
+  _VersionSix(super.executor);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (_) async {
+      await customStatement(
+        'CREATE TABLE patients(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)',
+      );
+      await customStatement(
+        'CREATE TABLE staff(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)',
+      );
+      await customStatement("""
+        CREATE TABLE appointments(
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          title TEXT NOT NULL,
+          start INTEGER NOT NULL UNIQUE,
+          patient_id INTEGER REFERENCES patients(id) ON DELETE SET NULL,
+          booking_state TEXT NOT NULL DEFAULT 'local',
+          request_id TEXT,
+          requested_slot TEXT
+        )
+      """);
+      await customStatement(
+        'CREATE UNIQUE INDEX reservation_key ON appointments(request_id)',
+      );
+      await customStatement(
+        'CREATE TABLE sync_receipts(channel TEXT PRIMARY KEY, last_success INTEGER NOT NULL)',
+      );
       await customStatement(
         'CREATE TABLE migration_fixture(value TEXT NOT NULL)',
       );
@@ -26,11 +49,11 @@ class _VersionFive extends Practice {
 }
 
 void main() {
-  test('migration 6 persists successful sync times after reopening', () async {
+  test('migration 7 preserves sync receipts after reopening', () async {
     final folder = await Directory.systemTemp.createTemp();
     addTearDown(() => folder.delete(recursive: true));
     final file = File('${folder.path}/sync.sqlite');
-    final old = _VersionFive(NativeDatabase(file));
+    final old = _VersionSix(NativeDatabase(file));
     await old.customStatement(
       "INSERT INTO migration_fixture(value) VALUES ('preserved')",
     );

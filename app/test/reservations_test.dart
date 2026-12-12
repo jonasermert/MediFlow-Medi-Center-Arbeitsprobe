@@ -21,6 +21,15 @@ class _V4 extends Practice {
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (_) async {
       await customStatement(
+        'CREATE TABLE patients(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)',
+      );
+      await customStatement(
+        "INSERT INTO patients(id,name) VALUES (7,'Fiktives Profil')",
+      );
+      await customStatement(
+        'CREATE TABLE staff(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)',
+      );
+      await customStatement(
         'CREATE TABLE appointments(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, start INTEGER NOT NULL UNIQUE, patient_id INTEGER)',
       );
     },

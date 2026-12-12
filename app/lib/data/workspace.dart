@@ -11,14 +11,7 @@ typedef PracticeTask = ({int id, String title, bool done, int? staffId});
 typedef StaffMember = ({int id, String name});
 
 final staffProvider = FutureProvider<List<StaffMember>>((ref) async {
-  final rows = await ref
-      .watch(databaseProvider)
-      .customSelect('SELECT * FROM staff ORDER BY name COLLATE NOCASE, id')
-      .get();
-  return [
-    for (final row in rows)
-      (id: row.read<int>('id'), name: row.read<String>('name')),
-  ];
+  return ref.watch(databaseProvider).staffMembers();
 });
 
 final appointmentsProvider = FutureProvider<List<Appointment>>((ref) {
@@ -65,6 +58,8 @@ class Workspace {
     await _db.customStatement('DELETE FROM staff WHERE id=?', [id]);
     ref.invalidate(staffProvider);
     ref.invalidate(tasksProvider);
+    ref.invalidate(appointmentsProvider);
+    ref.invalidate(dayAvailabilityProvider);
   }
 
   Future<void> assign(int taskId, int? staffId) async {
@@ -94,11 +89,17 @@ class Workspace {
     ref.read(reservationSyncProvider.notifier).changed();
   }
 
-  Future<bool> book(String title, DateTime start, {int? patientId}) async {
+  Future<bool> book(
+    String title,
+    DateTime start, {
+    int? patientId,
+    int? staffId,
+  }) async {
     final saved = await _db.createAppointment(
       _title(title),
       start,
       patientId: patientId,
+      staffId: staffId,
       sync: ref.read(reservationApiProvider) != null,
     );
     if (saved) _refreshBookings();
