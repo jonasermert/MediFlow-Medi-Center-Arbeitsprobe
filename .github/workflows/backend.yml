@@ -14,6 +14,7 @@ jobs:
       - run: bash tool/setup.sh
       - run: bash tool/smoke.sh
       - run: bash tool/check_sync.sh
+      - run: bash tool/check_reservations.sh
       - uses: subosito/flutter-action@v2
         with:
           channel: stable

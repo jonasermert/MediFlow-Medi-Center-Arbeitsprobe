@@ -6,6 +6,7 @@ import 'package:serverpod/protocol.dart' show Protocol;
 import 'package:serverpod/serverpod.dart';
 
 import 'queue_route.dart';
+import 'reservations_route.dart';
 
 class WebOnly extends EndpointDispatch {
   @override
@@ -49,5 +50,6 @@ Future<void> main(List<String> args) async {
   final pod = Serverpod(args, Protocol(), WebOnly());
   pod.webServer.addRoute(SummaryRoute(pool), '/api/summary');
   pod.webServer.addRoute(QueueRoute(pool), '/api/queue');
+  pod.webServer.addRoute(ReservationsRoute(pool), '/api/reservations');
   await pod.start();
 }
