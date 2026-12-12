@@ -16,10 +16,12 @@ jobs:
       - run: bash tool/check_sync.sh
       - run: bash tool/check_reservations.sh
       - run: bash tool/check_access.sh
+      - run: bash tool/check_assistant.sh
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
+      - run: dart tool/check_handbook.dart
       - name: Sync two Flutter clients with the disposable Serverpod database
         working-directory: app
         run: |

@@ -14,9 +14,23 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+  ollama:
+    image: ollama/ollama:0.40.22
+    profiles: [ai]
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+    volumes:
+      - model-data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 3s
+      timeout: 4s
+      retries: 20
   server:
     build: .
     environment:
+      MEDIFLOW_AI: ${MEDIFLOW_AI:-false}
       DEMO_READER_PASSWORD: ${DEMO_READER_PASSWORD:?Run bash tool/setup.sh}
     depends_on:
       db:
@@ -25,3 +39,4 @@ services:
       - "127.0.0.1:8082:8082"
 volumes:
   queue-data:
+  model-data:

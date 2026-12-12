@@ -1,11 +1,14 @@
 import 'dart:convert';
-import 'dart:io' show Platform;
+import 'dart:io' show File, Platform;
 
 import 'package:postgres/postgres.dart' as pg;
 import 'package:serverpod/protocol.dart' show Protocol;
 import 'package:serverpod/serverpod.dart';
 
 import 'access.dart';
+import 'assistant_route.dart';
+import 'handbook.dart';
+import 'ollama.dart';
 import 'queue_route.dart';
 import 'reservations_route.dart';
 
@@ -65,5 +68,15 @@ Future<void> main(List<String> args) async {
   pod.webServer.addRoute(SummaryRoute(pool), '/api/summary');
   pod.webServer.addRoute(QueueRoute(pool), '/api/queue');
   pod.webServer.addRoute(ReservationsRoute(pool), '/api/reservations');
+  final handbook = Handbook.fromJson(
+    await File('knowledge/handbook.json').readAsString(),
+  );
+  final assistant = PracticeAssistant(
+    handbook,
+    generate: Platform.environment['MEDIFLOW_AI'] == 'true'
+        ? Ollama().generate
+        : null,
+  );
+  pod.webServer.addRoute(AssistantRoute(pool, assistant), '/api/assistant');
   await pod.start();
 }
