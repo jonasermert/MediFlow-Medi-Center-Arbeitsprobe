@@ -118,3 +118,9 @@ The dashboard chart counts only local and confirmed appointments. The [PostgreSQ
 ### Verification
 
 The [Dart tests](../app/test/reservations_test.dart) cover migration, reopening, guest permissions, reconnecting, moving a conflicting appointment and cancellation. The [HTTP checks](../backend/tool/check_reservations.sh) race two writes and exercise cancellations before and after a claim. A [two-client Flutter test](../app/tool/server_reservations_test.dart) checks the real Serverpod response, replacement and release of the original slot. Use the [manual scenario](../backend/README.md#appointment-demo) to repeat the workflow on mobile devices.
+
+## Version 6 · Synchronisierungsübersicht
+
+Die Praxisübersicht öffnet eine eigene Statusseite für Wartelisten- und Terminabgleich. Ticketstatus und Konflikte beziehen sich auf den aktiven Standort. Termin-Anfragen und Absagen werden über alle für das Konto freigegebenen Standorte gezählt. Profil- und Termintitel bleiben lokal; die Statusseite ist für Gäste gesperrt.
+
+Die Drift-Migration 6 ergänzt pro Standortdatei `sync_receipts`. Sie speichert für Ticket- und Reservierungsabgleich jeweils den Zeitpunkt der letzten erfolgreich abgeschlossenen Übertragung. Die lokale Reservierungsantwort und ihr Zeitstempel werden in derselben SQLite-Transaktion angewendet. Der Zeitstempel bleibt über App-Neustarts erhalten; ausstehende Änderungen bleiben wie bisher in ihren jeweiligen Fachtabellen gespeichert.

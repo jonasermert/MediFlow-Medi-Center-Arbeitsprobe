@@ -71,6 +71,10 @@ class Practice extends GeneratedDatabase {
     );
   }
 
+  Future<void> _addSyncReceipts() => customStatement(
+    'CREATE TABLE sync_receipts(channel TEXT PRIMARY KEY, last_success INTEGER NOT NULL)',
+  );
+
   static Future<Practice> open(Site site) async {
     final folder = await getApplicationSupportDirectory();
     return Practice(
@@ -83,7 +87,7 @@ class Practice extends GeneratedDatabase {
   }
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   Iterable<TableInfo<Table, dynamic>> get allTables => const [];
@@ -98,6 +102,7 @@ class Practice extends GeneratedDatabase {
       if (from < 3) await _addTeam();
       if (from < 4) await _addTicketSync();
       if (from < 5) await _addReservations();
+      if (from < 6) await _addSyncReceipts();
     }),
     onCreate: (_) async {
       await _addOperations();
@@ -116,6 +121,7 @@ class Practice extends GeneratedDatabase {
       await _addTeam();
       await _addTicketSync();
       await _addReservations();
+      await _addSyncReceipts();
     },
   );
 
@@ -148,6 +154,26 @@ class Practice extends GeneratedDatabase {
     ).get())
       row.read<String>('code'): row.read<String>('stage'),
   };
+
+  Future<DateTime?> lastSuccessfulSync(String channel) async {
+    final rows = await customSelect(
+      'SELECT last_success FROM sync_receipts WHERE channel=?',
+      variables: [Variable.withString(channel)],
+    ).get();
+    if (rows.isEmpty) return null;
+    return DateTime.fromMillisecondsSinceEpoch(
+      rows.single.read<int>('last_success'),
+    );
+  }
+
+  Future<void> recordSuccessfulSync(String channel, DateTime time) =>
+      customStatement(
+        """
+        INSERT INTO sync_receipts(channel,last_success) VALUES (?,?)
+        ON CONFLICT(channel) DO UPDATE SET last_success=excluded.last_success
+        """,
+        [channel, time.millisecondsSinceEpoch],
+      );
 
   Future<bool> setStage(
     String code,
