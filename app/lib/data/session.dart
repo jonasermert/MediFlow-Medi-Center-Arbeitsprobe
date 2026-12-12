@@ -88,6 +88,7 @@ class Session {
       grant != null && !DateTime.now().isBefore(grant!.expiresAt);
   bool get canEdit =>
       !expired && (role == Role.reception || role == Role.manager);
+  bool get canAsk => grant != null && canEdit && sites.contains(site);
   bool get summaryOnly => grant != null && role == Role.guest;
   Set<Site> get sites =>
       grant?.sites ??
