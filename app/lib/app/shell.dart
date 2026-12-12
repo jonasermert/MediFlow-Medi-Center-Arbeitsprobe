@@ -5,6 +5,7 @@ import '../features/accounts.dart';
 import '../features/appointments.dart';
 import '../features/assistant/screen.dart';
 import '../features/dashboard.dart';
+import '../features/handover.dart';
 import '../features/patients/screen.dart';
 import '../features/sync_overview.dart';
 import '../features/tasks.dart';
@@ -22,6 +23,7 @@ final router = GoRouter(
   routes: [
     GoRoute(path: '/accounts', builder: (_, _) => const AccountsScreen()),
     GoRoute(path: '/assistant', builder: (_, _) => const AssistantScreen()),
+    GoRoute(path: '/handover', builder: (_, _) => const HandoverScreen()),
     GoRoute(path: '/sync', builder: (_, _) => const SyncOverviewScreen()),
     ShellRoute(
       builder: (context, state, child) {

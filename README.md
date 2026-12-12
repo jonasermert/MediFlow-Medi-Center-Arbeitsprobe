@@ -10,6 +10,7 @@
 | [Anmeldung und Rollen](#anmeldung-und-rollen) | [Sign-in and roles](#sign-in-and-roles) |
 | [Praxisassistent mit Quellen](#praxisassistent-mit-quellen) | [Practice assistant with sources](#practice-assistant-with-sources) |
 | [Wartezimmer abgleichen](#wartezimmer-abgleichen) | [Queue synchronization](#queue-synchronization) |
+| [Digitale Schichtübergabe](#digitale-schichtübergabe) | [Shift handover](#shift-handover) |
 | [Termine reservieren](#termine-reservieren) | [Appointment reservations](#appointment-reservations) |
 | [Praxiszeit und Testmatrix](#praxiszeit-und-testmatrix) | [Practice time and test matrix](#practice-time-and-test-matrix) |
 | [Wichtige Codefragmente](#wichtige-codefragmente) | [Key code excerpts](#key-code-excerpts) |
@@ -156,6 +157,23 @@ Die [Server-Demo](#anmeldung-und-rollen) gleicht Ticketcode, Standort, Status un
 Die [CI-Prüfung mit zwei Flutter-Clients](app/tool/server_sync_test.dart) nutzt eine eigene Testdatenbank.
 
 Über **Synchronisierung** in der Praxisübersicht siehst du den Abgleich der Warteliste für den aktiven Standort sowie offene Termin-Anfragen und Absagen für die freigegebenen Standorte. Die letzte erfolgreiche Übertragung wird lokal je Standort gespeichert. Termintitel und Profile werden in dieser Ansicht nicht angezeigt; Gäste haben keinen Zugriff.
+
+### Digitale Schichtübergabe
+
+**Übersicht → Schichtübergabe** öffnet die Vorschau am aktuellen Standort. Sie enthält offene Aufgaben samt Zuständigkeit, ausstehende Bestätigungen, laufende Besuche und Abgleichkonflikte. Empfang und Praxisleitung können eine kurze Notiz ergänzen. Unter „Verlauf“ lässt sich eine gespeicherte Übergabe aufklappen und genau einmal bestätigen.
+
+```mermaid
+flowchart TD
+    A["Vorschau öffnen"] --> B["Notiz ergänzen"]
+    B --> C{"Stand unverändert?"}
+    C -->|Nein| D["Vorschau neu laden"]
+    D --> B
+    C -->|Ja| E["Übergabe speichern"]
+    E --> F["Verlauf prüfen"]
+    F --> G["Übernahme bestätigen"]
+```
+
+Der [Drift-Speicher](app/lib/data/handover.dart) liest die offenen Punkte beim Speichern in derselben Transaktion erneut. Bei Änderungen muss der Empfang die aktualisierte Vorschau prüfen. Eine Bestätigung setzt Zeitpunkt und Konto beziehungsweise lokale Rolle nur bei noch offener Übernahme. Sie schließt keine Aufgabe und verändert keinen Besuch. Der Verlauf bleibt am **selben Gerät und Standort**, auch in der Serverdemo. Nur synthetische Notizen verwenden.
 
 ### Termine reservieren
 
@@ -1016,6 +1034,10 @@ The [server demo](#sign-in-and-roles) synchronizes site, ticket code, stage and 
 4. If two edits disagree, the app shows both stages. **Server übernehmen** discards your local change. **Lokal behalten** submits your choice against the last server version you saw. Follow the [single-device conflict demo](backend/README.md#conflict-demo) to try both paths.
 
 The [two-client CI test](app/tool/server_sync_test.dart) uses a disposable database.
+
+### Shift handover
+
+Open the handover from the dashboard. Reception and management can review outstanding tasks and owners, pending confirmations, active visits and sync conflicts, then add a short note. [Drift](app/lib/data/handover.dart) checks the preview again in the write transaction and rejects stale submissions. Expand an entry in the history to acknowledge it once. Acknowledgment records the time and account or demo role while keeping the original snapshot and tasks intact. History stays on this device at the selected site, including in server mode. Use synthetic notes only.
 
 ### Appointment reservations
 
