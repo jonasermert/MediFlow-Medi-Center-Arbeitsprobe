@@ -5,6 +5,7 @@ COPY pubspec.yaml ./
 RUN dart pub get && chmod -R a+rX /opt/pub-cache
 COPY bin/ bin/
 COPY config/ config/
+COPY knowledge/handbook.json knowledge/handbook.json
 RUN dart analyze bin
 USER nobody
 CMD ["dart", "bin/main.dart"]

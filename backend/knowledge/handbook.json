@@ -1,0 +1,229 @@
+[
+  {
+    "id": "M-01",
+    "title": "Empfang Mitte",
+    "section": "Öffnungszeiten",
+    "revision": "2026-12-12",
+    "site": "center",
+    "managerOnly": false,
+    "terms": [
+      "öffnungszeiten",
+      "geöffnet",
+      "offen",
+      "öffnet",
+      "schließt",
+      "dienstzeiten",
+      "erreichbar"
+    ],
+    "sentences": [
+      "Der Empfang in Mitte ist montags bis donnerstags von 07:30 bis 17:00 Uhr geöffnet.",
+      "Freitags ist der Empfang von 07:30 bis 14:00 Uhr besetzt."
+    ]
+  },
+  {
+    "id": "N-01",
+    "title": "Empfang Nord",
+    "section": "Öffnungszeiten",
+    "revision": "2026-12-12",
+    "site": "north",
+    "managerOnly": false,
+    "terms": [
+      "öffnungszeiten",
+      "geöffnet",
+      "offen",
+      "öffnet",
+      "schließt",
+      "dienstzeiten",
+      "erreichbar"
+    ],
+    "sentences": [
+      "Der Empfang in Nord ist montags bis donnerstags von 08:00 bis 18:00 Uhr geöffnet.",
+      "Freitags ist der Empfang von 08:00 bis 15:00 Uhr besetzt."
+    ]
+  },
+  {
+    "id": "M-02",
+    "title": "Empfang Mitte",
+    "section": "Postabholung",
+    "revision": "2026-12-12",
+    "site": "center",
+    "managerOnly": false,
+    "terms": [
+      "postabholung",
+      "post",
+      "briefe",
+      "briefpost",
+      "ausgangspost",
+      "postfach",
+      "postausgang",
+      "briefkasten"
+    ],
+    "sentences": [
+      "Die Ausgangspost in Mitte wird werktags um 13:30 Uhr abgeholt.",
+      "Lege frankierte Briefe bis 13:15 Uhr in die blaue Ablage am Empfang."
+    ]
+  },
+  {
+    "id": "N-02",
+    "title": "Empfang Nord",
+    "section": "Postabholung",
+    "revision": "2026-12-12",
+    "site": "north",
+    "managerOnly": false,
+    "terms": [
+      "postabholung",
+      "post",
+      "briefe",
+      "briefpost",
+      "ausgangspost",
+      "postfach",
+      "postausgang",
+      "briefkasten"
+    ],
+    "sentences": [
+      "Die Ausgangspost in Nord wird werktags um 14:30 Uhr abgeholt.",
+      "Lege frankierte Briefe bis 14:15 Uhr in die grüne Ablage im Büro."
+    ]
+  },
+  {
+    "id": "M-03",
+    "title": "Empfang Mitte",
+    "section": "Besprechungsraum",
+    "revision": "2026-12-12",
+    "site": "center",
+    "managerOnly": false,
+    "terms": [
+      "besprechungsraum",
+      "schulungsraum",
+      "teamraum",
+      "konferenzraum",
+      "meetingraum",
+      "teammeeting"
+    ],
+    "sentences": [
+      "Der Besprechungsraum „Linde“ in Mitte liegt im ersten Stock neben dem Aufzug.",
+      "Reserviere ihn im Raumkalender unter „Linde“."
+    ]
+  },
+  {
+    "id": "N-03",
+    "title": "Empfang Nord",
+    "section": "Besprechungsraum",
+    "revision": "2026-12-12",
+    "site": "north",
+    "managerOnly": false,
+    "terms": [
+      "besprechungsraum",
+      "schulungsraum",
+      "teamraum",
+      "konferenzraum",
+      "meetingraum",
+      "teammeeting"
+    ],
+    "sentences": [
+      "Der Besprechungsraum „Eiche“ in Nord liegt im Erdgeschoss gegenüber dem Empfang.",
+      "Reserviere ihn im Raumkalender unter „Eiche“."
+    ]
+  },
+  {
+    "id": "A-01",
+    "title": "Organisationshandbuch",
+    "section": "Schichtübergabe",
+    "revision": "2026-12-12",
+    "site": "both",
+    "managerOnly": false,
+    "terms": [
+      "übergabe",
+      "schichtübergabe",
+      "schichtwechsel",
+      "dienstübergabe",
+      "dienstwechsel",
+      "schichtende"
+    ],
+    "sentences": [
+      "Prüfe vor der Schichtübergabe die offenen Teamaufgaben und ordne jeder Aufgabe eine zuständige Person zu.",
+      "Besprich ausstehende Bestätigungen mit der nächsten Schicht."
+    ]
+  },
+  {
+    "id": "A-02",
+    "title": "Organisationshandbuch",
+    "section": "Terminkonflikte",
+    "revision": "2026-12-12",
+    "site": "both",
+    "managerOnly": false,
+    "terms": [
+      "doppelbuchung",
+      "doppelbuchungen",
+      "terminkonflikt",
+      "terminkonflikte",
+      "ersatzzeit",
+      "belegt",
+      "umbuchen"
+    ],
+    "sentences": [
+      "Bei „Zeit bereits belegt“ öffnest du den vorgemerkten Termin und tippst auf „Neue Zeit wählen“.",
+      "Wähle einen freien Zeitpunkt und warte auf den Status „Bestätigt“."
+    ]
+  },
+  {
+    "id": "A-03",
+    "title": "Organisationshandbuch",
+    "section": "Warteliste ohne Verbindung",
+    "revision": "2026-12-12",
+    "site": "both",
+    "managerOnly": false,
+    "terms": [
+      "warteliste",
+      "wartezimmer",
+      "ticket",
+      "tickets",
+      "abgleich",
+      "synchronisierung",
+      "synchronisieren"
+    ],
+    "sentences": [
+      "Änderungen an der Warteliste werden bei fehlender Verbindung lokal gespeichert.",
+      "Sobald der Server wieder erreichbar ist, kannst du mit „Jetzt abgleichen“ die Übertragung anstoßen."
+    ]
+  },
+  {
+    "id": "A-04",
+    "title": "Organisationshandbuch",
+    "section": "Büromaterial",
+    "revision": "2026-12-12",
+    "site": "both",
+    "managerOnly": false,
+    "terms": [
+      "büromaterial",
+      "materialbestellung",
+      "material",
+      "druckerpapier",
+      "schreibwaren",
+      "bürobedarf",
+      "nachbestellen"
+    ],
+    "sentences": [
+      "Trage fehlendes Büromaterial als Teamaufgabe mit Artikel und Menge ein.",
+      "Weise die Aufgabe der für Bestellungen zuständigen Person zu."
+    ]
+  },
+  {
+    "id": "L-01",
+    "title": "Leitungsmappe",
+    "section": "Monatsabschluss",
+    "revision": "2026-12-12",
+    "site": "both",
+    "managerOnly": true,
+    "terms": [
+      "monatsabschluss",
+      "monatsbericht",
+      "monatsauswertung",
+      "monatsberichte"
+    ],
+    "sentences": [
+      "Die Praxisleitung prüft den Monatsbericht am dritten Werktag des Folgemonats.",
+      "Sie dokumentiert die Freigabe in der Leitungsmappe."
+    ]
+  }
+]
