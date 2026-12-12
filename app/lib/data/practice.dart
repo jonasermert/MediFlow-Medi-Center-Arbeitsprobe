@@ -38,6 +38,24 @@ class Practice extends GeneratedDatabase {
     );
   }
 
+  Future<void> _addTicketSync() async {
+    await customStatement(
+      'ALTER TABLE tickets ADD COLUMN version INTEGER NOT NULL DEFAULT 0',
+    );
+    await customStatement(
+      'ALTER TABLE tickets ADD COLUMN pending INTEGER NOT NULL DEFAULT 0',
+    );
+    await customStatement('ALTER TABLE tickets ADD COLUMN conflict_stage TEXT');
+    await customStatement(
+      'ALTER TABLE tickets ADD COLUMN conflict_version INTEGER',
+    );
+    // Keep progress made before the first sync instead of replacing it on pull.
+    await customStatement("""
+      UPDATE tickets SET pending=1
+      WHERE stage <> CASE code WHEN 'B04' THEN 'called' ELSE 'waiting' END
+    """);
+  }
+
   static Future<Practice> open(Site site) async {
     final folder = await getApplicationSupportDirectory();
     return Practice(
@@ -50,7 +68,7 @@ class Practice extends GeneratedDatabase {
   }
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   Iterable<TableInfo<Table, dynamic>> get allTables => const [];
@@ -63,6 +81,7 @@ class Practice extends GeneratedDatabase {
     onUpgrade: (_, from, to) async {
       if (from < 2) await _addOperations();
       if (from < 3) await _addTeam();
+      if (from < 4) await _addTicketSync();
     },
     onCreate: (_) async {
       await _addOperations();
@@ -79,6 +98,7 @@ class Practice extends GeneratedDatabase {
         "INSERT INTO tickets VALUES ('A12','waiting'), ('A13','waiting'), ('B04','called')",
       );
       await _addTeam();
+      await _addTicketSync();
     },
   );
 
@@ -112,8 +132,18 @@ class Practice extends GeneratedDatabase {
       row.read<String>('code'): row.read<String>('stage'),
   };
 
-  Future<void> setStage(String code, String stage) =>
-      customStatement('UPDATE tickets SET stage=? WHERE code=?', [stage, code]);
+  Future<bool> setStage(String code, String stage, {String? expected}) async {
+    final changed = await customUpdate(
+      'UPDATE tickets SET stage=?, pending=1 WHERE code=?'
+      '${expected == null ? '' : ' AND stage=?'}',
+      variables: [
+        Variable.withString(stage),
+        Variable.withString(code),
+        if (expected != null) Variable.withString(expected),
+      ],
+    );
+    return changed == 1;
+  }
 }
 
 final databasesProvider = Provider<Map<Site, Practice>>((ref) {
