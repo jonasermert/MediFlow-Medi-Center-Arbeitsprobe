@@ -22,6 +22,9 @@ class _VersionThree extends Practice {
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (_) async {
       await customStatement(
+        'CREATE TABLE appointments(id INTEGER PRIMARY KEY, start INTEGER NOT NULL UNIQUE, title TEXT NOT NULL, patient_id INTEGER)',
+      );
+      await customStatement(
         'CREATE TABLE tickets(code TEXT PRIMARY KEY, stage TEXT NOT NULL)',
       );
       await customStatement(

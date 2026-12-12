@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mediflow/data/workspace.dart';
 import 'package:mediflow/features/charts.dart';
 
 void main() {
@@ -36,6 +37,7 @@ void main() {
                                   9 + i % 2,
                                 ),
                                 patientId: null,
+                                status: BookingStatus.local,
                               ),
                           ],
                         ),

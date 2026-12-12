@@ -7,6 +7,7 @@
 | [Rundgang durch die App](#rundgang) | [App walkthrough](#walkthrough) |
 | [Installation](#installation) | [Getting started](#getting-started) |
 | [Wartezimmer abgleichen](#wartezimmer-abgleichen) | [Queue synchronization](#queue-synchronization) |
+| [Termine reservieren](#termine-reservieren) | [Appointment reservations](#appointment-reservations) |
 | [Tests und Messwerte](#tests-und-messwerte) | [Tests and benchmarks](#tests-and-benchmarks) |
 | [Architektur und Planung](#architektur-und-planung) | [Architecture and roadmap](#architecture-and-roadmap) |
 | [Agenten und Dokumentation](#agenten-und-dokumentation) | [Agents and documentation](#agents-and-documentation) |
@@ -49,7 +50,7 @@ Die App startet standardmäßig ohne Netzwerkzugriff auf den Demo-Server. Du bra
 
 ### Wartezimmer abgleichen
 
-Im Debug-Modus kann der **Empfang** die Warteliste eines Standorts über [Serverpod und PostgreSQL](backend/) mit einem zweiten Gerät abgleichen. Nur Standort, Ticketcode, Status und Version werden übertragen. Profile, Termine, Team und Aufgaben bleiben lokal. Die Gastansicht liest ausschließlich den Gerätestand.
+Im Debug-Modus kann der **Empfang** die Warteliste eines Standorts über [Serverpod und PostgreSQL](backend/) mit einem zweiten Gerät abgleichen. Der Ticketabgleich überträgt Standort, Code, Status und Version. Dieselbe Startoption aktiviert die [Terminreservierung](#termine-reservieren). Profile, Termintitel, Team und Aufgaben bleiben lokal. Die Gastansicht liest ausschließlich den Gerätestand.
 
 Für den lokalen Test brauchst du Docker Compose, Bash, OpenSSL, curl und jq. Starte im Repository-Stamm. Die Zeile mit `adb` gilt für ein Android-Gerät per USB oder den Android-Emulator. Im iOS-Simulator entfällt sie.
 
@@ -66,6 +67,17 @@ flutter run --dart-define=MEDIFLOW_SYNC=true
 4. Bei unterschiedlichen Änderungen am selben Ticket zeigt die App beide Stände. Mit **Server übernehmen** verwirfst du die lokale Änderung. **Lokal behalten** sendet deine Auswahl mit der zuletzt gesehenen Serverversion. Eine [Anleitung zum Nachstellen eines Konflikts](backend/README.md#conflict-demo) zeigt den Ablauf mit einem Gerät.
 
 Der Dienst ist eine lokale Demo ohne Anmeldung. Lass ihn an die Loopback-Adresse gebunden. Die [CI-Prüfung mit zwei Flutter-Clients](app/tool/server_sync_test.dart) nutzt eine eigene Testdatenbank.
+
+### Termine reservieren
+
+1. Starte die [lokale Demo mit Serverpod](#wartezimmer-abgleichen). Öffne als **Empfang** den Kalender unter **Termine** und wähle einen zukünftigen Tag. Die beiden Standortkarten zeigen an, wie viele halbstündige Zeiten zwischen 08:00 und 18:00 Uhr frei sind. Mit einem Tipp auf eine Karte wechselst du den aktiven Standort der App.
+2. Tippe auf **Termin anlegen** oder im Profil auf **Termin planen**. Mit **Vormerken** speicherst du den Termin zuerst auf dem Gerät. Erst **Bestätigt** bedeutet, dass der Server die Zeit vergeben hat. Die Buchung aus dem Profil bleibt dem gewählten Profil und Standort zugeordnet.
+3. Ohne Verbindung zeigt die App den Gerätestand an. Vorgemerkte Termine und Absagen überstehen einen Neustart. Sobald die App mit aktivierter Synchronisierung als **Empfang** läuft, versucht sie den Abgleich für beide Standorte erneut.
+4. Bei **Zeit bereits belegt** oder **Zeit verstrichen** führt **Neue Zeit wählen** zur Ersatzauswahl. Titel und Profil bleiben erhalten. Eine ausstehende Absage gibt das Zeitfenster lokal erst nach der Serverantwort frei.
+
+Ohne Serveroption bleiben Buchungen **Nur lokal**. Für bestehende zukünftige Termine kannst du im verbundenen Modus über **Bestätigung anfragen** eine Reservierung anstoßen. Aktiviere Erinnerungen nach der Bestätigung erneut. Die Wochenübersicht zählt lokale und bestätigte Termine.
+
+Die Demo verwendet Nürnberger Ortszeit. Verwende auf beiden Testgeräten die Zeitzone **Europe/Berlin**. Der Server verarbeitet Standort, Zeitfenster, Aktion und eine zufällige Kennung. Andere Geräte sehen ausschließlich belegte Zeiten. Die [Anleitung zum Doppelbuchungstest](backend/README.md#appointment-demo) zeigt den Ablauf an zwei Empfangsplätzen.
 
 ### Tests und Messwerte
 
@@ -102,7 +114,7 @@ flowchart TD
   Assistant -.-> Docs["Dokumentensuche"]
 ```
 
-**Datenfluss.** Die App schreibt über Drift in die lokale Datei des ausgewählten Standorts. Der optionale Abgleich verbindet nur die anonymen Tickets mit dem Demo-Dienst. Gestrichelte Verbindungen zeigen geplante Erweiterungen.
+**Datenfluss.** Die App schreibt über Drift in die lokale Datei des ausgewählten Standorts. Der optionale Abgleich verbindet die Warteliste und die Terminreservierung mit dem Demo-Dienst. Gestrichelte Verbindungen zeigen geplante Erweiterungen.
 
 ```mermaid
 flowchart TD
@@ -111,7 +123,7 @@ flowchart TD
   State --> Logic["Controller und Dienste"]
   Logic --> Local["Drift"]
   Local --> DB["SQLite pro Standort"]
-  Logic <--> Client["Optionaler Ticketabgleich"]
+  Logic <--> Client["Tickets und Reservierungen"]
   Client <--> Server["Serverpod-Webroute"]
   Server --> PG["PostgreSQL"]
   Server -.-> Cache["Redis"]
@@ -121,7 +133,7 @@ flowchart TD
 <details>
 <summary>Offline-Synchronisierung im Wartezimmer</summary>
 
-Für jedes Ticket zählt der zuletzt lokal gespeicherte Status. Eine standortübergreifende Terminbuchung mit Serverbestätigung bleibt geplant.
+Für jedes Ticket zählt der zuletzt lokal gespeicherte Status. Der Empfang kann bei abweichenden Versionen den lokalen oder den entfernten Stand wählen.
 
 ```mermaid
 flowchart TD
@@ -146,6 +158,27 @@ flowchart TD
 </details>
 
 <details>
+<summary>Terminreservierung und Konflikte</summary>
+
+```mermaid
+flowchart TD
+  Pick["Standort und Zeit wählen"] --> Save["Lokal vormerken"]
+  Save --> Send{"Server erreichbar?"}
+  Send -->|Nein| Retry["Später erneut senden"]
+  Retry --> Send
+  Send -->|Ja| Claim{"Zeit noch frei?"}
+  Claim -->|Ja| Confirm["Bestätigt"]
+  Claim -->|Nein| Conflict["Belegt oder verstrichen"]
+  Conflict -->|Ersatzzeit| Pick
+  Conflict -->|Verwerfen| Remove["Vormerkung entfernen"]
+  Save -->|Absagen| Cancel["Absage vormerken"]
+  Confirm -->|Absagen| Cancel
+  Cancel -->|Bestätigt| Released["Zeit freigeben"]
+```
+
+</details>
+
+<details>
 <summary>Geplant · Praxisassistent mit Quellenangaben</summary>
 
 ```mermaid
@@ -165,7 +198,7 @@ flowchart TD
 
 ### Agenten und Dokumentation
 
-Die [Session-Logs](session-logs/) dokumentieren Aufträge, Entscheidungen und offene Prüfungen als bereinigte Zusammenfassungen. [Sitzung 07](session-logs/2026-12-12-07.md) beschreibt den Offline-Abgleich und den Test mit zwei Clients. Ein Beispiel für parallele Arbeit ist [Sitzung 04](session-logs/2026-12-12-04.md) mit einem koordinierenden Agenten und fünf spezialisierten Agenten. Die ursprüngliche Planung beschreibt 25 mögliche Rollen. Die tatsächliche Besetzung steht im jeweiligen Protokoll.
+Die [Session-Logs](session-logs/) dokumentieren Aufträge, Entscheidungen und offene Prüfungen als bereinigte Zusammenfassungen. [Sitzung 07](session-logs/2026-12-12-07.md) beschreibt den Offline-Abgleich der Tickets. [Sitzung 08](session-logs/2026-12-12-08.md) zeigt, wie die konkurrierenden Buchungen getestet wurden. Ein Beispiel für parallele Arbeit ist [Sitzung 04](session-logs/2026-12-12-04.md) mit einem koordinierenden Agenten und fünf spezialisierten Agenten. Die ursprüngliche Planung beschreibt 25 mögliche Rollen. Die tatsächliche Besetzung steht im jeweiligen Protokoll.
 
 <details>
 <summary>Ursprünglicher Plan · 25 Rollen und gemeinsame Prüfung</summary>
@@ -232,7 +265,7 @@ By default the app runs locally and makes no requests to the demo server. No API
 
 ### Queue synchronization
 
-In debug mode, **Empfang** can sync a site's waiting list with a second device using [Serverpod and PostgreSQL](backend/). Only the site, ticket code, stage and version travel over the network. Profiles, bookings, staff and tasks stay local. The guest view only reads the local database.
+In debug mode, **Empfang** can sync a site's waiting list with a second device using [Serverpod and PostgreSQL](backend/). Queue requests carry the site, ticket code, stage and version. The same flag enables [appointment reservations](#appointment-reservations). Profiles, booking titles, staff and tasks stay local. The guest view only reads the local database.
 
 Install Docker Compose, Bash, OpenSSL, curl and jq. Start in the repository root. The `adb` step is for a USB-connected Android device or the emulator. Skip it on the iOS simulator.
 
@@ -249,6 +282,17 @@ flutter run --dart-define=MEDIFLOW_SYNC=true
 4. If two edits disagree, the app shows both stages. **Server übernehmen** discards your local change. **Lokal behalten** submits your choice against the last server version you saw. Follow the [single-device conflict demo](backend/README.md#conflict-demo) to try both paths.
 
 The local service has no authentication. Keep it bound to loopback. The [two-client CI test](app/tool/server_sync_test.dart) uses a disposable database.
+
+### Appointment reservations
+
+1. Start the [local Serverpod demo](#queue-synchronization). As **Empfang**, open **Termine** and choose a future date. The two site cards show the number of free half-hour slots from 08:00 to 18:00. Tapping a card changes the active site throughout the app.
+2. Choose **Termin anlegen** in the calendar or **Termin planen** in a profile. **Vormerken** saves a local request. Only **Bestätigt** indicates a server-confirmed slot. Booking from a profile keeps that profile and site attached.
+3. While offline the app shows local availability. Pending requests and cancellations survive a restart. With sync enabled, the active reception session retries work for both sites.
+4. If the slot is taken (**Zeit bereits belegt**) or has passed (**Zeit verstrichen**), tap **Neue Zeit wählen**. The replacement keeps the title and profile. A pending cancellation releases its local slot once the server acknowledges it.
+
+Bookings made without sync remain **Nur lokal**. In connected mode use **Bestätigung anfragen** to submit an existing future appointment. Enable reminders again after confirmation. The weekly chart counts local and confirmed bookings.
+
+The demo uses Nürnberg wall time. Set both test devices to **Europe/Berlin**. Reservation requests send the site, time slot, action and an opaque random ID. Other devices only see occupied slots. See the [two-desk booking demo](backend/README.md#appointment-demo).
 
 ### Tests and benchmarks
 
@@ -285,7 +329,7 @@ flowchart TD
   Assistant -.-> Docs["Document search"]
 ```
 
-**Data flow.** Drift writes to the selected site's local file. Only anonymous tickets participate in the optional sync. Dashed paths show proposed extensions.
+**Data flow.** Drift writes to the selected site's local file. Optional server calls synchronize tickets and reserve time slots. Dashed paths show proposed extensions.
 
 ```mermaid
 flowchart TD
@@ -294,7 +338,7 @@ flowchart TD
   State --> Logic["Controllers and services"]
   Logic --> Local["Drift"]
   Local --> DB["SQLite per site"]
-  Logic <--> Client["Optional ticket sync"]
+  Logic <--> Client["Tickets and reservations"]
   Client <--> Server["Serverpod web route"]
   Server --> PG["PostgreSQL"]
   Server -.-> Cache["Redis"]
@@ -304,7 +348,7 @@ flowchart TD
 <details>
 <summary>Offline queue synchronization</summary>
 
-Only the latest local stage for each ticket is queued. Server confirmation for cross-site bookings remains a future feature.
+Only the latest local stage for each ticket is queued. Reception can choose between the local and remote stages when versions diverge.
 
 ```mermaid
 flowchart TD
@@ -329,6 +373,27 @@ flowchart TD
 </details>
 
 <details>
+<summary>Appointment confirmation and conflicts</summary>
+
+```mermaid
+flowchart TD
+  Pick["Select site and slot"] --> Save["Save pending request"]
+  Save --> Send{"Server reachable?"}
+  Send -->|No| Retry["Retry later"]
+  Retry --> Send
+  Send -->|Yes| Claim{"Slot still free?"}
+  Claim -->|Yes| Confirm["Confirmed"]
+  Claim -->|No| Conflict["Taken or expired"]
+  Conflict -->|Replace| Pick
+  Conflict -->|Discard| Remove["Remove request"]
+  Save -->|Cancel| Cancel["Queue cancellation"]
+  Confirm -->|Cancel| Cancel
+  Cancel -->|Acknowledged| Released["Release slot"]
+```
+
+</details>
+
+<details>
 <summary>Planned · Practice assistant with sources</summary>
 
 ```mermaid
@@ -348,7 +413,7 @@ flowchart TD
 
 ### Agents and documentation
 
-The [session logs](session-logs/) contain sanitized summaries of assignments, decisions and outstanding checks. [Session 07](session-logs/2026-12-12-07.md) covers offline sync and the two-client test. [Session 04](session-logs/2026-12-12-04.md) illustrates parallel work with one coordinator and five specialist agents. The original plan describes 25 possible roles. Each session record identifies the actual participants.
+The [session logs](session-logs/) contain sanitized summaries of assignments, decisions and outstanding checks. [Session 07](session-logs/2026-12-12-07.md) covers offline ticket sync. [Session 08](session-logs/2026-12-12-08.md) documents the concurrent booking tests. [Session 04](session-logs/2026-12-12-04.md) illustrates parallel work with one coordinator and five specialist agents. The original plan describes 25 possible roles. Each session record identifies the actual participants.
 
 <details>
 <summary>Original plan · 25 roles and shared review</summary>
