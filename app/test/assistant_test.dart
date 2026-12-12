@@ -121,6 +121,38 @@ void main() {
     },
   );
 
+  testWidgets(
+    'model outages label the original excerpt instead of a generated answer',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 660);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final desk = await _desk((site, question) async {
+        final json = _response();
+        json['mode'] = 'unavailable';
+        final source = (json['sources'] as List).single;
+        source['quotes'] = source['sentences'];
+        return AssistantReply.parse(json, site);
+      }, role: Role.reception);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: desk,
+          child: const MaterialApp(home: AssistantScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(_question));
+      await tester.tap(find.text(_question));
+      await tester.pumpAndSettle();
+      expect(find.text('KI nicht verfügbar · Originalauszug'), findsOneWidget);
+      expect(find.text('Lokale KI · Belegte Antwort'), findsNothing);
+      expect(find.text('$_fact $_detail'), findsOneWidget);
+      expect(find.text('Quelle · M-02'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(minutes: 31));
+    },
+  );
+
   testWidgets('a phone opens the cited passage and clears the conversation', (
     tester,
   ) async {

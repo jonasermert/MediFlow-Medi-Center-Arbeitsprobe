@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source tool/session.sh
 url="$service/assistant"
-question='{"site":"center","question":"Wann wird die Ausgangspost abgeholt?"}'
+question='{"site":"center","question":"Wann wird die Post abgeholt?"}'
 ask() {
   session_request -fsS --max-time 45 -H 'Content-Type: application/json' --data "$1" "$url"
 }
@@ -15,12 +15,26 @@ status() {
   test "$actual" = "$1"
 }
 
+if [[ ${1:-} == fallback ]]; then
+  start_session mitte
+  ask "$question" | jq -e '.mode=="unavailable" and .sources[0].id=="M-02" and
+    .sources[0].quotes==.sources[0].sentences'
+  end_session
+  echo 'Unavailable model returned labeled original evidence.'
+  exit 0
+fi
+
 if [[ ${MEDIFLOW_AI:-false} == true ]]; then
   start_session mitte
   ask "$question" | jq -e '.mode=="model" and .sources[0].id=="M-02" and
     (.sources[0].quotes | join(" ") | contains("13:30"))'
   end_session
-  echo 'Ollama returned a grounded answer for the center site.'
+  start_session nord
+  ask "$(jq -c '.site="north"' <<< "$question")" |
+    jq -e '.mode=="model" and [.sources[].id]==["N-02"] and
+      (.sources[0].quotes | join(" ") | contains("14:30"))'
+  end_session
+  echo 'Ollama returned grounded answers for both sites.'
   exit 0
 fi
 

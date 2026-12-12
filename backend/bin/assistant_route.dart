@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:postgres/postgres.dart' as pg;
 import 'package:serverpod/serverpod.dart';
 
 import 'access.dart';
@@ -39,9 +40,21 @@ class AssistantRoute extends ProtectedRoute {
       site: site,
       manager: context.account.role == 'manager',
     );
-    if (DateTime.now().millisecondsSinceEpoch >= context.account.expiresAt) {
-      return Response.unauthorized();
-    }
+    // A cold model can take seconds. A logout or permission change during
+    // generation must invalidate the result before it leaves the server.
+    final active = await pool.execute(
+      pg.Sql.named("""
+        SELECT 1 FROM demo_sessions s JOIN demo_accounts a USING(username)
+        WHERE s.session_id=CAST(@id AS uuid) AND s.expires_at > now()
+          AND a.role=@role AND coalesce(a.site, 'both')=@scope
+      """),
+      parameters: {
+        'id': context.account.authId,
+        'role': context.account.role,
+        'scope': context.account.scope,
+      },
+    );
+    if (active.isEmpty) return Response.unauthorized();
     return Response.ok(
       headers: Headers.fromMap({
         'cache-control': ['no-store'],
