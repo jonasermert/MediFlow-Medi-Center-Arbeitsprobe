@@ -1,0 +1,86 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
+
+typedef Patient = ({int id, String name});
+
+class Practice extends GeneratedDatabase {
+  Practice(QueryExecutor executor) : super(executor);
+
+  static Future<Practice> open() async {
+    final folder = await getApplicationSupportDirectory();
+    return Practice(
+      NativeDatabase.createInBackground(File('${folder.path}/mediflow.sqlite')),
+    );
+  }
+
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  Iterable<TableInfo<Table, dynamic>> get allTables => const [];
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (_) async {
+      await customStatement(
+        'CREATE TABLE patients(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)',
+      );
+      await customStatement(
+        "INSERT INTO patients(name) VALUES ('Mira Demo'), ('Timo Muster'), ('Lena Beispiel')",
+      );
+      await customStatement(
+        'CREATE TABLE tickets(code TEXT PRIMARY KEY, stage TEXT NOT NULL)',
+      );
+      await customStatement(
+        "INSERT INTO tickets VALUES ('A12','waiting'), ('A13','waiting'), ('B04','called')",
+      );
+    },
+  );
+
+  Future<List<Patient>> patients() async => [
+    for (final row in await customSelect(
+      'SELECT id, name FROM patients ORDER BY name COLLATE NOCASE, id',
+    ).get())
+      (id: row.read<int>('id'), name: row.read<String>('name')),
+  ];
+
+  Future<void> save(String name, {int? id}) async {
+    final value = name.trim();
+    if (value.isEmpty || value.length > 80) throw const FormatException();
+    if (id == null) {
+      await customStatement('INSERT INTO patients(name) VALUES (?)', [value]);
+    } else {
+      await customStatement('UPDATE patients SET name=? WHERE id=?', [
+        value,
+        id,
+      ]);
+    }
+  }
+
+  Future<void> remove(int id) =>
+      customStatement('DELETE FROM patients WHERE id=?', [id]);
+
+  Future<Map<String, String>> tickets() async => {
+    for (final row in await customSelect(
+      'SELECT * FROM tickets ORDER BY code',
+    ).get())
+      row.read<String>('code'): row.read<String>('stage'),
+  };
+
+  Future<void> setStage(String code, String stage) =>
+      customStatement('UPDATE tickets SET stage=? WHERE code=?', [stage, code]);
+}
+
+final databaseProvider = Provider<Practice>((ref) {
+  final db = Practice(NativeDatabase.memory());
+  ref.onDispose(db.close);
+  return db;
+});
+
+final patientsProvider = FutureProvider(
+  (ref) => ref.watch(databaseProvider).patients(),
+);
