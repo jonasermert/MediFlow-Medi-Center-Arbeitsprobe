@@ -33,7 +33,8 @@ class ReminderButton extends ConsumerWidget {
           'key': _key(site, appointment.id),
           'time': time.millisecondsSinceEpoch,
         });
-        message = 'Erinnerung für 15 Minuten vor Beginn geplant. Die Zustellung kann sich verzögern.';
+        message =
+            'Erinnerung für 15 Minuten vor Beginn geplant. Die Zustellung kann sich verzögern.';
       } else {
         await cancelReminder(site, appointment.id);
       }

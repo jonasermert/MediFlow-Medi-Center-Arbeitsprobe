@@ -35,8 +35,9 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
 
   void notify(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> create(List<Appointment> items, List<Patient> patients) async {
