@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS demo_sessions (
   username text NOT NULL REFERENCES demo_accounts(username) ON DELETE CASCADE,
   expires_at timestamptz NOT NULL DEFAULT (now() + interval '30 minutes')
 );
+ALTER TABLE demo_sessions ADD COLUMN IF NOT EXISTS session_id uuid
+  NOT NULL UNIQUE DEFAULT gen_random_uuid();
 CREATE INDEX IF NOT EXISTS session_expiry ON demo_sessions(expires_at);
 GRANT SELECT ON demo_accounts TO queue_sync;
 GRANT SELECT, INSERT, DELETE ON demo_sessions TO queue_sync;

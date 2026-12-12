@@ -16,6 +16,14 @@ expect_status() {
 post_json() {
   expect_status "$1" -H 'Content-Type: application/json' --data "$3" "$service/$2"
 }
+# A client cannot supply its own role or sites on login.
+login_status() {
+  curl -sS --max-time 5 -o /dev/null -w '%{http_code}' \
+    -H 'Content-Type: application/json' --data-binary @- "$service/login"
+}
+test "$(jq -nc '{username:"gast",password:"invalid"}' | login_status)" = 401
+test "$(jq -nc '{username:"gast",password:"invalid",role:"manager"}' | login_status)" = 400
+test "$(jq -nc '{username:"nord",password:"invalid",sites:["center"]}' | login_status)" = 400
 for path in session summary 'queue?site=center' 'reservations?day=2098-04-04'; do
   test "$(curl -sS --max-time 5 -o /dev/null -w '%{http_code}' "$service/$path")" = 401
 done
