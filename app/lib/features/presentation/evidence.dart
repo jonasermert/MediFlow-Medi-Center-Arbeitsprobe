@@ -108,14 +108,17 @@ class ResultsCase extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('$label · ${_ms(time)} ms'),
+          Text(
+            '$label · ${_ms(time)} ms',
+            semanticsLabel: '$label, ${_ms(time)} Millisekunden',
+          ),
           const SizedBox(height: 6),
-          LinearProgressIndicator(
-            value: time / 50,
-            semanticsLabel: label,
-            semanticsValue: '${_ms(time)} Millisekunden',
-            minHeight: 10,
-            borderRadius: BorderRadius.circular(8),
+          ExcludeSemantics(
+            child: LinearProgressIndicator(
+              value: time / 50,
+              minHeight: 10,
+              borderRadius: BorderRadius.circular(8),
+            ),
           ),
         ],
       ),
