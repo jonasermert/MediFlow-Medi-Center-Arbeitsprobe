@@ -21,6 +21,8 @@ jobs:
         with:
           flutter-version: '3.50.3'
           cache: true
+      - run: dart tool/handbook_edit.dart check
+      - run: dart tool/check_editions.dart
       - run: dart tool/check_handbook.dart
       - name: Evaluate German questions and access boundaries
         shell: bash
