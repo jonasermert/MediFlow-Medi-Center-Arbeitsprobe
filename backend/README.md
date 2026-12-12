@@ -1,6 +1,6 @@
 # Local Serverpod demo
 
-This optional service synchronizes three anonymous tickets per site and reserves half-hour slots at two fictional practices. Follow the [German guide](../README.md#anmeldung-und-rollen) or [English guide](../README.md#sign-in-and-roles) for the debug build. Use synthetic data only. The HTTP port is bound to the host loopback address. Keep it there.
+This optional service synchronizes anonymous tickets, reserves half-hour slots at two fictional practices and answers questions about their handbooks. Follow the [German guide](../README.md#anmeldung-und-rollen) or [English guide](../README.md#sign-in-and-roles) for the debug build. Use synthetic data only. The HTTP port is bound to the host loopback address. Keep it there.
 
 ## Start and stop
 
@@ -22,7 +22,7 @@ Setup generates two ignored files. Keep `.env` with the PostgreSQL volume. Its `
 The script applies the [reservation migration](db/002-reservations.sql) and [account migration](db/003-accounts.sql) to new and existing volumes. Passwords enter PostgreSQL through a temporary table. The account table stores bcrypt hashes. Reapplying setup retains sessions for unchanged accounts and revokes sessions for changed ones. The Docker build runs Dart analysis.
 
 - `docker compose stop server` simulates an outage while PostgreSQL stays up. Use `docker compose start server` to reconnect.
-- `docker compose down` stops both services. The named PostgreSQL volume retains the demo state across restarts.
+- `docker compose --profile ai down` stops the server, database and optional model service. The named PostgreSQL volume retains the demo state across restarts.
 - On Android, remove the USB or emulator port mapping after testing with `adb reverse --remove tcp:8082`.
 
 ## Sessions and permissions
@@ -40,6 +40,36 @@ All application routes except login require an `Authorization: Bearer` header wi
 - `gast` may read totals for Mitte and manage its own session. The account has no ticket or reservation access.
 
 The service is a development fixture with local HTTP, generated shared demo accounts and no production identity provider. See the [PostgreSQL cryptography reference](https://www.postgresql.org/docs/17/pgcrypto.html) and the [Serverpod authentication handler](https://pub.dev/documentation/serverpod/latest/serverpod/AuthenticationHandler.html).
+
+## Local assistant
+
+Use the default setup for document retrieval. To add local generation, run the following in `backend/`. Setup pulls the [Ollama image](https://docs.ollama.com/docker) and [Qwen2.5 1.5B](https://ollama.com/library/qwen2.5:1.5b) on first use. The Compose service has no published host port and disables cloud features. Model files stay in a named volume.
+
+```sh
+MEDIFLOW_AI=true bash tool/setup.sh
+bash tool/smoke.sh
+source tool/session.sh
+start_session mitte
+session_request -fsS --max-time 45 -H 'Content-Type: application/json' \
+  --data '{"site":"center","question":"Wann wird die Ausgangspost abgeholt?"}' \
+  "$service/assistant" | jq
+end_session
+```
+
+The [assistant route](bin/assistant_route.dart) accepts only `POST /api/assistant` with `site` and `question`. The JSON body may contain up to 1,024 bytes. The trimmed question must contain text and the input is limited to 240 UTF-16 code units. Invalid payloads return 400, oversized bodies 413 and non-JSON bodies 415. Guest and out-of-scope requests return 403. The assistant contract uses the existing bearer session.
+
+| Mode | Result |
+|---|---|
+| `model` | Each returned quote is a complete sentence from one authorized section. |
+| `search` | The default stack returns the full matching sections without starting a model. |
+| `unavailable` | Generation timed out, failed or produced invalid evidence. The server returns the original matches. |
+| `none` | No matching evidence. The source list is empty and the model is skipped. |
+
+The JSON response names the active site and includes up to two sources. Each source supplies an ID, document title, section, revision, site scope, full sentence list and selected quotes. The Flutter view uses the full passage to make the answer reviewable. The model sees only the question and retrieved sections. It cannot access the app database or call tools. Enter fictional organizational questions only.
+
+To return to retrieval only, run `bash tool/setup.sh` without the flag and stop the optional service with `docker compose --profile ai stop ollama`. To stop everything including the model, use `docker compose --profile ai down`. The named volumes remain available.
+
+[Retrieval checks](tool/check_handbook.dart) run with `dart tool/check_handbook.dart`. The [HTTP checks](tool/check_assistant.sh) run with `bash tool/check_assistant.sh` on the default stack. On the model-enabled stack, `MEDIFLOW_AI=true bash tool/check_assistant.sh` requires real generated answers for Mitte and Nord and checks the collection times against M-02 and N-02. The [dedicated workflow](../.github/workflows/assistant.yml) repeats this test, then stops the model and checks the fallback. See [structured outputs](https://docs.ollama.com/capabilities/structured-outputs) for the model response format.
 
 ## Ticket protocol
 
