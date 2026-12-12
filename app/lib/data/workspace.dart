@@ -94,13 +94,17 @@ class Workspace {
     DateTime start, {
     int? patientId,
     int? staffId,
+    int durationMinutes = 30,
   }) async {
-    final saved = await _db.createAppointment(
+    final db = _db;
+    final sync = ref.read(reservationApiProvider) != null;
+    final saved = await db.createAppointment(
       _title(title),
       start,
       patientId: patientId,
       staffId: staffId,
-      sync: ref.read(reservationApiProvider) != null,
+      sync: sync,
+      durationMinutes: durationMinutes,
     );
     if (saved) _refreshBookings();
     return saved;

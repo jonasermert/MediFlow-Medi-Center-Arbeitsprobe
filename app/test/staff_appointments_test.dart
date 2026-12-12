@@ -83,6 +83,7 @@ void main() {
         start: start,
         patientId: 5,
         staffId: null,
+        durationMinutes: 30,
         status: BookingStatus.pending,
       ));
       expect(
@@ -180,6 +181,7 @@ void main() {
                         start: tomorrow,
                         patientId: null,
                         staffId: 1,
+                        durationMinutes: 30,
                         status: BookingStatus.local,
                       ),
                     ],
@@ -201,7 +203,7 @@ void main() {
     await tester.tap(find.text('Termin anlegen'));
     await tester.pumpAndSettle();
     expect(find.text('08:00'), findsNothing);
-    await tester.tap(find.byType(DropdownButtonFormField<int>));
+    await tester.tap(find.byKey(const ValueKey('booking-staff')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Alex Beispiel').last);
     await tester.pumpAndSettle();

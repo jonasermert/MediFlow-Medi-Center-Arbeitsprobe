@@ -24,17 +24,22 @@ typedef Appointment = ({
   DateTime start,
   int? patientId,
   int? staffId,
+  int durationMinutes,
   BookingStatus status,
 });
 
-void _checkSlot(DateTime slot) {
+void _checkSlot(DateTime slot, int durationMinutes) {
   if (slot.hour < 8 ||
       slot.hour >= 18 ||
       slot.minute % 30 != 0 ||
       slot.second != 0 ||
       slot.millisecond != 0 ||
-      slot.microsecond != 0) {
-    throw const FormatException('Expected a half-hour slot');
+      slot.microsecond != 0 ||
+      !const {30, 60}.contains(durationMinutes) ||
+      slot.hour * 60 + slot.minute + durationMinutes > 18 * 60) {
+    throw const FormatException(
+      'Expected a 30-minute grid slot with a 30- or 60-minute duration',
+    );
   }
 }
 
@@ -51,6 +56,7 @@ extension ReservationStore on Practice {
           patientId: row.readNullable<int>('patient_id'),
           staffId: row.readNullable<int>('staff_id'),
           start: DateTime.fromMillisecondsSinceEpoch(row.read<int>('start')),
+          durationMinutes: row.read<int>('duration_minutes'),
           status: BookingStatus.values.byName(
             row.read<String>('booking_state'),
           ),
@@ -80,15 +86,28 @@ extension ReservationStore on Practice {
     required bool sync,
     int? patientId,
     int? staffId,
+    int durationMinutes = 30,
   }) async {
-    _checkSlot(start);
+    _checkSlot(start, durationMinutes);
+    if (sync && durationMinutes != 30) {
+      throw const FormatException(
+        'Synchronized reservations must use 30-minute slots',
+      );
+    }
     return transaction(() async {
       final resourceFilter = staffId == null
           ? ''
           : ' AND (staff_id IS NULL OR staff_id = ?)';
       final conflicts = await customSelect(
-        'SELECT 1 FROM appointments WHERE start=?$resourceFilter LIMIT 1',
+        '''
+        SELECT 1 FROM appointments
+        WHERE start < ? AND start + duration_minutes * 60000 > ?$resourceFilter
+        LIMIT 1
+        ''',
         variables: [
+          Variable.withInt(
+            start.millisecondsSinceEpoch + durationMinutes * 60000,
+          ),
           Variable.withInt(start.millisecondsSinceEpoch),
           if (staffId != null) Variable.withInt(staffId),
         ],
@@ -96,8 +115,8 @@ extension ReservationStore on Practice {
       if (conflicts.isNotEmpty) return false;
       await customStatement(
         """
-        INSERT INTO appointments(title,start,patient_id,booking_state,request_id,requested_slot,staff_id)
-        VALUES (?,?,?,?,CASE WHEN ?=1 THEN lower(hex(randomblob(16))) END,?,?)
+        INSERT INTO appointments(title,start,patient_id,booking_state,request_id,requested_slot,staff_id,duration_minutes)
+        VALUES (?,?,?,?,CASE WHEN ?=1 THEN lower(hex(randomblob(16))) END,?,?,?)
         ON CONFLICT DO NOTHING
       """,
         [
@@ -108,6 +127,7 @@ extension ReservationStore on Practice {
           sync ? 1 : 0,
           sync ? slotKey(start) : null,
           staffId,
+          durationMinutes,
         ],
       );
       return (await customSelect(
@@ -119,7 +139,7 @@ extension ReservationStore on Practice {
 
   /// Reuse local title and profile. A rejected request ID is never recycled.
   Future<bool> retryAppointment(Appointment item, DateTime start) async {
-    _checkSlot(start);
+    _checkSlot(start, item.durationMinutes);
     if (!item.status.needsNewTime && item.status != BookingStatus.local) {
       return false;
     }
@@ -131,7 +151,11 @@ extension ReservationStore on Practice {
       UPDATE appointments SET start=?, booking_state='pending',
         request_id=lower(hex(randomblob(16))), requested_slot=?
       WHERE id=? AND booking_state=? AND start=?
-        AND NOT EXISTS(SELECT 1 FROM appointments WHERE start=? AND id<>?$resourceFilter)
+        AND NOT EXISTS(
+          SELECT 1 FROM appointments
+          WHERE start < ? AND start + duration_minutes * 60000 > ?
+            AND id<>?$resourceFilter
+        )
     """,
       variables: [
         Variable.withInt(start.millisecondsSinceEpoch),
@@ -139,6 +163,9 @@ extension ReservationStore on Practice {
         Variable.withInt(item.id),
         Variable.withString(item.status.name),
         Variable.withInt(item.start.millisecondsSinceEpoch),
+        Variable.withInt(
+          start.millisecondsSinceEpoch + item.durationMinutes * 60000,
+        ),
         Variable.withInt(start.millisecondsSinceEpoch),
         Variable.withInt(item.id),
         if (item.staffId != null) Variable.withInt(item.staffId!),

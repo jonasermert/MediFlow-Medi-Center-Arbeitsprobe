@@ -20,6 +20,7 @@ void main() {
                 start: now.subtract(const Duration(days: 1)),
                 patientId: 2,
                 staffId: null,
+                durationMinutes: 30,
                 status: BookingStatus.local,
               ),
               (
@@ -28,6 +29,7 @@ void main() {
                 start: now.add(const Duration(days: 1)),
                 patientId: 2,
                 staffId: null,
+                durationMinutes: 30,
                 status: BookingStatus.local,
               ),
               (
@@ -36,6 +38,7 @@ void main() {
                 start: now,
                 patientId: 3,
                 staffId: null,
+                durationMinutes: 30,
                 status: BookingStatus.local,
               ),
             ],
@@ -78,6 +81,7 @@ void main() {
                 start: DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 8),
                 patientId: null,
                 staffId: null,
+                durationMinutes: 30,
                 status: BookingStatus.local,
               ),
             ],

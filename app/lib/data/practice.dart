@@ -105,6 +105,47 @@ class Practice extends GeneratedDatabase {
     );
   }
 
+  Future<void> _addAppointmentDurations() async {
+    await customStatement(
+      'ALTER TABLE appointments ADD COLUMN duration_minutes INTEGER NOT NULL DEFAULT 30 CHECK(duration_minutes IN (30,60))',
+    );
+    await customStatement("""
+      CREATE TRIGGER appointment_no_resource_overlap_insert
+      BEFORE INSERT ON appointments
+      WHEN EXISTS (
+        SELECT 1 FROM appointments existing
+        WHERE NEW.start < existing.start + existing.duration_minutes * 60000
+          AND existing.start < NEW.start + NEW.duration_minutes * 60000
+          AND (
+            NEW.staff_id IS NULL OR existing.staff_id IS NULL
+            OR NEW.staff_id = existing.staff_id
+          )
+      )
+      BEGIN
+        SELECT RAISE(IGNORE);
+      END
+    """);
+    // Keep cascade unassignment possible when another person has a parallel booking.
+    await customStatement("""
+      CREATE TRIGGER appointment_no_resource_overlap_update
+      BEFORE UPDATE OF start, duration_minutes, staff_id ON appointments
+      WHEN NOT (OLD.staff_id IS NOT NULL AND NEW.staff_id IS NULL)
+        AND EXISTS (
+        SELECT 1 FROM appointments existing
+        WHERE existing.id <> NEW.id
+          AND NEW.start < existing.start + existing.duration_minutes * 60000
+          AND existing.start < NEW.start + NEW.duration_minutes * 60000
+          AND (
+            NEW.staff_id IS NULL OR existing.staff_id IS NULL
+            OR NEW.staff_id = existing.staff_id
+          )
+      )
+      BEGIN
+        SELECT RAISE(IGNORE);
+      END
+    """);
+  }
+
   static Future<Practice> open(Site site) async {
     final folder = await getApplicationSupportDirectory();
     return Practice(
@@ -117,7 +158,7 @@ class Practice extends GeneratedDatabase {
   }
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   Iterable<TableInfo<Table, dynamic>> get allTables => const [];
@@ -134,6 +175,7 @@ class Practice extends GeneratedDatabase {
       if (from < 5) await _addReservations();
       if (from < 6) await _addSyncReceipts();
       if (from < 7) await _addStaffAssignments();
+      if (from < 8) await _addAppointmentDurations();
     }),
     onCreate: (_) async {
       await _addOperations();
@@ -154,6 +196,7 @@ class Practice extends GeneratedDatabase {
       await _addReservations();
       await _addSyncReceipts();
       await _addStaffAssignments();
+      await _addAppointmentDurations();
     },
   );
 

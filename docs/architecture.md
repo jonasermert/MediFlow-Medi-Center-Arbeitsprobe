@@ -132,3 +132,11 @@ Neue lokale Demo-Termine können einer Person aus dem Team zugeordnet werden. Di
 Die transaktionale Drift-Migration 7 baut die Termintabelle um, erhält IDs, Profile, Status und Reservierungsanfragen und ergänzt `staff_id` als nullable Fremdschlüssel mit `ON DELETE SET NULL`. Ein partieller eindeutiger Index schützt die Kombination aus Zeit und Person. Die Ressourcenzuordnung gilt ausschließlich für die lokale Demo: Der Serverbetrieb behält seine standortweite Verfügbarkeits- und Reservierungslogik. Die Teamkalender-Karten behaupten in der lokalen Demo deshalb keine globale Zahl freier Zeiten.
 
 Der Regressionstest migriert eine v6-Datei, schließt und öffnet sie erneut, prüft erhaltene Anfragen, parallele Buchungen verschiedener Personen sowie Konflikte mit derselben Person und nicht zugeordneten Terminen. Der Widgettest prüft, dass die Personenauswahl die angebotenen Zeiten aktualisiert und im Entwurf die Zuordnung speichert.
+
+## Version 8 · Flexible Termindauer in der lokalen Demo
+
+Der lokale Buchungsdialog bietet 30 oder 60 Minuten Dauer bei unverändertem 30-Minuten-Startzeitraster. Termine müssen innerhalb der Öffnungszeit 08:00–18:00 enden; deshalb ist für eine Stunde der letzte mögliche Start 17:00. Überschneidungen sind für dieselbe Person gesperrt. Verschiedene Personen dürfen parallel arbeiten. Ein nicht zugeordneter Alttermin blockiert weiterhin jede Person. Vorhandene Termine erhalten bei der Migration eine Dauer von 30 Minuten.
+
+Die Drift-Migration 8 ergänzt `duration_minutes` mit Standardwert 30 und beschränkt die Werte auf 30 oder 60. SQLite-Trigger schützen Einfügen und Verschieben vor überlappenden Terminen, auch wenn ein Aufruf die UI-seitige Prüfung umgeht. Der lokale Store prüft dieselben Intervall- und Ressourcenregeln; synchronisierte Serverreservierungen bleiben auf 30 Minuten und dem bestehenden standortweiten Raster.
+
+Der Regressionstest migriert eine v7-Datei und prüft nach erneutem Öffnen den Standardwert, parallele und angrenzende Zeitfenster, Konflikte bei überlappenden Intervallen, die Datenbank-Trigger und die Öffnungszeitgrenze. Der Widgettest prüft die Dauerwahl, das Filtern kollidierender Startzeiten und die Übernahme von Dauer und Person in den Buchungsentwurf.
