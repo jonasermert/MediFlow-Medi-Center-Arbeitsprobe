@@ -117,6 +117,13 @@ void main() {
       expect(find.text('Quelle · M-02'), findsNothing);
       await _press(tester, 'Weiter');
       expect(find.text('1 h 11 min 39 s'), findsOneWidget);
+      final rasterTime = find.text('PR 9 · 34,62 ms');
+      await tester.ensureVisible(rasterTime);
+      await tester.pumpAndSettle();
+      expect(
+        find.bySemanticsLabel(RegExp('PR 9, 34,62 Millisekunden')),
+        findsOneWidget,
+      );
       await _press(tester, 'Datenbankzeiten · PR 13');
       expect(find.text('1.000 Profile laden'), findsOneWidget);
       await _press(tester, 'Beenden');
