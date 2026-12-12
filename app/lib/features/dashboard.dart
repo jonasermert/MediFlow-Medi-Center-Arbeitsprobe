@@ -6,6 +6,7 @@ import '../data/practice.dart';
 import '../data/workspace.dart';
 import 'charts.dart';
 import 'waiting_room/queue.dart';
+import 'waiting_room/sync_panel.dart';
 
 class Dashboard extends ConsumerWidget {
   const Dashboard({super.key});
@@ -92,6 +93,7 @@ class Dashboard extends ConsumerWidget {
                         },
                       ),
                       const SizedBox(height: 20),
+                      const SyncPanel(compact: true),
                       FilledButton.icon(
                         onPressed: () => context.go('/queue'),
                         icon: const Icon(Icons.arrow_forward),

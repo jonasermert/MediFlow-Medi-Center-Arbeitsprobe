@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/session.dart';
 import 'queue.dart';
+import 'sync.dart';
+import 'sync_panel.dart';
 
 class WaitingRoom extends ConsumerWidget {
   const WaitingRoom({super.key});
@@ -10,6 +12,10 @@ class WaitingRoom extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final result = ref.watch(queueProvider);
+    final conflicts = {
+      for (final row in ref.watch(queueSyncProvider).conflicts)
+        row.local.code: row,
+    };
     if (result.hasError) {
       return Center(
         child: FilledButton(
@@ -47,7 +53,7 @@ class WaitingRoom extends ConsumerWidget {
               children: [
                 Text('Wartezimmer', style: theme.textTheme.headlineMedium),
                 Text('${session.site.label} · Demodaten'),
-                const SizedBox(height: 16),
+                const SyncPanel(),
                 Wrap(
                   spacing: 8,
                   children: [
@@ -61,36 +67,40 @@ class WaitingRoom extends ConsumerWidget {
                 ),
                 const SizedBox(height: 16),
                 for (final entry in tickets.entries)
-                  Card.filled(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 16,
-                        runSpacing: 8,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                entry.key,
-                                style: theme.textTheme.titleLarge,
-                              ),
-                              Text(entry.value.label),
-                            ],
-                          ),
-                          if (session.canEdit)
-                            if (entry.value.action case final String action)
-                              FilledButton.tonal(
-                                key: ValueKey(entry.key),
-                                onPressed: () => controller.advance(entry.key),
-                                child: Text(action),
-                              ),
-                        ],
+                  if (conflicts[entry.key] case final row?)
+                    TicketConflict(row)
+                  else
+                    Card.filled(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 16,
+                          runSpacing: 8,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  entry.key,
+                                  style: theme.textTheme.titleLarge,
+                                ),
+                                Text(entry.value.label),
+                              ],
+                            ),
+                            if (session.canEdit)
+                              if (entry.value.action case final String action)
+                                FilledButton.tonal(
+                                  key: ValueKey(entry.key),
+                                  onPressed: () =>
+                                      controller.advance(entry.key),
+                                  child: Text(action),
+                                ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
               ],
             ),
           ),
