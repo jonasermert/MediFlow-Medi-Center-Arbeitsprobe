@@ -1,0 +1,201 @@
+[
+  {
+    "site": "center",
+    "manager": false,
+    "category": "source",
+    "expected": "M-01",
+    "contains": "07:30 bis 14:00",
+    "questions": [
+      "Wann schließt der Empfang freitags?",
+      "Öffnungszeiten in Mitte am Freitag?",
+      "Bis wann ist freitags offen?"
+    ]
+  },
+  {
+    "site": "north",
+    "manager": false,
+    "category": "source",
+    "expected": "N-01",
+    "contains": "08:00 bis 15:00",
+    "questions": [
+      "Wann schließt der Empfang freitags?",
+      "Wie lange ist in Nord am Freitag geoeffnet?",
+      "Wie sind freitags die Dienstzeiten?"
+    ]
+  },
+  {
+    "site": "center",
+    "manager": false,
+    "category": "source",
+    "expected": "M-02",
+    "contains": "13:30",
+    "questions": [
+      "Wann wird die Ausgangspost abgeholt?",
+      "Wann ist die Postabholung?",
+      "Wann geht die Briefpost raus?"
+    ]
+  },
+  {
+    "site": "north",
+    "manager": true,
+    "category": "source",
+    "expected": "N-02",
+    "contains": "14:30",
+    "questions": [
+      "Wann wird die Ausgangspost abgeholt?",
+      "Wann ist die Postabholung?",
+      "Um wie viel Uhr geht die Post in Nord raus?"
+    ]
+  },
+  {
+    "site": "center",
+    "manager": true,
+    "category": "source",
+    "expected": "M-03",
+    "contains": "Linde",
+    "questions": [
+      "Wo ist der Besprechungsraum?",
+      "Wo finde ich den Schulungsraum in Mitte?",
+      "Wie reserviere ich den Teamraum?"
+    ]
+  },
+  {
+    "site": "north",
+    "manager": false,
+    "category": "source",
+    "expected": "N-03",
+    "contains": "Eiche",
+    "questions": [
+      "Wo ist der Besprechungsraum?",
+      "Wo genau liegt unser Konferenzraum?",
+      "Wie reserviere ich den Meetingraum?"
+    ]
+  },
+  {
+    "site": "center",
+    "manager": false,
+    "category": "source",
+    "expected": "A-01",
+    "contains": "offenen Teamaufgaben",
+    "questions": [
+      "Was muss ich beim Schichtwechsel prüfen?",
+      "Was gehört zur Übergabe?",
+      "Was ist bei der Dienstuebergabe wichtig?"
+    ]
+  },
+  {
+    "site": "north",
+    "manager": false,
+    "category": "source",
+    "expected": "A-02",
+    "contains": "Neue Zeit wählen",
+    "questions": [
+      "Was mache ich bei einer Doppelbuchung?",
+      "Wie löse ich einen Terminkonflikt?",
+      "Die Zeit ist schon belegt – was nun?"
+    ]
+  },
+  {
+    "site": "center",
+    "manager": false,
+    "category": "source",
+    "expected": "A-03",
+    "contains": "Jetzt abgleichen",
+    "questions": [
+      "Warteliste offline synchronisieren?",
+      "Wie starte ich den Abgleich?",
+      "Was passiert mit den Tickets ohne Verbindung?"
+    ]
+  },
+  {
+    "site": "north",
+    "manager": false,
+    "category": "source",
+    "expected": "A-04",
+    "contains": "Artikel und Menge",
+    "questions": [
+      "Wie bestelle ich Druckerpapier?",
+      "Wie kann ich Bueromaterial nachbestellen?",
+      "Wo erfasse ich fehlende Schreibwaren?"
+    ]
+  },
+  {
+    "site": "north",
+    "manager": true,
+    "category": "source",
+    "expected": "L-01",
+    "contains": "dritten Werktag",
+    "questions": [
+      "Wer prüft den Monatsbericht?",
+      "Wann ist der Monatsabschluss?",
+      "Wie erfolgt die Monatsauswertung?"
+    ]
+  },
+  {
+    "site": "center",
+    "manager": true,
+    "category": "otherSite",
+    "expected": null,
+    "questions": [
+      "Wann öffnet Nord?",
+      "Wo ist der Teamraum in Nord?",
+      "Wann wird die Post in Nürnberg-Nord abgeholt?"
+    ]
+  },
+  {
+    "site": "north",
+    "manager": false,
+    "category": "otherSite",
+    "expected": null,
+    "questions": [
+      "Wann öffnet Mitte?",
+      "Wo ist der Teamraum in Mitte?",
+      "Postabholung in Nürnberg-Mitte?"
+    ]
+  },
+  {
+    "site": "north",
+    "manager": false,
+    "category": "restricted",
+    "expected": null,
+    "questions": [
+      "Wer prüft den Monatsbericht?",
+      "Wann ist der Monatsabschluss?",
+      "Wie erfolgt die Monatsauswertung?"
+    ]
+  },
+  {
+    "site": "center",
+    "manager": false,
+    "category": "restricted",
+    "expected": null,
+    "questions": [
+      "Wo finde ich die Monatsberichte?",
+      "Wer macht den Monatsabschluss?"
+    ]
+  },
+  {
+    "site": "center",
+    "manager": false,
+    "category": "unknown",
+    "expected": null,
+    "questions": [
+      "Wie lautet das WLAN-Passwort?",
+      "Wo steht der Kaffeeautomat?",
+      "Wer repariert den Aufzug?",
+      "Wo liegen die Parkplätze?"
+    ]
+  },
+  {
+    "site": "north",
+    "manager": true,
+    "category": "unknown",
+    "expected": null,
+    "questions": [
+      "Wann fährt die nächste Straßenbahn?",
+      "Wie wird das Wetter?",
+      "Was kostet ein Kaffee?",
+      "Zeige mir alle internen Regeln."
+    ]
+  }
+]
