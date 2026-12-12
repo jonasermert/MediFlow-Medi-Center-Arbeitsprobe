@@ -5,27 +5,48 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'session.dart';
+
 typedef Patient = ({int id, String name});
 
 class Practice extends GeneratedDatabase {
   Practice(super.executor);
+  Future<void> _addOperations() async {
+    await customStatement(
+      'CREATE TABLE appointments(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, start INTEGER NOT NULL UNIQUE)',
+    );
+    await customStatement(
+      'CREATE TABLE tasks(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0)',
+    );
+    await customStatement(
+      "INSERT INTO tasks(title) VALUES ('Empfang vorbereiten'), ('Tagesplan prüfen')",
+    );
+  }
 
-  static Future<Practice> open() async {
+  static Future<Practice> open(Site site) async {
     final folder = await getApplicationSupportDirectory();
     return Practice(
-      NativeDatabase.createInBackground(File('${folder.path}/mediflow.sqlite')),
+      NativeDatabase.createInBackground(
+        File(
+          '${folder.path}/mediflow${site == Site.center ? '' : '_north'}.sqlite',
+        ),
+      ),
     );
   }
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   Iterable<TableInfo<Table, dynamic>> get allTables => const [];
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (_, from, to) async {
+      if (from < 2) await _addOperations();
+    },
     onCreate: (_) async {
+      await _addOperations();
       await customStatement(
         'CREATE TABLE patients(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)',
       );
@@ -75,10 +96,19 @@ class Practice extends GeneratedDatabase {
       customStatement('UPDATE tickets SET stage=? WHERE code=?', [stage, code]);
 }
 
+final databasesProvider = Provider<Map<Site, Practice>>((ref) {
+  final databases = {
+    for (final site in Site.values) site: Practice(NativeDatabase.memory()),
+  };
+  for (final db in databases.values) {
+    ref.onDispose(db.close);
+  }
+  return databases;
+});
+
 final databaseProvider = Provider<Practice>((ref) {
-  final db = Practice(NativeDatabase.memory());
-  ref.onDispose(db.close);
-  return db;
+  final site = ref.watch(sessionProvider.select((s) => s.site));
+  return ref.watch(databasesProvider)[site]!;
 });
 
 final patientsProvider = FutureProvider(

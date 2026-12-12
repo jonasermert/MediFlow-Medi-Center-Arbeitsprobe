@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/practice.dart';
+import '../../data/session.dart';
 
 class PatientsScreen extends ConsumerStatefulWidget {
   const PatientsScreen({super.key});
@@ -49,6 +50,7 @@ class _PatientsState extends ConsumerState<PatientsScreen> {
   }
 
   Future<void> change(Future<void> Function(Practice) action) async {
+    if (!ref.read(sessionProvider).canEdit) return;
     try {
       await action(ref.read(databaseProvider));
       if (mounted) ref.invalidate(patientsProvider);
@@ -87,11 +89,13 @@ class _PatientsState extends ConsumerState<PatientsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Patientenkartei')),
-    floatingActionButton: FloatingActionButton.extended(
-      onPressed: () => edit(),
-      label: const Text('Anlegen'),
-      icon: const Icon(Icons.add),
-    ),
+    floatingActionButton: !ref.watch(sessionProvider).canEdit
+        ? null
+        : FloatingActionButton.extended(
+            onPressed: () => edit(),
+            label: const Text('Anlegen'),
+            icon: const Icon(Icons.add),
+          ),
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 720),
@@ -142,12 +146,16 @@ class _PatientsState extends ConsumerState<PatientsScreen> {
                               ),
                               title: Text(patient.name),
                               subtitle: Text('Demo · ${patient.id}'),
-                              onTap: () => edit(patient),
-                              trailing: IconButton(
-                                tooltip: 'Profil löschen',
-                                onPressed: () => remove(patient),
-                                icon: const Icon(Icons.delete_outline),
-                              ),
+                              onTap: ref.watch(sessionProvider).canEdit
+                                  ? () => edit(patient)
+                                  : null,
+                              trailing: !ref.watch(sessionProvider).canEdit
+                                  ? null
+                                  : IconButton(
+                                      tooltip: 'Profil löschen',
+                                      onPressed: () => remove(patient),
+                                      icon: const Icon(Icons.delete_outline),
+                                    ),
                             ),
                           );
                         },

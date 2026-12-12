@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/practice.dart';
+import '../data/workspace.dart';
 import 'waiting_room/queue.dart';
 
 class Dashboard extends ConsumerWidget {
@@ -12,10 +13,33 @@ class Dashboard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final queue = ref.watch(queueProvider);
     final patients = ref.watch(patientsProvider);
+    final session = ref.watch(sessionProvider);
+    final tasks = ref.watch(tasksProvider);
+    final agenda = ref.watch(appointmentsProvider);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('MediFlow')),
+      appBar: AppBar(
+        title: const Text('MediFlow'),
+        actions: [
+          PopupMenuButton<Site>(
+            tooltip: 'Standort wechseln',
+            initialValue: session.site,
+            onSelected: (site) =>
+                ref.read(sessionProvider.notifier).login(site, session.role!),
+            itemBuilder: (_) => [
+              for (final s in Site.values)
+                PopupMenuItem(value: s, child: Text(s.label)),
+            ],
+            icon: const Icon(Icons.location_on_outlined),
+          ),
+          IconButton(
+            tooltip: 'Abmelden',
+            onPressed: ref.read(sessionProvider.notifier).logout,
+            icon: const Icon(Icons.logout),
+          ),
+        ],
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
@@ -23,7 +47,7 @@ class Dashboard extends ConsumerWidget {
             padding: const EdgeInsets.all(20),
             children: [
               Text(
-                'PRAXIS NÜRNBERG  /  DEMO',
+                '${session.site.label}  ·  ${session.role?.label}  ·  Demo',
                 style: theme.textTheme.labelLarge,
               ),
               const SizedBox(height: 8),
@@ -77,6 +101,32 @@ class Dashboard extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 12),
+              Card.filled(
+                child: ListTile(
+                  leading: const Icon(Icons.calendar_today_outlined),
+                  title: const Text('Tagesplan'),
+                  subtitle: Text(
+                    agenda.hasError
+                        ? 'Nicht verfügbar'
+                        : '${agenda.asData?.value.where((a) => DateUtils.isSameDay(a.start, DateTime.now())).length ?? '…'} Termine heute',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.go('/appointments'),
+                ),
+              ),
+              Card.filled(
+                child: ListTile(
+                  leading: const Icon(Icons.checklist),
+                  title: const Text('Teamaufgaben'),
+                  subtitle: Text(
+                    tasks.hasError
+                        ? 'Nicht verfügbar'
+                        : '${tasks.asData?.value.where((t) => !t.done).length ?? '…'} offen',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.go('/tasks'),
+                ),
+              ),
               Card.filled(
                 child: ListTile(
                   contentPadding: const EdgeInsets.all(16),
