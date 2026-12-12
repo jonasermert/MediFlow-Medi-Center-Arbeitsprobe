@@ -96,7 +96,7 @@ class PatientProfile extends ConsumerWidget {
                             .toList()
                           ..sort((a, b) => a.start.compareTo(b.start));
                     bool past(Appointment item) => !item.start
-                        .add(const Duration(minutes: 30))
+                        .add(Duration(minutes: item.durationMinutes))
                         .isAfter(now);
                     final upcoming = linked.where((item) => !past(item));
                     final previous = linked.reversed.where(past);
@@ -162,6 +162,7 @@ class _Booking extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final time = item.start;
+    final end = time.add(Duration(minutes: item.durationMinutes));
     final staffName = ref
         .watch(staffProvider)
         .asData
@@ -180,7 +181,7 @@ class _Booking extends ConsumerWidget {
         title: Text(item.title),
         subtitle: Text(
           [
-            '${pad(time.day)}.${pad(time.month)}.${time.year} · ${pad(time.hour)}:${pad(time.minute)} Uhr',
+            '${pad(time.day)}.${pad(time.month)}.${time.year} · ${pad(time.hour)}:${pad(time.minute)}–${pad(end.hour)}:${pad(end.minute)} Uhr · ${item.durationMinutes} Minuten',
             if (staffName != null) 'Mitarbeitende: $staffName',
             item.status.label,
           ].join('\n'),
