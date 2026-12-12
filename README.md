@@ -35,7 +35,7 @@ flutter test
 flutter run
 ```
 
-GitHub Actions runs tests on Linux, builds Android debug and iOS simulator targets, and exercises the reception flow on an iOS simulator. Run `flutter test integration_test/reception_test.dart` with a connected device. The device test uses an in-memory database. Physical notification delivery still needs device verification.
+GitHub Actions runs tests on Linux, builds Android debug and iOS simulator targets, and exercises the reception flow on a temporary Linux runner with a virtual display. Run `flutter test integration_test/reception_test.dart` with a connected device. The device test uses an in-memory database. Physical notification delivery still needs device verification.
 
 ## Guide
 
