@@ -41,6 +41,7 @@ class Visit {
       revision = row.read('revision'),
       priority = row.read<int>('priority') == 1,
       calls = row.read('calls'),
+      conflict = row.read<int>('dirty') == 2,
       dirty = row.read<int>('dirty') == 1;
   final String id;
   final int? appointment;
@@ -48,7 +49,9 @@ class Visit {
   final VisitArea area;
   final VisitStage stage;
   final int version, revision, calls;
-  final bool priority, dirty;
+  final bool priority, dirty, conflict;
+  int minutesAt(DateTime now) =>
+      now.difference(arrived).inMinutes.clamp(0, 1000000000);
   String get code => 'W-${id.substring(0, 6).toUpperCase()}';
 }
 
@@ -66,7 +69,33 @@ List<Appointment> todaysBookings(
     )
     .toList();
 
+int? averageWait(Iterable<Visit> items, DateTime now) {
+  final waiting = items.where((v) => v.stage == VisitStage.waiting);
+  if (waiting.isEmpty) return null;
+  return (waiting.fold<int>(0, (sum, v) => sum + v.minutesAt(now)) /
+          waiting.length)
+      .round();
+}
+
 extension VisitStore on Practice {
+  Future<void> organize(Visit visit, {VisitArea? area, bool? priority}) async {
+    final count = await customUpdate(
+      """
+ UPDATE visits SET area=?,priority=?,version=version+1,dirty=1
+ WHERE id=? AND version=? AND stage IN ('waiting','called') AND dirty<>2
+ """,
+      variables: [
+        Variable.withString((area ?? visit.area).name),
+        Variable.withInt((priority ?? visit.priority) ? 1 : 0),
+        Variable.withString(visit.id),
+        Variable.withInt(visit.version),
+      ],
+    );
+    if (count != 1) {
+      throw const FormatException('Besuch wurde bereits geändert.');
+    }
+  }
+
   Future<List<Visit>> activeVisits() async => (await customSelect("""
  SELECT * FROM visits WHERE stage IN ('waiting','called','treating')
  ORDER BY priority DESC,arrived,id
@@ -112,7 +141,10 @@ extension VisitStore on Practice {
         final valid = switch (visit.stage) {
           VisitStage.waiting =>
             next == VisitStage.called || next == VisitStage.voided,
-          VisitStage.called => next == VisitStage.treating,
+          VisitStage.called =>
+            next == VisitStage.treating ||
+                next == VisitStage.called ||
+                next == VisitStage.absent,
           VisitStage.treating => next == VisitStage.done,
           _ => false,
         };
@@ -120,7 +152,7 @@ extension VisitStore on Practice {
         final rows = await customUpdate(
           """
  UPDATE visits SET stage=?,version=version+1,dirty=1,calls=calls+?
- WHERE id=? AND version=? AND stage=?
+ WHERE id=? AND version=? AND stage=? AND dirty<>2
  """,
           variables: [
             Variable.withString(next.name),

@@ -11,6 +11,7 @@ import 'assistant_route.dart';
 import 'handbook.dart';
 import 'ollama.dart';
 import 'queue_route.dart';
+import 'visits_route.dart';
 import 'reservations_route.dart';
 
 class WebOnly extends EndpointDispatch {
@@ -70,6 +71,7 @@ Future<void> main(List<String> args) async {
   pod.webServer.addRoute(SummaryRoute(pool), '/api/summary');
   pod.webServer.addRoute(QueueRoute(pool), '/api/queue');
   pod.webServer.addRoute(ReservationsRoute(pool), '/api/reservations');
+  pod.webServer.addRoute(VisitsRoute(pool), '/api/visits');
   final handbook = Handbook.fromJson(
     await File('knowledge/handbook.json').readAsString(),
   );
