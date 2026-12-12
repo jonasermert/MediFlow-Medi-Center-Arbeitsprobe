@@ -1,32 +1,51 @@
 # Local Serverpod demo
 
-This optional service synchronizes three anonymous demo tickets per site and reserves half-hour appointment slots for two fictional sites. Flutter continues to work offline. The debug flag in the [German guide](../README.md#wartezimmer-abgleichen) or [English guide](../README.md#queue-synchronization) enables the client. Guests only see their local copy.
+This optional service synchronizes three anonymous tickets per site and reserves half-hour slots at two fictional practices. Follow the [German guide](../README.md#anmeldung-und-rollen) or [English guide](../README.md#sign-in-and-roles) for the debug build. Use synthetic data only. The HTTP port is bound to the host loopback address. Keep it there.
 
 ## Start and stop
 
-Install Docker Compose v2, Bash, OpenSSL, curl and jq. Run the following from the repository root.
+Install Docker Compose v2, Bash, OpenSSL, curl and jq. Run the following in a Bash shell from the repository root.
 
 ```sh
 cd backend
 bash tool/setup.sh
 bash tool/smoke.sh
-curl -fsS http://127.0.0.1:8082/api/summary | jq
-curl -fsS 'http://127.0.0.1:8082/api/queue?site=center' | jq
+source tool/session.sh
+start_session leitung
+session_request -fsS "$service/summary" | jq
+session_request -fsS "$service/queue?site=center" | jq
+end_session
 ```
 
-Setup generates a private, ignored environment file on first use. The existing `DEMO_READER_PASSWORD` setting supplies the credential for the restricted `queue_sync` database role. Keep this file and the database volume together. The role can read tickets and totals, update ticket stage and version, read and insert reservation requests and change their state. The setup script applies [the reservation migration](db/002-reservations.sql) to new and existing volumes before starting the server. The Docker build runs Dart analysis.
+Setup generates two ignored files. Keep `.env` with the PostgreSQL volume. Its `DEMO_READER_PASSWORD` authenticates the restricted database role `queue_sync`. The app uses the four accounts in `.env.accounts`. Setup generates a random password per account on first use and reuses the file on subsequent runs. Do not copy passwords or bearer tokens into logs. The [shell helper](tool/session.sh) reads a selected password from the file and keeps the token in the current shell until `end_session`.
+
+The script applies the [reservation migration](db/002-reservations.sql) and [account migration](db/003-accounts.sql) to new and existing volumes. Passwords enter PostgreSQL through a temporary table. The account table stores bcrypt hashes. Reapplying setup retains sessions for unchanged accounts and revokes sessions for changed ones. The Docker build runs Dart analysis.
 
 - `docker compose stop server` simulates an outage while PostgreSQL stays up. Use `docker compose start server` to reconnect.
-- `docker compose down` stops both services. The named PostgreSQL volume retains the demo state across restarts. Earlier versions used disposable storage.
+- `docker compose down` stops both services. The named PostgreSQL volume retains the demo state across restarts.
 - On Android, remove the USB or emulator port mapping after testing with `adb reverse --remove tcp:8082`.
 
-Only the web port binds to the host loopback address. This is a local HTTP demo with no user authentication or authorization at the API boundary. Only use synthetic fixtures. Do not expose it to a network.
+## Sessions and permissions
+
+| Request | Behaviour |
+|---|---|
+| `POST /api/login` | Accepts a JSON object with exactly `username` and `password`. Returns a token, username, role, allowed sites and `expiresAt` in Unix milliseconds. |
+| `GET /api/session` | Returns the current profile and deadline without the token. |
+| `POST /api/logout` | Deletes the calling session. Other sessions of the same account remain usable. |
+
+All application routes except login require an `Authorization: Bearer` header with the session token. The [Serverpod handler](bin/access.dart) looks up its SHA-256 hash and checks expiry on every request. Tokens contain 32 random bytes. The fixed lifetime is 30 minutes. A missing, revoked or expired session returns 401. A disallowed role or site returns 403.
+
+- `mitte` and `nord` may read and edit tickets and reservations at their own site.
+- `leitung` may access both sites. Each write still specifies one site.
+- `gast` may read totals for Mitte and manage its own session. The account has no ticket or reservation access.
+
+The service is a development fixture with local HTTP, generated shared demo accounts and no production identity provider. See the [PostgreSQL cryptography reference](https://www.postgresql.org/docs/17/pgcrypto.html) and the [Serverpod authentication handler](https://pub.dev/documentation/serverpod/latest/serverpod/AuthenticationHandler.html).
 
 ## Ticket protocol
 
 | Request | Response |
 |---|---|
-| `GET /api/summary` | Synthetic counts for both sites. Other methods return 405. |
+| `GET /api/summary` | Synthetic counts for the sites granted to this account. Other methods return 405. |
 | `GET /api/queue?site=center` | The site and three tickets with code, stage and version. The other site is `north`. |
 | `POST /api/queue` | JSON with exactly four fields as shown below. The server returns the resulting ticket, including its site. |
 
@@ -40,27 +59,30 @@ The driver binds SQL parameters. PostgreSQL matches site, code and version in on
 
 This walkthrough uses a fresh A13 ticket in Mitte. Run the terminal commands below from `backend/`. For a used database, first check that A13 is still waiting at version zero. You can also use another waiting ticket with its current version.
 
-1. Connect the app as **Empfang** at **Nürnberg Mitte**. Wait for the first successful sync.
+1. Sign in to the app with `mitte`. Wait for the first successful sync.
 2. Run `docker compose stop server`. Call A13 once. Confirm that the app shows a pending change. Fully stop the app so it cannot retry during the next step.
 3. Simulate a second desk completing the same ticket while the first device is offline.
 
 ```sh
 docker compose start server
 bash tool/smoke.sh
-curl -fsS http://127.0.0.1:8082/api/queue \
+source tool/session.sh
+start_session mitte
+session_request -fsS "$service/queue" \
   -H 'Content-Type: application/json' \
   --data '{"site":"center","code":"A13","stage":"done","version":0}' | jq
+end_session
 ```
 
-4. Relaunch the app with the same debug flag, role and site. The queue shows **Aufgerufen** locally and **Erledigt** on the server. **Server übernehmen** accepts the remote stage. **Lokal behalten** submits the local stage against version 1. A newer server edit can trigger another conflict.
+4. Relaunch the app with the same debug flag and sign in again as `mitte`. The queue shows **Aufgerufen** locally and **Erledigt** on the server. **Server übernehmen** accepts the remote stage. **Lokal behalten** submits the local stage against version 1. A newer server edit can trigger another conflict.
 
 ## Appointment protocol
 
-Both sites use half-hour slots from 08:00 through 17:30 in Europe/Berlin. Each site has one resource. The server checks the date, grid, role-independent request shape and clock. The demo has no login or staff authorization on the server.
+Both sites use half-hour slots from 08:00 through 17:30 in Europe/Berlin. Each site has one resource. The server checks the session, site, date, grid, request shape and clock.
 
 | Request | Result |
 |---|---|
-| `GET /api/reservations?day=YYYY-MM-DD` | Occupied sites and slots for the requested day. The response omits request IDs and all device details. |
+| `GET /api/reservations?day=YYYY-MM-DD` | Occupied slots at authorized sites for the requested day. The response omits request IDs and all device details. |
 | `POST /api/reservations` | Send a JSON object with `action` (reserve or cancel), a 32-character lowercase hexadecimal `id`, `site` (center or north) and `slot` in YYYY-MM-DDTHH:mm format. |
 | 200 | The request is confirmed or cancelled. A repeated request returns its recorded outcome. |
 | 409 | The slot was taken or had already passed. Choose a future slot and a new ID. |
@@ -70,9 +92,9 @@ A partial unique index on site and slot admits one confirmed row. Cancelled and 
 
 ## Appointment demo
 
-Use two separate app installations with sync enabled and a shared local server. An iOS simulator and a USB-connected Android device work with the same host. Set both devices to Europe/Berlin. Follow the [mobile setup](../README.md#queue-synchronization).
+Use two separate app installations with sync enabled and a shared local server. An iOS simulator and a USB-connected Android device work with the same host. Set both devices to Europe/Berlin. Follow the [mobile setup](../README.md#sign-in-and-roles).
 
-1. Sign in as **Empfang** at **Nürnberg Mitte** on both devices. Select tomorrow in **Termine**.
+1. Sign in with `mitte` on both devices. Select tomorrow in **Termine**.
 2. Run `docker compose stop server` from `backend/`. Choose **Termin anlegen** and save the same free time on both devices. Each device should show **Vorgemerkt**.
 3. Run `docker compose start server`. Refresh both calendars or wait for the next retry. One device should show **Bestätigt**, the other **Zeit bereits belegt**. The same time remains available in Nord if it was previously free.
 4. Choose **Neue Zeit wählen** on the second device. Confirm that the title and any local profile assignment are retained. Cancel the first device's reservation and refresh the second calendar to check the released slot.
@@ -81,6 +103,6 @@ Use two separate app installations with sync enabled and a shared local server. 
 
 ## Verification
 
-The read-only smoke script works on an existing demo. The [contract checks](tool/check_sync.sh) and the [two-client test](../app/tool/server_sync_test.dart) change the fixture data and run in order against a fresh database in [GitHub Actions](../.github/workflows/backend.yml). The contract test races two conditional writes, checks malformed requests, retries, site isolation and summary counts. Two independent Flutter containers then exchange changes through the real HTTP route and resolve a conflict.
+The smoke script opens and closes one session without changing tickets or reservations. Run [access checks](tool/check_access.sh) only against the disposable CI database. They expire a guest session and use fixtures from the reservation tests. The [mobile access test](../app/tool/server_access_test.dart) checks sign-out, site restrictions and guest access. The [contract checks](tool/check_sync.sh) and the [two-client test](../app/tool/server_sync_test.dart) change the fixture data and run in order against a fresh database in [GitHub Actions](../.github/workflows/backend.yml). The contract test races two conditional writes, checks malformed requests, retries, site isolation and summary counts. Two independent Flutter containers then exchange changes through the real HTTP route and resolve a conflict.
 
 [Serverpod web routes](https://docs.serverpod.dev/concepts/web-server/routing) · [Dart PostgreSQL driver](https://pub.dev/packages/postgres) · [Android port forwarding](https://developer.android.com/develop/ui/views/layout/webapps/access-local-server)

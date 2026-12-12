@@ -16,6 +16,9 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: dart format --output=none lib test
+      - name: Verify README excerpts against source
+        working-directory: .
+        run: dart tool/check_readme.dart
       - run: flutter analyze
       - run: flutter test
   android:
