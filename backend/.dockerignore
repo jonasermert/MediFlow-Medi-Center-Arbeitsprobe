@@ -1,6 +1,6 @@
 *
 !pubspec.yaml
 !bin/
-!bin/main.dart
+!bin/*.dart
 !config/
 !config/development.yaml

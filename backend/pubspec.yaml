@@ -1,5 +1,5 @@
 name: mediflow_server
-description: Site-level queue statistics for a synthetic local demo.
+description: Versioned waiting-room tickets and totals for a local demo.
 publish_to: none
 environment:
   sdk: ^3.12.2
