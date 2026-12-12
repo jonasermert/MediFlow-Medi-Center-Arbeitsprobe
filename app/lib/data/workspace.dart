@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'practice.dart';
+import 'reservation_store.dart';
+import 'reservation_sync.dart';
 import 'session.dart';
 export 'session.dart';
+export 'reservation_store.dart' show Appointment, BookingStatus;
 
-typedef Appointment = ({int id, String title, DateTime start, int? patientId});
 typedef PracticeTask = ({int id, String title, bool done, int? staffId});
 typedef StaffMember = ({int id, String name});
 
@@ -19,20 +21,9 @@ final staffProvider = FutureProvider<List<StaffMember>>((ref) async {
   ];
 });
 
-final appointmentsProvider = FutureProvider<List<Appointment>>((ref) async {
-  final rows = await ref
-      .watch(databaseProvider)
-      .customSelect('SELECT * FROM appointments ORDER BY start')
-      .get();
-  return [
-    for (final row in rows)
-      (
-        id: row.read<int>('id'),
-        title: row.read<String>('title'),
-        patientId: row.readNullable<int>("patient_id"),
-        start: DateTime.fromMillisecondsSinceEpoch(row.read<int>('start')),
-      ),
-  ];
+final appointmentsProvider = FutureProvider<List<Appointment>>((ref) {
+  ref.watch(reservationSyncProvider.select((s) => s.revision));
+  return ref.watch(databaseProvider).appointments();
 });
 
 final tasksProvider = FutureProvider<List<PracticeTask>>((ref) async {
@@ -96,32 +87,35 @@ class Workspace {
     return value.trim();
   }
 
-  Future<bool> book(String title, DateTime start, {int? patientId}) async {
-    if (start.hour < 8 ||
-        start.hour >= 18 ||
-        start.minute % 30 != 0 ||
-        start.second != 0 ||
-        start.millisecond != 0 ||
-        start.microsecond != 0) {
-      throw const FormatException();
-    }
-    final db = _db;
-    final created = await db.transaction(() async {
-      await db.customStatement(
-        'INSERT INTO appointments(title,start,patient_id) VALUES (?,?,?) ON CONFLICT(start) DO NOTHING',
-        [_title(title), start.millisecondsSinceEpoch, patientId],
-      );
-      return (await db.customSelect('SELECT changes() AS n').getSingle())
-              .read<int>('n') ==
-          1;
-    });
+  void _refreshBookings() {
+    if (!ref.mounted) return;
     ref.invalidate(appointmentsProvider);
-    return created;
+    ref.invalidate(dayAvailabilityProvider);
+    ref.read(reservationSyncProvider.notifier).changed();
   }
 
-  Future<void> cancel(int id) async {
-    await _db.customStatement('DELETE FROM appointments WHERE id=?', [id]);
-    ref.invalidate(appointmentsProvider);
+  Future<bool> book(String title, DateTime start, {int? patientId}) async {
+    final saved = await _db.createAppointment(
+      _title(title),
+      start,
+      patientId: patientId,
+      sync: ref.read(reservationApiProvider) != null,
+    );
+    if (saved) _refreshBookings();
+    return saved;
+  }
+
+  Future<bool> retryBooking(Appointment item, DateTime start) async {
+    if (ref.read(reservationApiProvider) == null) return false;
+    final saved = await _db.retryAppointment(item, start);
+    if (saved) _refreshBookings();
+    return saved;
+  }
+
+  Future<bool> cancel(int id) async {
+    final queued = await _db.cancelAppointment(id);
+    _refreshBookings();
+    return queued;
   }
 
   Future<void> addTask(String title) async {
