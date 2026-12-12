@@ -18,7 +18,6 @@ sequenceDiagram
   D->>D: waiting behalten · v1 · pending
   Note over S,A: Vor Abgleich neu lesen
   S->>A: write(waiting, v1)
-  rect rgb(6, 100, 72)
-    A-->>S: waiting · v2
-    S->>D: mergeTickets(reply, sent)
-  end
+  %% success
+  A-->>S: waiting · v2
+  S->>D: mergeTickets(reply, sent)
