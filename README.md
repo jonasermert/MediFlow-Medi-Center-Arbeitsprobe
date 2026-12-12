@@ -4,6 +4,7 @@
 
 | [Deutsch](#deutsch) | [English](#english) |
 |---|---|
+| [FAQ (Deutsch)](#faq-deutsch) | [FAQ (English)](#faq-english) |
 | [Präsentationsmodus](#präsentationsmodus) | [Presentation mode](#presentation-mode) |
 | [Rundgang durch die App](#rundgang) | [App walkthrough](#walkthrough) |
 | [Installation](#installation) | [Getting started](#getting-started) |
@@ -29,6 +30,64 @@
 Für einen ersten Eindruck genügt die [lokale Flutter-App](#installation). Die [Server-Demo](#anmeldung-und-rollen) ergänzt Anmeldung, Standortrechte und den Abgleich über Serverpod und PostgreSQL. Der [Praxisassistent](#praxisassistent-mit-quellen) beantwortet Fragen aus dem fiktiven Handbuch des gewählten Standorts. Die [Codebeispiele](#wichtige-codefragmente) zeigen, wie Flutter, Riverpod und Drift zusammenspielen.
 
 Die Demo ist ein eigenständiges Bewerbungsprojekt. Sie bildet keine bestätigten internen Abläufe des Medic-Centers ab. **Bitte ausschließlich erfundene Daten verwenden.** Die SQLite-Dateien sind unverschlüsselt. In der lokalen Demo wird die Rolle frei gewählt. Die App ist für den klinischen Einsatz ungeeignet.
+
+### FAQ (Deutsch)
+
+<details>
+<summary><strong>Wie kann ich MediFlow in zwei Minuten ausprobieren?</strong></summary>
+
+Wähle **Präsentation starten → Station wählen → Termin**. Merke 09:00 Uhr vor und frage anschließend 09:30 Uhr an. So siehst du einen Buchungskonflikt und seine Lösung ohne Konto oder Server. Der [Rundgang](#präsentationsmodus) verwendet eigene Daten im Arbeitsspeicher.
+
+</details>
+
+<details>
+<summary><strong>Darf ich echte Patientendaten eingeben?</strong></summary>
+
+Nein. Verwende ausschließlich erfundene Angaben, auch in Aufgaben, Fragen und Übergaben. Die lokalen SQLite-Dateien sind unverschlüsselt. MediFlow ist eine Arbeitsprobe für fiktive Praxisabläufe.
+
+</details>
+
+<details>
+<summary><strong>Was passiert, wenn zwei Empfangsplätze denselben Termin buchen?</strong></summary>
+
+In der Server-Demo kann nur eine Anfrage den Platz erhalten. **Vorgemerkt** bedeutet, dass die Bestätigung noch aussteht. Zeigt die App **Zeit bereits belegt**, behält **Neue Zeit wählen** das Profil und den Titel bei. Das [Sequenzdiagramm](#ein-termin-mit-zwei-anfrage-ids) zeigt, warum der zweite Versuch eine eigene Anfrage-ID erhält.
+
+</details>
+
+<details>
+<summary><strong>Warum sehe ich meinen Check-in auf dem zweiten Gerät nicht?</strong></summary>
+
+Prüfe, ob beide Geräte in der [Server-Demo](#anmeldung-und-rollen) am selben Standort angemeldet sind. Öffne auf beiden die Übersicht oder das Wartezimmer. Nach jedem Abgleich wartet die App acht Sekunden. Vergleiche die Aufrufnummer, denn die Zuordnung zum Profil bleibt auf dem ersten Gerät.
+
+</details>
+
+<details>
+<summary><strong>Was kann ich bei einem Netzausfall noch erledigen?</strong></summary>
+
+In der lokalen Demo kannst du ohne Server arbeiten. In der Server-Demo kannst du bis zum Ablauf der Sitzung Änderungen lokal erfassen. Offene Terminwünsche und Absagen überstehen auch einen Neustart. Melde dich anschließend mit Zugriff auf den betreffenden Standort an und prüfe den [Abgleich](#wartezimmer-abgleichen).
+
+</details>
+
+<details>
+<summary><strong>Wie sieht die nächste Schicht meine Notiz?</strong></summary>
+
+Öffne am selben Gerät und Standort **Übersicht → Schichtübergabe → Verlauf**. Klappe den Eintrag auf und bestätige die Übernahme. Die [Übergabe](#digitale-schichtübergabe) hält den Stand beim Speichern fest. Offene Aufgaben bleiben offen.
+
+</details>
+
+<details>
+<summary><strong>Braucht der Praxisassistent ein Sprachmodell?</strong></summary>
+
+Nein. Mit einem Praxiskonto kannst du das [freigegebene Handbuch durchsuchen](#praxisassistent-mit-quellen). Das optionale lokale Modell wählt belegte Sätze aus. Findet die Suche für deine Rolle und deinen Standort keinen passenden Abschnitt, zeigt die App das an und überspringt den Modellaufruf.
+
+</details>
+
+<details>
+<summary><strong>Wie kann ich die Arbeit mit KI-Agenten nachvollziehen?</strong></summary>
+
+Die [Session-Logs](session-logs/) halten Aufgaben, Entscheidungen, Tests und offene Punkte fest. [Sitzung 33](session-logs/2026-12-12-33.md) beschreibt beispielsweise, wie zwei Empfangsplätze einen Konflikt erzeugt und aufgelöst haben. Unter [Agenten und Dokumentation](#agenten-und-dokumentation) findest du die ursprüngliche Rollenplanung.
+
+</details>
 
 ### Präsentationsmodus
 
@@ -918,6 +977,64 @@ Für den Projektcode wurde keine Weiterverbreitungslizenz erteilt. Das App-Icon 
 Start with the [local Flutter app](#getting-started). The [server demo](#sign-in-and-roles) adds sign-in, site permissions and synchronization through Serverpod and PostgreSQL. The [practice assistant](#practice-assistant-with-sources) answers questions using the selected site’s fictional handbook. The [code excerpts](#key-code-excerpts) show how Flutter, Riverpod and Drift work together.
 
 This independent application project does not describe verified internal procedures at Medic-Center. **Use fictional data only.** SQLite files are unencrypted. The local demo lets you choose a role freely. The app is unsuitable for clinical use. The walkthrough keeps the German labels shown in the app.
+
+### FAQ (English)
+
+<details>
+<summary><strong>How can I try MediFlow in two minutes?</strong></summary>
+
+Select **Präsentation starten → Station wählen → Termin**. Request 09:00, then try 09:30. You can see a booking conflict and its resolution without an account or server. The [guided tour](#presentation-mode) uses its own in-memory data.
+
+</details>
+
+<details>
+<summary><strong>Can I enter real patient data?</strong></summary>
+
+No. Use fictional information throughout, including tasks, questions and handover notes. The local SQLite files are unencrypted. MediFlow is a work sample built around fictional practice workflows.
+
+</details>
+
+<details>
+<summary><strong>What happens if two reception desks book the same slot?</strong></summary>
+
+In the server demo, only one request can secure the slot. **Vorgemerkt** means confirmation is pending. If you see **Zeit bereits belegt**, select **Neue Zeit wählen** to keep the profile and title. The [sequence diagram](#one-appointment-with-two-request-ids) shows why the second attempt gets a separate request ID.
+
+</details>
+
+<details>
+<summary><strong>Why is my check-in missing on another device?</strong></summary>
+
+Check that both devices are signed in to the same site in the [server demo](#sign-in-and-roles). Open the dashboard or waiting room on both devices. The app waits eight seconds between sync cycles. Compare ticket numbers because the profile link stays on the original device.
+
+</details>
+
+<details>
+<summary><strong>What can I do during a network outage?</strong></summary>
+
+The standalone demo works offline. In the server demo, you can record changes locally until the session expires. Pending bookings and cancellations survive a restart. Sign back in with access to the relevant site and check the [sync status](#queue-synchronization).
+
+</details>
+
+<details>
+<summary><strong>How does the next shift see my note?</strong></summary>
+
+On the same device and at the same site, open **Übersicht → Schichtübergabe → Verlauf**. Expand the entry and acknowledge it. The [handover](#shift-handover) captures the state at the time you saved it. Outstanding tasks stay open.
+
+</details>
+
+<details>
+<summary><strong>Does the practice assistant require a language model?</strong></summary>
+
+No. Staff accounts can [search the approved handbook](#practice-assistant-with-sources). The optional local model selects sentences supported by the sources. If no passage matches your role, site and question, the app reports that result and skips the model call.
+
+</details>
+
+<details>
+<summary><strong>How can I review the work done with AI agents?</strong></summary>
+
+The [session logs](session-logs/) record tasks, decisions, tests and open questions. For example, [session 33](session-logs/2026-12-12-33.md) describes how two reception desks created and resolved a conflict. See [agents and documentation](#agents-and-documentation) for the original role assignments.
+
+</details>
 
 ### Presentation mode
 
