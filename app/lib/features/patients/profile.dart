@@ -3,24 +3,72 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/practice.dart';
 import '../../data/workspace.dart';
+import '../booking.dart';
 
 class PatientProfile extends ConsumerWidget {
-  const PatientProfile({super.key, required this.patient});
+  const PatientProfile({
+    super.key,
+    required this.patient,
+    this.onClose,
+    this.onEdit,
+    this.onRemove,
+  });
 
   final Patient patient;
+  final VoidCallback? onClose;
+  final VoidCallback? onEdit;
+  final VoidCallback? onRemove;
+
+  Future<void> _plan(
+    BuildContext context,
+    WidgetRef ref,
+    List<Appointment> items,
+  ) async {
+    final today = DateUtils.dateOnly(DateTime.now());
+    final day = await showDatePicker(
+      context: context,
+      initialDate: DateUtils.addDaysToDate(today, 1),
+      firstDate: today,
+      lastDate: DateTime(today.year + 10, 12, 31),
+      helpText: 'Termin planen',
+      confirmText: 'Weiter',
+      cancelText: 'Abbrechen',
+    );
+    if (day == null || !context.mounted) return;
+    await showBookingForm(
+      context,
+      ref,
+      day: day,
+      appointments: items,
+      fixedPatient: patient,
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider);
     return Scaffold(
       appBar: AppBar(
+        leading: onClose == null
+            ? null
+            : IconButton(
+                tooltip: 'Zur Kartei',
+                icon: const Icon(Icons.arrow_back),
+                onPressed: onClose,
+              ),
         title: const Text('Demoprofil'),
         actions: [
-          if (session.canEdit)
+          if (session.canEdit && onEdit != null)
             IconButton(
               tooltip: 'Profil bearbeiten',
               icon: const Icon(Icons.edit_outlined),
-              onPressed: () => Navigator.pop(context, true),
+              onPressed: onEdit,
+            ),
+          if (session.canEdit && onRemove != null)
+            IconButton(
+              tooltip: 'Profil löschen',
+              onPressed: onRemove,
+              icon: const Icon(Icons.delete_outline),
             ),
         ],
       ),
@@ -71,6 +119,13 @@ class PatientProfile extends ConsumerWidget {
                             ),
                           ),
                         ),
+                        if (session.canEdit)
+                          FilledButton.icon(
+                            onPressed: () => _plan(context, ref, items),
+
+                            icon: const Icon(Icons.add),
+                            label: const Text('Termin planen'),
+                          ),
                         const SizedBox(height: 24),
                         Text(
                           'Aktuelle und kommende Termine',
