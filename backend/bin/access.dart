@@ -43,7 +43,7 @@ Future<Account?> authenticateToken(pg.Pool pool, String token) async {
       SELECT a.username, a.role, a.site, s.session_id::text AS session_id,
              floor(extract(epoch FROM s.expires_at) * 1000)::bigint AS expires_at
       FROM demo_sessions s JOIN demo_accounts a USING(username)
-      WHERE s.token_hash=digest(@token,'sha256') AND s.expires_at > now()
+      WHERE a.active AND s.token_hash=digest(@token,'sha256') AND s.expires_at > now()
     """),
     parameters: {'token': token},
   );
@@ -113,7 +113,8 @@ class LoginRoute extends Route {
       pg.Sql.named("""
         INSERT INTO demo_sessions(token_hash,username)
           SELECT digest(@token,'sha256'),username FROM demo_accounts
-          WHERE username=@name AND password_hash=crypt(@password,password_hash)
+          WHERE username=@name AND active AND password_hash=crypt(@password,password_hash)
+          FOR SHARE
         RETURNING username
       """),
       parameters: {'name': name, 'password': password, 'token': token},

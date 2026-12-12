@@ -100,6 +100,8 @@ Die Einrichtung erzeugt die vier Passwörter beim ersten Start in `backend/.env.
 | `leitung` | Praxisleitung | Beide | Standorte wechseln und freie Zeiten vergleichen |
 | `gast` | Gast | Nürnberg Mitte | Nur die Anzahl wartender, aufgerufener und erledigter Tickets abrufen |
 
+**Konten und Rechte** findest du in der Server-Demo als `leitung` auf der Übersicht. Lege ein synthetisches Konto für den Empfang in Nord an. Melde dich auf einem zweiten Gerät damit an und ändere anschließend den Standort auf Mitte. Die bisherige Serversitzung endet. Nach der nächsten Anmeldung ist nur Mitte verfügbar. Bei einer Deaktivierung bleibt die Anmeldung gesperrt. Offline kann die App die Sperre erst beim nächsten Serverkontakt oder spätestens zum lokalen Sitzungsende erkennen. Die [Verwaltungsansicht](app/lib/features/accounts.dart) und der [Server](backend/bin/accounts_route.dart) sperren Änderungen am eigenen Konto.
+
 Die App übernimmt Rolle und Standorte beim Anmelden vom Server. **Eine Sitzung dauert 30 Minuten.** Das Token bleibt im Arbeitsspeicher. Beim Neustart ist eine neue Anmeldung erforderlich. Beim Zurückkehren in die App wird die Sitzung erneut geprüft. Bei einem Netzausfall können angemeldete Mitarbeitende bis zum Ablauf lokal weiterarbeiten. Abmelden sperrt die App sofort. Ist der Dienst erreichbar, widerruft er die Sitzung auch auf dem Server. Andernfalls läuft sie dort zum ursprünglichen Zeitpunkt ab.
 
 **Beim Umstieg von PR 11** behält die Server-Demo die bisherigen Standortdateien einschließlich offener Reservierungen. Die lokale Demo startet mit eigenen Dateien und getrennten Erinnerungen. Der [Dienst](backend/README.md) verwendet HTTP auf dem lokalen Rechner. Lass ihn an `127.0.0.1` gebunden.
@@ -697,7 +699,7 @@ Nach dem Aufruf von `PracticeAssistant.ask` prüft die [Serverroute](backend/bin
 ```sql
 SELECT 1 FROM demo_sessions s JOIN demo_accounts a USING(username)
 WHERE s.session_id=CAST(@id AS uuid) AND s.expires_at > now()
-  AND a.role=@role AND coalesce(a.site, 'both')=@scope
+  AND a.active AND a.role=@role AND coalesce(a.site, 'both')=@scope
 ```
 
 Eine abgelaufene oder gelöschte Sitzung, ein Rollenwechsel oder eine geänderte Standortfreigabe ergeben keinen Treffer. Die Route antwortet dann mit HTTP 401. Auch eine erfolgreiche Antwort passiert in Flutter noch die Prüfung des [AssistantController](app/lib/features/assistant/controller.dart).
@@ -953,6 +955,8 @@ On first setup, the script generates four passwords in `backend/.env.accounts`. 
 | `nord` | Reception | Nürnberg Nord | Open the site queue and view availability for Nord only |
 | `leitung` | Practice manager | Both | Switch sites and compare free slots |
 | `gast` | Guest | Nürnberg Mitte | Read only the counts of waiting, called and completed tickets |
+
+Open **Konten und Rechte** as `leitung` in the server demo. Create a synthetic reception account for Nord. Sign in on a second device, then change the site to Mitte. This revokes the existing server session. On signing in again, only Mitte is available. Deactivation blocks new logins. Offline clients notice revocation on their next request or when their local session expires. Both the [form](app/lib/features/accounts.dart) and [server](backend/bin/accounts_route.dart) prevent changes to your own account.
 
 The server supplies the role and sites at sign-in. **Sessions last 30 minutes.** The token stays in memory. Restarting requires a new sign-in. The app rechecks the session on resume. During an outage, signed-in staff can keep working locally until expiry. Signing out locks the app immediately. When reachable, the server also revokes the session. Otherwise it expires at the original deadline.
 
@@ -1555,7 +1559,7 @@ After `PracticeAssistant.ask` returns, the [server route](backend/bin/assistant_
 ```sql
 SELECT 1 FROM demo_sessions s JOIN demo_accounts a USING(username)
 WHERE s.session_id=CAST(@id AS uuid) AND s.expires_at > now()
-  AND a.role=@role AND coalesce(a.site, 'both')=@scope
+  AND a.active AND a.role=@role AND coalesce(a.site, 'both')=@scope
 ```
 
 An expired or deleted session, a role change or a change of site permissions yields no match. The route then returns HTTP 401. Even a successful response goes through one more check in Flutter’s [AssistantController](app/lib/features/assistant/controller.dart).

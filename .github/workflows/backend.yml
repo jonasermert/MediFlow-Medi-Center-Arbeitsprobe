@@ -16,6 +16,7 @@ jobs:
       - run: bash tool/check_sync.sh
       - run: bash tool/check_reservations.sh
       - run: bash tool/check_access.sh
+      - run: bash tool/check_accounts.sh
       - run: bash tool/check_assistant.sh
       - uses: subosito/flutter-action@v2
         with:
@@ -32,6 +33,7 @@ jobs:
         run: |
           flutter pub get
           flutter test --no-pub --dart-define=MEDIFLOW_SYNC=true tool/server_sync_test.dart tool/server_reservations_test.dart tool/server_access_test.dart tool/server_assistant_test.dart
+      - run: dart tool/check_account_change.dart
       - if: failure()
         run: docker compose logs server
       - if: always()
