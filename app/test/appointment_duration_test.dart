@@ -216,6 +216,7 @@ void main() {
                           staffId: 1,
                           durationMinutes: 30,
                           status: BookingStatus.local,
+                          progress: AppointmentProgress.scheduled,
                           seriesId: null,
                           seriesIndex: null,
                           seriesCount: null,

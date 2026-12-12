@@ -59,6 +59,8 @@ In der lokalen Demo kannst du im Buchungsdialog **wöchentliche Serien mit 2 bis
 
 Über das Symbol **Termin-Warteliste** im lokalen Kalender kannst du eine fiktive Anfrage mit Profil, Datumsbereich, Zeitfenster, Dauer und optionalem Mitarbeitendenwunsch vormerken. Wird ein passender lokaler Termin abgesagt, erhält jeweils die älteste passende Anfrage ein Angebot; der freigewordene Platz bleibt bis zur Antwort reserviert. Erst **Annehmen** erstellt den lokalen Termin. Bei **Ablehnen** oder spätestens nach 24 Stunden beziehungsweise zum Terminbeginn geht das Angebot an die nächste passende Person. Die Warteliste und Angebote bleiben auf diesem Gerät; es gibt keine Server-, SMS- oder E-Mail-Benachrichtigungen. Das Löschen eines Demoprofils entfernt auch seine aktiven Anfragen.
 
+Für lokale Termine lässt sich zusätzlich der Ablaufstatus **Geplant**, **Angekommen**, **In Bearbeitung** oder **Abgeschlossen** setzen. Der Status ist unabhängig von **Nur lokal** oder **Bestätigt**. Der Kalender und die Terminhistorie im Profil zeigen den aktuellen Stand; der Statusverlauf hält frühere Änderungen mit Zeitpunkt und aktiver Demo-Rolle fest. Korrekturen sind möglich und werden als weitere Änderung protokolliert. Im Servermodus bleibt der Ablaufstatus unverändert; die lokale Demo-Rolle identifiziert keine einzelne Person.
+
 ### Installation
 
 Der Benchmark verwendet Flutter 3.50.3. Für Android brauchst du das Flutter-SDK und einen Emulator oder ein Smartphone. Für den iOS-Simulator benötigst du macOS und Xcode. Die nativen Projektdateien sind enthalten. Für ein physisches iPhone richtest du die Signierung in Xcode ein.
@@ -894,6 +896,8 @@ Bookings made without sync remain **Nur lokal**. For future appointments retaine
 The standalone local demo supports 30- or 60-minute appointments, starting on a 30-minute grid. Overlapping appointments are blocked for the same team member; different people can be booked in parallel. Existing appointments migrate as 30 minutes. Unassigned legacy appointments block all team members. These bookings stay on the device; connected/server reservations keep their existing site-wide 30-minute rules.
 
 Use **Termin-Warteliste** in the local calendar to save a fictional request with a profile, date range, time window, duration and optional staff preference. When a matching local appointment is cancelled, the oldest matching request receives an offer, and that slot stays held until the person responds. Only **Annehmen** creates the local booking. **Ablehnen** or expiry after at most 24 hours or at the appointment start advances the offer to the next matching request. The list and offers stay on this device; no server, SMS or email notifications are sent. Deleting a demo profile also removes its active requests.
+
+Local appointments also have an operational status: **Geplant**, **Angekommen**, **In Bearbeitung** or **Abgeschlossen**. It is separate from **Nur lokal** or **Bestätigt**. The calendar and profile history show the current status; the status history records each change with its timestamp and the active demo role. Corrections are allowed and appended as new events. Server-mode appointment behavior is unchanged, and the local demo role does not identify an individual person.
 
 The demo uses Nürnberg wall time. Set both test devices to **Europe/Berlin**. Reservation requests send the site, time slot, action and an opaque random ID. Other devices only see occupied slots. See the [two-desk booking demo](backend/README.md#appointment-demo).
 
