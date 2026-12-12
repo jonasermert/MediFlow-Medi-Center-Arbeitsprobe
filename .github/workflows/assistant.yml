@@ -29,6 +29,10 @@ jobs:
       - run: bash tool/smoke.sh
       - name: Require a verified model answer, fail on search-only fallback
         run: bash tool/check_assistant.sh
+      - name: Stop the model and require labeled source extracts
+        run: |
+          docker compose --profile ai stop ollama
+          bash tool/check_assistant.sh fallback
       - if: failure()
         run: docker compose --profile ai logs --tail 35 server ollama
       - if: always()
