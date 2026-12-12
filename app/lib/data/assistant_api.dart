@@ -10,11 +10,13 @@ class HandbookSource {
     this.title,
     this.section,
     this.revision,
+    this.version,
     this.site,
     this.sentences,
     this.quotes,
   );
 
+  final int version;
   final String id, title, section, revision;
   final Site? site;
   final List<String> sentences, quotes;
@@ -26,11 +28,14 @@ class HandbookSource {
           'title': String title,
           'section': String section,
           'revision': String revision,
+          'version': int version,
+          'status': 'approved',
           'site': String scope,
           'sentences': List sentences,
           'quotes': List quotes,
         }
-        when (scope == 'both' || scope == activeSite.name) &&
+        when version > 0 &&
+            (scope == 'both' || scope == activeSite.name) &&
             [id, title, section, revision].every((v) => v.trim().isNotEmpty) &&
             sentences.isNotEmpty &&
             quotes.isNotEmpty &&
@@ -42,6 +47,7 @@ class HandbookSource {
         title,
         section,
         revision,
+        version,
         scope == 'both' ? null : activeSite,
         List<String>.unmodifiable(sentences),
         List<String>.unmodifiable(quotes),

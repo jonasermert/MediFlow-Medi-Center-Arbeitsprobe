@@ -18,6 +18,8 @@ const _detail = 'Lege Briefe in die blaue Ablage.';
 Map<String, dynamic> _response({
   String quote = _fact,
   String scope = 'center',
+  String status = 'approved',
+  int version = 2,
 }) => {
   'mode': 'model',
   'site': 'center',
@@ -26,6 +28,8 @@ Map<String, dynamic> _response({
       'id': 'M-02',
       'title': 'Empfang Mitte',
       'section': 'Postabholung',
+      'status': status,
+      'version': version,
       'revision': '2026-12-12',
       'site': scope,
       'sentences': [_fact, _detail],
@@ -68,6 +72,9 @@ void main() {
     () {
       for (final invalid in [
         _response(scope: 'north'),
+        _response(status: 'draft'),
+        _response(status: 'outdated'),
+        _response(version: 0),
         _response(quote: 'Unbelegt'),
         {..._response(), 'site': 'north'},
         {..._response(), 'sources': []},
@@ -178,6 +185,7 @@ void main() {
     await tester.tap(find.text('Quelle · M-02'));
     await tester.pumpAndSettle();
     expect(find.text(_detail), findsOneWidget);
+    expect(find.text('Freigegeben · Version 2'), findsOneWidget);
     expect(find.textContaining('Stand 2026-12-12'), findsOneWidget);
     await tester.tap(find.byTooltip('Verlauf löschen'));
     await tester.pumpAndSettle();

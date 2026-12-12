@@ -4,7 +4,8 @@ import 'dart:math';
 /// A reviewed section is the smallest retrievable and citable unit.
 class Passage {
   Passage.fromJson(Map<String, dynamic> row)
-    : id = row['id'] as String,
+    : version = row['version'] as int,
+      id = row['id'] as String,
       title = row['title'] as String,
       section = row['section'] as String,
       revision = row['revision'] as String,
@@ -12,7 +13,12 @@ class Passage {
       managerOnly = row['managerOnly'] as bool,
       sentences = List<String>.from(row['sentences'] as List),
       terms = _words((row['terms'] as List).join(' ')) {
-    if (!{'center', 'north', 'both'}.contains(site) ||
+    if (row['status'] != 'approved' ||
+        version < 1 ||
+        [id, title, section].any((value) => value.trim().isEmpty) ||
+        DateTime.tryParse(revision)?.toIso8601String().split('T').first !=
+            revision ||
+        !{'center', 'north', 'both'}.contains(site) ||
         terms.isEmpty ||
         sentences.isEmpty ||
         sentences.any((s) => s.trim().isEmpty || s.length > 200)) {
@@ -20,6 +26,7 @@ class Passage {
     }
   }
 
+  final int version;
   final String id, title, section, revision, site;
   final bool managerOnly;
   final List<String> sentences;
@@ -35,6 +42,8 @@ class Passage {
     'title': title,
     'section': section,
     'revision': revision,
+    'version': version,
+    'status': 'approved',
     'site': site,
     'sentences': sentences,
     'quotes': quotes,

@@ -9,6 +9,7 @@ import '../data/reservation_sync.dart';
 import '../data/workspace.dart';
 import '../domain/booking_schedule.dart';
 import 'booking.dart';
+import 'calendar_controls.dart' show CalendarDayNavigation, spokenDay;
 import 'reminders.dart';
 import 'site_availability.dart';
 import 'appointments/status_history.dart';
@@ -24,6 +25,7 @@ class AppointmentsScreen extends ConsumerStatefulWidget {
 class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
   // Follow the Berlin date until the user selects a specific day.
   DateTime? _selectedDay;
+  final _create = FocusNode(debugLabel: 'Termin anlegen');
   Timer? waitlistRefresh;
 
   @override
@@ -40,6 +42,7 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
 
   @override
   void dispose() {
+    _create.dispose();
     waitlistRefresh?.cancel();
     super.dispose();
   }
@@ -242,7 +245,10 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
             ),
           TextButton(
             onPressed: () => setState(() => _selectedDay = null),
-            child: const Text('Heute'),
+            child: Text(
+              'Heute',
+              semanticsLabel: 'Heute, ${spokenDay(PracticeTime.midnight(now))}',
+            ),
           ),
         ],
       ),
@@ -251,42 +257,12 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
           constraints: const BoxConstraints(maxWidth: 720),
           child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 12,
-                ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      tooltip: 'Vorheriger Tag',
-                      onPressed: () => setState(
-                        () => _selectedDay = PracticeTime.midnight(
-                          day,
-                          offset: -1,
-                        ),
-                      ),
-                      icon: const Icon(Icons.chevron_left),
-                    ),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => selectDay(day),
-                        icon: const Icon(Icons.calendar_today_outlined),
-                        label: Text(bookingDate(day)),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Nächster Tag',
-                      onPressed: () => setState(
-                        () => _selectedDay = PracticeTime.midnight(
-                          day,
-                          offset: 1,
-                        ),
-                      ),
-                      icon: const Icon(Icons.chevron_right),
-                    ),
-                  ],
-                ),
+              CalendarDayNavigation(
+                day: day,
+                previous: PracticeTime.midnight(day, offset: -1),
+                next: PracticeTime.midnight(day, offset: 1),
+                onChange: (date) => setState(() => _selectedDay = date),
+                onPick: selectDay,
               ),
               Expanded(
                 child: result.when(
@@ -381,19 +357,25 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                           ),
                         if (editable)
                           FilledButton.icon(
+                            focusNode: _create,
                             onPressed:
                                 profiles.isLoading ||
                                     !appointmentSchedule
                                         .slots(day)
                                         .any((slot) => slot.isAfter(now))
                                 ? null
-                                : () => showBookingForm(
-                                    context,
-                                    ref,
-                                    day: day,
-                                    appointments: occupiedToday,
-                                    patients: patients,
-                                  ),
+                                : () async {
+                                    await showBookingForm(
+                                      context,
+                                      ref,
+                                      day: day,
+                                      appointments: occupiedToday,
+                                      patients: patients,
+                                    );
+                                    if (mounted && _create.canRequestFocus) {
+                                      _create.requestFocus();
+                                    }
+                                  },
                             icon: const Icon(Icons.add),
                             label: const Text('Termin anlegen'),
                           ),
@@ -511,34 +493,36 @@ class _AppointmentCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${bookingTime(item.start)}–${bookingTime(end)} Uhr · ${item.durationMinutes} Minuten',
-                    style: theme.textTheme.labelLarge,
-                  ),
-                ),
-                if (onCancel != null && status.scheduled)
-                  ReminderButton(appointment: item),
-                if (onEdit != null)
-                  IconButton(
-                    tooltip: 'Termin bearbeiten',
-                    onPressed: onEdit,
-                    icon: const Icon(Icons.edit_outlined),
-                  ),
-                if (onCancel != null)
-                  IconButton(
-                    tooltip: status.needsNewTime
-                        ? 'Vormerkung entfernen'
-                        : item.seriesId != null
-                        ? 'Termin oder Serie absagen'
-                        : 'Termin absagen',
-                    onPressed: onCancel,
-                    icon: const Icon(Icons.event_busy_outlined),
-                  ),
-              ],
+            Text(
+              '${bookingTime(item.start)}–${bookingTime(end)} Uhr · ${item.durationMinutes} Minuten',
+              semanticsLabel:
+                  '${spokenDay(item.start)}, ${bookingTime(item.start)} bis ${bookingTime(end)} Uhr, ${item.durationMinutes} Minuten',
+              style: theme.textTheme.labelLarge,
             ),
+            if (onEdit != null || onCancel != null)
+              Wrap(
+                alignment: WrapAlignment.end,
+                children: [
+                  if (onCancel != null && status.scheduled)
+                    ReminderButton(appointment: item),
+                  if (onEdit != null)
+                    IconButton(
+                      tooltip: 'Termin bearbeiten',
+                      onPressed: onEdit,
+                      icon: const Icon(Icons.edit_outlined),
+                    ),
+                  if (onCancel != null)
+                    IconButton(
+                      tooltip: status.needsNewTime
+                          ? 'Vormerkung entfernen'
+                          : item.seriesId != null
+                          ? 'Termin oder Serie absagen'
+                          : 'Termin absagen',
+                      onPressed: onCancel,
+                      icon: const Icon(Icons.event_busy_outlined),
+                    ),
+                ],
+              ),
             Text(item.title, style: theme.textTheme.titleMedium),
             if (item.seriesId != null &&
                 item.seriesIndex != null &&
@@ -548,7 +532,8 @@ class _AppointmentCard extends StatelessWidget {
                 style: theme.textTheme.bodySmall,
               ),
             if (onShowProgressHistory != null)
-              Row(
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   if (onProgressChange == null)
                     Chip(label: Text(item.progress.label))
