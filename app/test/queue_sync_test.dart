@@ -181,6 +181,10 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
     expect(api.current, ticket('called', 1));
+    expect(
+      await c.read(databaseProvider).lastSuccessfulSync('tickets'),
+      isNotNull,
+    );
     expect(api.writes, 1);
     expect(find.text('Warteliste abgeglichen'), findsOneWidget);
     expect(c.read(queueSyncProvider).pending, isEmpty);
