@@ -33,6 +33,8 @@ class VisitController {
 
   Future<void> arrive(int patient, int? booking, VisitArea area) =>
       _run((db) => db.checkIn(patient, booking, area, actor));
+  Future<void> organize(Visit visit, {VisitArea? area, bool? priority}) =>
+      _run((db) => db.organize(visit, area: area, priority: priority));
   Future<void> advance(Visit v, VisitStage stage) =>
       _run((db) => db.advanceVisit(v, stage, actor));
 }

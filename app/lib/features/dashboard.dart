@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../data/booking_clock.dart';
 import '../data/practice.dart';
 import '../data/workspace.dart';
+import '../data/visits.dart';
+import '../data/visit_controller.dart';
+import '../data/visit_sync.dart';
 import 'charts.dart';
 import 'waiting_room/queue.dart';
 import 'waiting_room/sync_panel.dart';
@@ -18,6 +21,8 @@ class Dashboard extends ConsumerWidget {
     final patients = ref.watch(patientsProvider);
     final session = ref.watch(sessionProvider);
     final tasks = ref.watch(tasksProvider);
+    if (session.canEdit) ref.watch(visitSyncProvider);
+    final visits = ref.watch(visitsProvider).value ?? const <Visit>[];
     final agenda = ref.watch(appointmentsProvider);
     final now = ref.watch(bookingNowProvider);
     final theme = Theme.of(context);
@@ -119,12 +124,16 @@ class Dashboard extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '${count(Stage.waiting)} wartend',
+                                '${count(Stage.waiting) + visits.where((v) => v.stage == VisitStage.waiting).length} wartend',
                                 style: theme.textTheme.headlineMedium,
                               ),
                               Text(
-                                '${count(Stage.called)} aufgerufen  ·  ${count(Stage.done)} erledigt',
+                                '${count(Stage.called) + visits.where((v) => v.stage == VisitStage.called).length} aufgerufen  ·  ${count(Stage.done)} Beispieltickets erledigt',
                               ),
+                              if (visits.isNotEmpty)
+                                Text(
+                                  '${visits.where((v) => v.stage == VisitStage.treating).length} in Behandlung',
+                                ),
                               const SizedBox(height: 16),
                               LinearProgressIndicator(
                                 value: items.isEmpty

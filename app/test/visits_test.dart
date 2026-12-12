@@ -118,7 +118,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Einchecken'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Wartebereich 2'), findsOneWidget);
+      expect(find.text('Wartebereich 2 · 1 wartend'), findsOneWidget);
+      expect(find.textContaining('Wartebereich 2 · seit'), findsOneWidget);
+      expect(find.text('Ø Wartezeit · 0 Min.'), findsOneWidget);
       expect(find.text('Mira Demo'), findsNothing);
       expect(find.textContaining('W-'), findsOneWidget);
     },

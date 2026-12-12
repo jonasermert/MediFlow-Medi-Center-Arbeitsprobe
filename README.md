@@ -142,6 +142,10 @@ Der Assistent beantwortet organisatorische Fragen auf Deutsch. Verwende ausschli
 
 [Drift](app/lib/data/visits.dart) speichert Ankunft und Terminfortschritt in derselben Transaktion. Ein eindeutiger Index verhindert zwei aktive Besuche für dasselbe lokale Profil. Die [Bedienoberfläche](app/lib/features/waiting_room/check_in.dart) zeigt nach dem Einchecken ausschließlich die Aufrufnummer und organisatorische Angaben. Die drei bestehenden Beispieltickets bleiben separat.
 
+**Dynamisches Wartezimmer** · Der Empfang kann Besuche verschieben, organisatorisch vorziehen, erneut aufrufen oder als nicht erschienen markieren. Die Anzeige zählt die seit dem Check-in verstrichenen Minuten. Der Durchschnitt umfasst nur aktuell wartende Check-ins. Die Reihenfolge folgt Vorrang und Ankunft. Die App bewertet keine medizinische Dringlichkeit.
+
+In der Serverdemo fragt die App auf Übersicht und Wartezimmer nach jeweils acht Sekunden erneut [Serverpod](backend/bin/visits_route.dart) ab. Beim [Abgleich](app/lib/data/visit_sync.dart) gehen nur Standort, zufällige Besuchs-ID, Ankunft, Bereich, Status, Vorrang, Aufrufzahl und Revision an den Server. Bei konkurrierenden Änderungen zeigt die App beide Stände. Erst die bewusste Übernahme ersetzt die lokale Fassung. Der Abgleich ist seitenweise und für kleine Demo-Datenbestände ausgelegt.
+
 Die [Server-Demo](#anmeldung-und-rollen) gleicht Ticketcode, Standort, Status und Version ab. Dieselbe Startoption aktiviert die [Terminreservierung](#termine-reservieren). Profile, Termintitel, Team und Aufgaben bleiben lokal.
 
 1. Melde dich als `mitte` an und öffne die Warteliste. Warte auf **Warteliste abgeglichen**.
@@ -1001,6 +1005,8 @@ The assistant covers administrative questions in German. Use fictional data only
 ### Queue synchronization
 
 **Patient check-in** · Open the waiting room, search for a synthetic profile and select a waiting area. Choose a scheduled local or confirmed appointment for the Berlin calendar day or select a walk-in. Follow the ticket through call, treatment and completion. Undo is available while waiting. [Drift](app/lib/data/visits.dart) updates the appointment and visit together and prevents a second active visit for the same local profile. The three original example tickets remain separate.
+
+**Live waiting room** · Move and prioritize visits for organizational purposes, call again or mark a no-show. The mean includes only currently waiting check-ins. There is no medical triage. While the dashboard or queue is open, the demo polls Serverpod eight seconds after each cycle. [Synchronization](app/lib/data/visit_sync.dart) sends only a random visit ID, site, arrival, area, stage, priority, call count and revision. Review competing updates before accepting the server version. The paged scan is designed for small demo datasets.
 
 The [server demo](#sign-in-and-roles) synchronizes site, ticket code, stage and version. The same flag enables [appointment reservations](#appointment-reservations). Profiles, booking titles, staff and tasks stay local.
 
