@@ -56,6 +56,21 @@ class Practice extends GeneratedDatabase {
     """);
   }
 
+  Future<void> _addReservations() async {
+    await customStatement(
+      "ALTER TABLE appointments ADD COLUMN booking_state TEXT NOT NULL DEFAULT 'local'",
+    );
+    await customStatement(
+      'ALTER TABLE appointments ADD COLUMN request_id TEXT',
+    );
+    await customStatement(
+      'ALTER TABLE appointments ADD COLUMN requested_slot TEXT',
+    );
+    await customStatement(
+      'CREATE UNIQUE INDEX reservation_key ON appointments(request_id)',
+    );
+  }
+
   static Future<Practice> open(Site site) async {
     final folder = await getApplicationSupportDirectory();
     return Practice(
@@ -68,7 +83,7 @@ class Practice extends GeneratedDatabase {
   }
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   Iterable<TableInfo<Table, dynamic>> get allTables => const [];
@@ -82,6 +97,7 @@ class Practice extends GeneratedDatabase {
       if (from < 2) await _addOperations();
       if (from < 3) await _addTeam();
       if (from < 4) await _addTicketSync();
+      if (from < 5) await _addReservations();
     }),
     onCreate: (_) async {
       await _addOperations();
@@ -99,6 +115,7 @@ class Practice extends GeneratedDatabase {
       );
       await _addTeam();
       await _addTicketSync();
+      await _addReservations();
     },
   );
 

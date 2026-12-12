@@ -8,4 +8,6 @@ if [[ ! -e .env ]]; then
   set -o noclobber
   printf 'DEMO_ADMIN_PASSWORD=%s\nDEMO_READER_PASSWORD=%s\n' "$admin" "$reader" > .env
 fi
-docker compose up --build --detach
+docker compose up --detach --wait db
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d mediflow < db/002-reservations.sql
+docker compose up --build --detach server
