@@ -23,7 +23,7 @@ jobs:
         working-directory: app
         run: |
           flutter pub get
-          flutter test --no-pub --dart-define=MEDIFLOW_SYNC=true tool/server_sync_test.dart
+          flutter test --no-pub --dart-define=MEDIFLOW_SYNC=true tool/server_sync_test.dart tool/server_reservations_test.dart
       - if: failure()
         run: docker compose logs server
       - if: always()
