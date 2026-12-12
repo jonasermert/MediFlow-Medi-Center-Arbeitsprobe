@@ -12,6 +12,7 @@
 | [Wartezimmer abgleichen](#wartezimmer-abgleichen) | [Queue synchronization](#queue-synchronization) |
 | [Termine reservieren](#termine-reservieren) | [Appointment reservations](#appointment-reservations) |
 | [Wichtige Codefragmente](#wichtige-codefragmente) | [Key code excerpts](#key-code-excerpts) |
+| [Jonas Theme einbinden](#jonas-theme-einbinden) | [Integrating Jonas Theme](#integrating-jonas-theme) |
 | [UML und Code](#uml-und-code) | [UML and code](#uml-and-code) |
 | [Tests und Messwerte](#tests-und-messwerte) | [Tests and benchmarks](#tests-and-benchmarks) |
 | [Architektur und Planung](#architektur-und-planung) | [Architecture and roadmap](#architecture-and-roadmap) |
@@ -287,6 +288,80 @@ CREATE UNIQUE INDEX IF NOT EXISTS one_active_reservation
 So kann es pro Standort und Zeitfenster nur eine Bestätigung geben. Eine Absage gibt die Zeit wieder frei. Die gespeicherte Kennung verhindert, dass eine verspätete Wiederholung die alte Buchung reaktiviert. Das prüft der [Paralleltest](backend/tool/check_reservations.sh).
 
 </details>
+
+### Jonas Theme einbinden
+
+Die App bezieht [`jonas_theme`](app/pubspec.yaml) aus `jonasermert/Blog-App`, festgepinnt auf den geprüften Commit [`2ce90f66`](https://github.com/jonasermert/Blog-App/tree/2ce90f66c9a9cb406c8fd1bdf929ad43785e3903/packages/jonas_theme). Der zentrale Adapter steht in [`app/lib/main.dart`](app/lib/main.dart#L11-L63): Er liest die Farb- und Texttokens aus `AppTheme.light` oder `AppTheme.dark` und bildet sie auf MediFlows bestehendes `material_ui`-Theme ab. Dazu gehören Farbschema, Hintergrund, AppBar, Eingabefelder, Trennlinien und Schriftfamilie. Die bisherige Kartenform mit 20-Pixel-Rundung bleibt erhalten.
+
+[`MaterialApp`](app/lib/main.dart#L125-L142) erhält beide Themevarianten und verwendet `ThemeMode.system`. Das Betriebssystem wählt daher die passende Palette. Server-, Gast-, Demo- und Fehleransichten verwenden dieselben Theme-Werte. Der [Widgettest](app/test/app_theme_test.dart) prüft beide Paletten, Schriftfamilie, Kartenstil und Systemmodus.
+
+Das Klassendiagramm zeigt, wie die Jonas-Tokens in das Theme der bestehenden Widgets gelangen. Das Sequenzdiagramm zeigt die Erstellung beider Varianten und die Auswahl zur Laufzeit.
+
+```mermaid
+classDiagram
+  direction LR
+  class JonasTheme {
+    +AppTheme.light
+    +AppTheme.dark
+    +TwColorExtension
+    +TwTextExtension
+    +TwTypography
+  }
+  class _appTheme {
+    +ThemeData create(Brightness)
+  }
+  class MaterialUiThemeData
+  class MaterialApp
+  class ExistingMaterialUiWidgets
+  class AppThemeWidgetTest
+  JonasTheme ..> _appTheme : liefert Tokens
+  _appTheme ..> MaterialUiThemeData : bildet ab
+  MaterialUiThemeData ..> MaterialApp : helles und dunkles Theme
+  MaterialApp ..> ExistingMaterialUiWidgets : vererbte Gestaltung
+  AppThemeWidgetTest ..> MaterialUiThemeData : prüft beide Modi
+```
+
+```mermaid
+sequenceDiagram
+  actor OS as Betriebssystem
+  participant Setup as MediFlow Theme-Setup
+  participant Jonas as Jonas Theme
+  participant App as MaterialApp
+  participant Widgets as material_ui-Widgets
+  loop Einmal je Helligkeit beim Start
+    Setup->>Jonas: AppTheme und Token-Extensions lesen
+    Jonas-->>Setup: Farb- und Texttokens
+    Setup->>Setup: _appTheme(brightness) erstellen
+    Setup->>App: Helles und dunkles Theme übergeben
+  end
+  OS->>App: Aktuelle Systemhelligkeit
+  App->>Widgets: ThemeMode.system wählt die Palette
+```
+
+Der Adapter übersetzt die beiden Jonas-Paletten und ihre Texttokens in Typen, die MediFlow bereits verwendet:
+
+[Der Theme-Adapter](app/lib/main.dart):
+
+```dart
+ThemeData _appTheme(Brightness brightness) {
+  final source = brightness == Brightness.light
+      ? jonas_theme.AppTheme.light
+      : jonas_theme.AppTheme.dark;
+  final colors = source.extension<jonas_theme.TwColorExtension>()!;
+  final text = source.extension<jonas_theme.TwTextExtension>()!;
+```
+
+Beide Varianten werden an die App übergeben; `ThemeMode.system` folgt der Geräteeinstellung:
+
+[Die Theme-Auswahl](app/lib/main.dart):
+
+```dart
+theme: _lightTheme,
+darkTheme: _darkTheme,
+themeMode: ThemeMode.system,
+```
+
+`jonas_theme` nutzt eigene Flutter-Material-Typen, während MediFlow `material_ui` verwendet. Deshalb können Jonas-ThemeExtensions sowie `TwButton` und `TwCard` nicht direkt eingesetzt werden; vorhandene Widgets erhalten stattdessen die angepassten globalen Theme-Daten. Das Paket nennt `Inter` als Schriftfamilie, enthält aber keine Schriftdatei. Ohne separat registrierte Schrift greift Flutter auf den Plattform-Fallback zurück.
 
 ### UML und Code
 
@@ -1032,6 +1107,80 @@ CREATE UNIQUE INDEX IF NOT EXISTS one_active_reservation
 Each site can confirm a slot once. Cancellation frees it. Keeping the original request ID prevents delayed retries from reviving a cancelled booking. The [concurrency test](backend/tool/check_reservations.sh) checks this sequence.
 
 </details>
+
+### Integrating Jonas Theme
+
+The app gets [`jonas_theme`](app/pubspec.yaml) from `jonasermert/Blog-App`, pinned to the reviewed commit [`2ce90f66`](https://github.com/jonasermert/Blog-App/tree/2ce90f66c9a9cb406c8fd1bdf929ad43785e3903/packages/jonas_theme). The central adapter is in [`app/lib/main.dart`](app/lib/main.dart#L11-L63): it reads the color and text tokens from `AppTheme.light` or `AppTheme.dark` and maps them to MediFlow's existing `material_ui` theme. This covers the color scheme, background, app bar, input fields, dividers and font family. The existing 20-pixel card rounding is preserved.
+
+[`MaterialApp`](app/lib/main.dart#L125-L142) receives both variants and uses `ThemeMode.system`, so the operating system selects the palette. The server, guest, tour and error screens use the same theme values. The [widget test](app/test/app_theme_test.dart) checks both palettes, the font family, card style and system mode.
+
+The class diagram shows how Jonas tokens reach the existing widgets. The sequence diagram shows how both variants are built and how the active one is selected at runtime.
+
+```mermaid
+classDiagram
+  direction LR
+  class JonasTheme {
+    +AppTheme.light
+    +AppTheme.dark
+    +TwColorExtension
+    +TwTextExtension
+    +TwTypography
+  }
+  class _appTheme {
+    +ThemeData create(Brightness)
+  }
+  class MaterialUiThemeData
+  class MaterialApp
+  class ExistingMaterialUiWidgets
+  class AppThemeWidgetTest
+  JonasTheme ..> _appTheme : supplies tokens
+  _appTheme ..> MaterialUiThemeData : adapts
+  MaterialUiThemeData ..> MaterialApp : theme and darkTheme
+  MaterialApp ..> ExistingMaterialUiWidgets : inherited styling
+  AppThemeWidgetTest ..> MaterialUiThemeData : checks both modes
+```
+
+```mermaid
+sequenceDiagram
+  actor OS as Operating system
+  participant Setup as MediFlow theme setup
+  participant Jonas as Jonas Theme
+  participant App as MaterialApp
+  participant Widgets as material_ui widgets
+  loop Once per brightness during startup
+    Setup->>Jonas: Read AppTheme and token extensions
+    Jonas-->>Setup: Color and text tokens
+    Setup->>Setup: Build _appTheme(brightness)
+    Setup->>App: Provide theme and darkTheme
+  end
+  OS->>App: Current system brightness
+  App->>Widgets: ThemeMode.system selects palette
+```
+
+The adapter translates both Jonas palettes and their text tokens into types already used by MediFlow:
+
+[The theme adapter](app/lib/main.dart):
+
+```dart
+ThemeData _appTheme(Brightness brightness) {
+  final source = brightness == Brightness.light
+      ? jonas_theme.AppTheme.light
+      : jonas_theme.AppTheme.dark;
+  final colors = source.extension<jonas_theme.TwColorExtension>()!;
+  final text = source.extension<jonas_theme.TwTextExtension>()!;
+```
+
+Both variants are passed to the app; `ThemeMode.system` follows the device setting:
+
+[Theme selection](app/lib/main.dart):
+
+```dart
+theme: _lightTheme,
+darkTheme: _darkTheme,
+themeMode: ThemeMode.system,
+```
+
+`jonas_theme` uses its own Flutter Material types, while MediFlow uses `material_ui`. Therefore the Jonas theme extensions and `TwButton`/`TwCard` cannot be used directly; existing widgets receive the adapted global theme instead. The package specifies `Inter` but does not include a font file. Unless the font is registered separately, Flutter uses the platform fallback.
 
 ### UML and code
 
