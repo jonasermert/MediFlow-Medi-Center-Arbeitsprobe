@@ -22,4 +22,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Wartet · 2'), findsOneWidget);
   });
+
+  testWidgets('a booking conflict and reset leave the login untouched', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const ProviderScope(child: MediFlow()));
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.text('Präsentation starten'));
+    await tap(find.text('Weiter'));
+    await tap(find.text('09:00 vormerken'));
+    expect(find.text('Zeit bereits belegt'), findsOneWidget);
+    await tap(find.text('09:30 anfragen'));
+    expect(find.text('Bestätigt'), findsOneWidget);
+    await tap(find.byTooltip('Rundgang zurücksetzen'));
+    await tap(find.text('Zurücksetzen'));
+    await tap(find.text('Weiter'));
+    expect(find.text('Noch keine Vormerkung'), findsOneWidget);
+    await tap(find.byTooltip('Präsentation schließen'));
+    expect(find.text('Demo starten'), findsOneWidget);
+  });
 }
