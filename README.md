@@ -8,6 +8,7 @@
 | [Präsentationsmodus](#präsentationsmodus) | [Presentation mode](#presentation-mode) |
 | [Rundgang durch die App](#rundgang) | [App walkthrough](#walkthrough) |
 | [Installation](#installation) | [Getting started](#getting-started) |
+| [Häufige Probleme beim Start](#häufige-probleme-beim-start) | [Troubleshooting startup issues](#troubleshooting-startup-issues) |
 | [Anmeldung und Rollen](#anmeldung-und-rollen) | [Sign-in and roles](#sign-in-and-roles) |
 | [Praxisassistent mit Quellen](#praxisassistent-mit-quellen) | [Practice assistant with sources](#practice-assistant-with-sources) |
 | [Wartezimmer abgleichen](#wartezimmer-abgleichen) | [Queue synchronization](#queue-synchronization) |
@@ -138,6 +139,69 @@ flutter run
 ```
 
 Die App startet standardmäßig ohne Netzwerkzugriff auf den Demo-Server. Du brauchst keinen API-Schlüssel.
+
+### Häufige Probleme beim Start
+
+Starte im Ordner [app/](app/) mit diesen drei Befehlen. Vergleiche den bei **Flutter** genannten SDK-Pfad mit IntelliJ und die Geräte-ID mit dem ausgewählten Ziel.
+
+```sh
+flutter doctor -v
+flutter pub get
+flutter devices
+```
+
+<details>
+<summary><strong>IntelliJ IDEA zeigt keine Flutter-Startoption oder meldet „No pubspec.yaml file found“</strong></summary>
+
+Öffne [app/](app/) als Projekt. Dort liegen [pubspec.yaml](app/pubspec.yaml) und der Einstiegspunkt [lib/main.dart](app/lib/main.dart). Aktiviere unter **Settings → Plugins** die Plugins für Flutter und Dart. Wähle unter **Languages & Frameworks → Flutter** das Flutter-SDK-Verzeichnis. Öffne `lib/main.dart` und starte über den grünen Pfeil neben `main()`. Bei einer eigenen Startkonfiguration verwende den Typ **Flutter** und denselben Einstiegspunkt.
+
+</details>
+
+<details>
+<summary><strong>Flutter fehlt im Terminal oder die SDK-Version passt nicht</strong></summary>
+
+Bei `flutter: command not found` füge den Ordner `bin` des Flutter-SDK zum Suchpfad `PATH` hinzu. Öffne danach ein neues Terminal und starte IntelliJ neu. Vergleiche `flutter --version` in beiden Terminals. Die [CI](.github/workflows/flutter.yml) verwendet Flutter 3.50.3. Die [festgeschriebenen Pakete](app/pubspec.lock) setzen mindestens Flutter 3.47.0 und Dart 3.13.0 voraus. Nach einem SDK-Wechsel führe `flutter pub get` in `app/` erneut aus.
+
+</details>
+
+<details>
+<summary><strong>Der Paketdownload scheitert bei jonas_theme</strong></summary>
+
+[Jonas Theme](#jonas-theme-einbinden) kommt über Git aus einem zweiten Repository. Prüfe mit `git --version`, ob Git verfügbar ist, und mit `git ls-remote https://github.com/jonasermert/Blog-App.git HEAD`, ob Git das Repository erreicht. Bei Erfolg erscheint eine Commit-ID mit `HEAD`. Prüfe bei einem Fehler Netzwerk und Git-Zugriff. Wiederhole dann `flutter pub get`. Die festgelegte Revision in der Paketdatei kann unverändert bleiben.
+
+</details>
+
+<details>
+<summary><strong>Der Android-Emulator fehlt oder Flutter startet das falsche Gerät</strong></summary>
+
+Starte in Android Studio unter **Device Manager** ein virtuelles Gerät und warte auf den Android-Startbildschirm. Prüfe `adb devices` und `flutter devices`. Bei mehreren Zielen starte beispielsweise `flutter run -d emulator-5554` mit der tatsächlich angezeigten ID. Bei einem USB-Gerät mit dem Status `unauthorized` entsperre das Gerät und bestätige die Debugging-Anfrage für deinen Rechner.
+
+</details>
+
+<details>
+<summary><strong>Der Android-Build meldet eine inkompatible Java-Version</strong></summary>
+
+Prüfe unter **Android toolchain** in `flutter doctor -v`, welches Java Flutter verwendet. Vergleiche es mit dem Gradle-JDK in IntelliJ. Der [Android-Build](app/android/app/build.gradle.kts) und die CI verwenden Java 17. Bei einer abweichenden, inkompatiblen Version wähle ein JDK 17 und prüfe die Ausgabe erneut. Bei fehlenden Android-Lizenzen öffne die Lizenzprüfung mit `flutter doctor --android-licenses`.
+
+</details>
+
+<details>
+<summary><strong>Der iOS-Simulator erscheint nicht in der Geräteliste</strong></summary>
+
+Öffne auf macOS Xcode und schließe die Ersteinrichtung ab. Starte den Simulator mit `open -a Simulator`. Zeigt `xcrun simctl list devices available` kein verfügbares iPhone, prüfe unter **Xcode → Settings → Components**, ob eine iOS-Laufzeit installiert ist. Öffne ein simuliertes iPhone, warte auf den Startbildschirm und prüfe `flutter devices` erneut. Wähle das iPhone anschließend in IntelliJ aus.
+
+</details>
+
+<details>
+<summary><strong>Die App zeigt die lokale Demo oder meldet „Connection refused“</strong></summary>
+
+Die [Server-Demo](#anmeldung-und-rollen) braucht einen vollständigen Neustart im Debug-Modus. Trage in der Flutter-Startkonfiguration unter **Additional run args** den Wert `--dart-define=MEDIFLOW_SYNC=true` ein oder starte in `app/` mit `flutter run --dart-define=MEDIFLOW_SYNC=true`. Ein Hot Reload übernimmt diesen Startparameter nicht.
+
+Prüfe bei Verbindungsfehlern im Ordner `backend/` zuerst `docker compose ps` und `bash tool/smoke.sh`. Wenn der Test erfolgreich ist, richte für Android mit `adb reverse tcp:8082 tcp:8082` die Weiterleitung erneut ein. Für den iOS-Simulator entfällt dieser Schritt. Die lokale Demo funktioniert ohne Server.
+
+</details>
+
+Weitere Hilfe bieten die Flutter-Anleitungen zu [IntelliJ IDEA](https://docs.flutter.dev/tools/android-studio), [Android](https://docs.flutter.dev/platform-integration/android/setup) und [iOS](https://docs.flutter.dev/platform-integration/ios/setup).
 
 ### Anmeldung und Rollen
 
@@ -1050,6 +1114,69 @@ flutter run
 ```
 
 By default the app runs locally and makes no requests to the demo server. No API key is required.
+
+### Troubleshooting startup issues
+
+Run these three commands from [app/](app/). Compare the SDK location under **Flutter** with the one in IntelliJ and check that the device ID matches the selected target.
+
+```sh
+flutter doctor -v
+flutter pub get
+flutter devices
+```
+
+<details>
+<summary><strong>IntelliJ IDEA has no Flutter run option or reports “No pubspec.yaml file found”</strong></summary>
+
+Open [app/](app/) as the project. It contains [pubspec.yaml](app/pubspec.yaml) and the [lib/main.dart](app/lib/main.dart) entry point. Enable the Flutter and Dart plugins under **Settings → Plugins**. Select the Flutter SDK directory under **Languages & Frameworks → Flutter**. Open `lib/main.dart` and click the green arrow beside `main()`. For a custom run configuration, choose **Flutter** and the same entry point.
+
+</details>
+
+<details>
+<summary><strong>Flutter is missing from the terminal or the SDK version is incompatible</strong></summary>
+
+For `flutter: command not found`, add the Flutter SDK’s `bin` directory to your `PATH`. Open a new terminal and restart IntelliJ. Compare `flutter --version` in both terminals. [CI](.github/workflows/flutter.yml) uses Flutter 3.50.3. The [locked packages](app/pubspec.lock) require at least Flutter 3.47.0 and Dart 3.13.0. After switching SDKs, run `flutter pub get` again in `app/`.
+
+</details>
+
+<details>
+<summary><strong>Package resolution fails at jonas_theme</strong></summary>
+
+[Jonas Theme](#integrating-jonas-theme) comes from a separate Git repository. Check that Git is available with `git --version`, then run `git ls-remote https://github.com/jonasermert/Blog-App.git HEAD`. A successful check prints a commit ID followed by `HEAD`. If the check fails, verify network and Git access. Run `flutter pub get` again, keeping the pinned revision in the package file.
+
+</details>
+
+<details>
+<summary><strong>The Android emulator is missing or Flutter launches the wrong device</strong></summary>
+
+Start a virtual device in Android Studio’s **Device Manager** and wait for the Android home screen. Check `adb devices` and `flutter devices`. For multiple targets, run a command such as `flutter run -d emulator-5554`, replacing the example ID with the one listed. If a USB device shows `unauthorized`, unlock it and approve the debugging prompt for your computer.
+
+</details>
+
+<details>
+<summary><strong>The Android build reports an incompatible Java version</strong></summary>
+
+Check which Java installation Flutter uses under **Android toolchain** in `flutter doctor -v`. Compare it with the Gradle JDK in IntelliJ. The [Android build](app/android/app/build.gradle.kts) and CI use Java 17. If the selected version is incompatible, select a JDK 17 installation and check again. If Android licenses are missing, review them with `flutter doctor --android-licenses`.
+
+</details>
+
+<details>
+<summary><strong>The iOS Simulator is missing from the device list</strong></summary>
+
+On macOS, open Xcode and finish its initial setup. Run `open -a Simulator`. If `xcrun simctl list devices available` lists no available iPhone, check for an installed iOS runtime under **Xcode → Settings → Components**. Open a simulated iPhone, wait for the home screen, then run `flutter devices` again and select the iPhone in IntelliJ.
+
+</details>
+
+<details>
+<summary><strong>The app opens the standalone demo or reports “Connection refused”</strong></summary>
+
+The [server demo](#sign-in-and-roles) requires a fresh launch in debug mode. Set **Additional run args** in the Flutter run configuration to `--dart-define=MEDIFLOW_SYNC=true` or run `flutter run --dart-define=MEDIFLOW_SYNC=true` from `app/`. Hot reload cannot apply this startup flag.
+
+For connection errors, run `docker compose ps` and `bash tool/smoke.sh` from `backend/` first. If the smoke test passes, restore Android port forwarding with `adb reverse tcp:8082 tcp:8082`. Skip this step on the iOS Simulator. The standalone demo works without a server.
+
+</details>
+
+For further help, see the Flutter guides for [IntelliJ IDEA](https://docs.flutter.dev/tools/android-studio), [Android](https://docs.flutter.dev/platform-integration/android/setup) and [iOS](https://docs.flutter.dev/platform-integration/ios/setup).
 
 ### Sign-in and roles
 
