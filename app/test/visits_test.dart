@@ -19,6 +19,7 @@ void main() {
       addTearDown(() => dir.delete(recursive: true));
       final file = File('${dir.path}/old.db');
       final old = Practice(NativeDatabase(file));
+      await old.customStatement('DROP TABLE handovers');
       await old.customStatement('DROP TABLE visits');
       await old.customStatement('PRAGMA user_version=11');
       await old.close();
