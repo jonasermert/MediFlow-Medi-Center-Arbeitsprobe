@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show MigrationStrategy;
@@ -30,6 +31,8 @@ class _Api implements ReservationApi {
   bool offline = false;
   final sent = <ReservationRequest>[];
   ReservationReply reply = ReservationReply.confirmed;
+  Completer<void>? submitStarted;
+  Completer<void>? submitHold;
 
   @override
   Future<Map<String, Set<String>>> occupied(DateTime day) async {
@@ -43,6 +46,11 @@ class _Api implements ReservationApi {
   @override
   Future<ReservationReply> submit(ReservationRequest request) async {
     sent.add(request);
+    final started = submitStarted;
+    if (started != null && !started.isCompleted) {
+      started.complete();
+    }
+    await submitHold?.future;
     if (offline) throw const SocketException('offline');
     return request.cancel ? ReservationReply.cancelled : reply;
   }
@@ -166,6 +174,37 @@ void main() {
       expect(api.sent.last.cancel, isTrue);
       expect(api.sent.last.id, api.sent.first.id);
       expect(api.sent.last.site, 'center');
+      expect(await db.appointments(), isEmpty);
+    },
+  );
+
+  test(
+    'eine Absage während der Reservierung übersteht eine verspätete Zusage',
+    () async {
+      final api = _Api()
+        ..submitStarted = Completer<void>()
+        ..submitHold = Completer<void>();
+      final c = _desk(api);
+      final db = c.read(databaseProvider);
+      final start = _tomorrow();
+      await db.createAppointment('Demo', start, sync: true);
+      final worker = c.read(reservationSyncProvider.notifier);
+      final uploading = worker.run();
+      await api.submitStarted!.future;
+
+      final item = (await db.appointments()).single;
+      expect(await db.cancelAppointment(item.id), isTrue);
+      api.submitHold!.complete();
+      await uploading;
+
+      expect((await db.appointments()).single.status, BookingStatus.cancelling);
+      final requestId = api.sent.single.id;
+      expect(api.sent.single.cancel, isFalse);
+
+      await worker.run();
+
+      expect(api.sent.last.cancel, isTrue);
+      expect(api.sent.last.id, requestId);
       expect(await db.appointments(), isEmpty);
     },
   );
