@@ -6,3 +6,7 @@
 !config/development.yaml
 !knowledge/
 !knowledge/handbook.json
+!tool/
+!tool/handbook_edit.dart
+!editorial/
+!editorial/versions.json
