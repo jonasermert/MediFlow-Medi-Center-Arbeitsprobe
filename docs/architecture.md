@@ -30,3 +30,11 @@ Each local database now owns a staff directory. Optional foreign keys link tasks
 A local reminder is opt-in. The platform channel receives a site and appointment identifier plus a timestamp. Notifications omit titles and aliases. The device may delay delivery. Android inexact alarms are not restored after reboot. Logging out does not clear scheduled reminders. Test permission denial, cancellation and delivery on a physical device.
 
 The separate Docker stack serves synthetic totals and cannot read the device databases. Its fixtures are reset when PostgreSQL stops.
+
+## Adaptive directory and booking
+
+The [directory workspace](../app/lib/features/patients/screen.dart) keeps the query and selected profile ID above the layout switch. At 640 logical pixels of content width, the directory and profile share a row. A narrower view shows the selected profile until the user goes back. Changing sites replaces the workspace so an ID from one database cannot select an unrelated profile in the other.
+
+A name search ignores case. A leading `#` requests an exact numeric ID. Rows have a fixed extent at standard text sizes and use their intrinsic content height for large text. The [directory tests](../app/test/directory_test.dart) cover duplicate names, resizing, booking, deletion, guest access and site changes.
+
+The calendar and profile share a [booking dialog](../app/lib/features/booking.dart). The profile entry point fixes the patient ID. The calendar keeps assignment optional. The dialog excludes occupied slots, and the database uniqueness constraint handles conflicting writes. No schema change is required.
