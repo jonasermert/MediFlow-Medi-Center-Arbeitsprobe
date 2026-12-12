@@ -8,7 +8,9 @@ export 'session.dart';
 export 'reservation_store.dart'
     show
         Appointment,
+        AppointmentProgress,
         AppointmentSeriesScope,
+        AppointmentStatusChange,
         AppointmentWaitlistEntry,
         AppointmentWaitlistState,
         BookingStatus;
@@ -24,6 +26,12 @@ final appointmentsProvider = FutureProvider<List<Appointment>>((ref) {
   ref.watch(reservationSyncProvider.select((s) => s.revision));
   return ref.watch(databaseProvider).appointments();
 });
+
+final appointmentStatusHistoryProvider =
+    FutureProvider.family<List<AppointmentStatusChange>, int>((ref, id) {
+      if (ref.watch(reservationApiProvider) != null) return const [];
+      return ref.watch(databaseProvider).appointmentStatusHistory(id);
+    });
 
 final appointmentWaitlistProvider =
     FutureProvider<List<AppointmentWaitlistEntry>>((ref) async {
@@ -113,6 +121,14 @@ class Workspace {
     if (ref.read(reservationApiProvider) != null) {
       throw const FormatException(
         'Die Termin-Warteliste ist nur in der lokalen Demo verfügbar',
+      );
+    }
+  }
+
+  void _ensureLocalAppointmentProgress() {
+    if (ref.read(reservationApiProvider) != null) {
+      throw const FormatException(
+        'Der Terminstatus-Verlauf ist nur in der lokalen Demo verfügbar',
       );
     }
   }
@@ -223,6 +239,25 @@ class Workspace {
       scope: scope,
     );
     if (saved) _refreshBookings();
+    return saved;
+  }
+
+  Future<bool> updateAppointmentProgress(
+    int appointmentId,
+    AppointmentProgress progress,
+  ) async {
+    _ensureLocalAppointmentProgress();
+    final actor = ref.read(sessionProvider).role?.label;
+    if (actor == null) throw StateError('Keine aktive Demo-Rolle');
+    final saved = await _db.updateAppointmentProgress(
+      appointmentId,
+      progress,
+      actor: actor,
+    );
+    if (saved) {
+      _refreshBookings();
+      ref.invalidate(appointmentStatusHistoryProvider(appointmentId));
+    }
     return saved;
   }
 

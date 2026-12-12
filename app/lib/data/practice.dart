@@ -26,6 +26,28 @@ class Practice extends GeneratedDatabase {
     );
   }
 
+  Future<void> _addAppointmentProgress() async {
+    await customStatement(
+      "ALTER TABLE appointments ADD COLUMN progress_state TEXT NOT NULL DEFAULT 'scheduled' CHECK(progress_state IN ('scheduled','arrived','in_progress','completed'))",
+    );
+    // Keep status events when appointment rows are replaced or removed.
+    await customStatement("""
+      CREATE TABLE appointment_status_history(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        appointment_id INTEGER NOT NULL,
+        previous_state TEXT NOT NULL
+          CHECK(previous_state IN ('scheduled','arrived','in_progress','completed')),
+        new_state TEXT NOT NULL
+          CHECK(new_state IN ('scheduled','arrived','in_progress','completed')),
+        actor TEXT NOT NULL,
+        changed_at INTEGER NOT NULL
+      )
+    """);
+    await customStatement(
+      'CREATE INDEX appointment_status_history_order ON appointment_status_history(appointment_id,changed_at,id)',
+    );
+  }
+
   Future<void> _addOperations() async {
     await customStatement(
       'CREATE TABLE appointments(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, start INTEGER NOT NULL UNIQUE)',
@@ -202,7 +224,7 @@ class Practice extends GeneratedDatabase {
   }
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   Iterable<TableInfo<Table, dynamic>> get allTables => const [];
@@ -222,6 +244,7 @@ class Practice extends GeneratedDatabase {
       if (from < 8) await _addAppointmentDurations();
       if (from < 9) await _addAppointmentSeries();
       if (from < 10) await _addAppointmentWaitlist();
+      if (from < 11) await _addAppointmentProgress();
     }),
     onCreate: (_) async {
       await _addOperations();
@@ -245,6 +268,7 @@ class Practice extends GeneratedDatabase {
       await _addAppointmentDurations();
       await _addAppointmentSeries();
       await _addAppointmentWaitlist();
+      await _addAppointmentProgress();
     },
   );
 
