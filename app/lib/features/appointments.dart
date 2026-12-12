@@ -9,6 +9,7 @@ import '../data/workspace.dart';
 import 'booking.dart';
 import 'reminders.dart';
 import 'site_availability.dart';
+import 'appointments/status_history.dart';
 import 'appointments/waitlist.dart';
 
 class AppointmentsScreen extends ConsumerStatefulWidget {
@@ -184,6 +185,30 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
       notify('Vormerkung fehlgeschlagen. Bitte erneut versuchen.');
     }
   }
+
+  Future<void> updateProgress(
+    Appointment item,
+    AppointmentProgress progress,
+  ) async {
+    try {
+      final saved = await ref
+          .read(workspaceProvider)
+          .updateAppointmentProgress(item.id, progress);
+      if (!mounted) return;
+      notify(
+        saved
+            ? 'Terminstatus geändert: ${progress.label}'
+            : 'Der Terminstatus hat sich geändert. Bitte erneut laden.',
+      );
+    } catch (_) {
+      notify('Terminstatus konnte nicht geändert werden.');
+    }
+  }
+
+  Future<void> showProgressHistory(Appointment item) => showDialog<void>(
+    context: context,
+    builder: (_) => AppointmentStatusHistoryDialog(item: item),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -400,6 +425,14 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                                       item.start.isAfter(DateTime.now())
                                 ? () => requestConfirmation(item)
                                 : null,
+                            onProgressChange:
+                                editable && !network && item.status.scheduled
+                                ? (progress) => updateProgress(item, progress)
+                                : null,
+                            onShowProgressHistory:
+                                !network && item.status.scheduled
+                                ? () => showProgressHistory(item)
+                                : null,
                           ),
                       ],
                     );
@@ -422,6 +455,8 @@ class _AppointmentCard extends StatelessWidget {
     required this.onEdit,
     required this.onCancel,
     required this.onRetry,
+    required this.onProgressChange,
+    required this.onShowProgressHistory,
   });
 
   final Appointment item;
@@ -430,6 +465,8 @@ class _AppointmentCard extends StatelessWidget {
   final VoidCallback? onEdit;
   final VoidCallback? onCancel;
   final VoidCallback? onRetry;
+  final ValueChanged<AppointmentProgress>? onProgressChange;
+  final VoidCallback? onShowProgressHistory;
 
   @override
   Widget build(BuildContext context) {
@@ -487,6 +524,32 @@ class _AppointmentCard extends StatelessWidget {
               Text(
                 'Wöchentliche Serie · ${item.seriesIndex}/${item.seriesCount}',
                 style: theme.textTheme.bodySmall,
+              ),
+            if (onShowProgressHistory != null)
+              Row(
+                children: [
+                  if (onProgressChange == null)
+                    Chip(label: Text(item.progress.label))
+                  else
+                    PopupMenuButton<AppointmentProgress>(
+                      tooltip: 'Ablaufstatus ändern',
+                      onSelected: onProgressChange,
+                      itemBuilder: (_) => [
+                        for (final progress in AppointmentProgress.values)
+                          PopupMenuItem(
+                            value: progress,
+                            enabled: progress != item.progress,
+                            child: Text(progress.label),
+                          ),
+                      ],
+                      child: Chip(label: Text(item.progress.label)),
+                    ),
+                  IconButton(
+                    tooltip: 'Statusverlauf anzeigen',
+                    onPressed: onShowProgressHistory,
+                    icon: const Icon(Icons.history),
+                  ),
+                ],
               ),
             if (alias != null) Text(alias!),
             if (staffName != null) Text('Mitarbeitende: $staffName'),

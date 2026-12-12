@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/practice.dart';
 import '../../data/reservation_sync.dart';
 import '../../data/workspace.dart';
+import '../appointments/status_history.dart';
 import '../booking.dart';
 
 class PatientProfile extends ConsumerWidget {
@@ -178,6 +179,7 @@ class _Booking extends ConsumerWidget {
         item.status.needsNewTime &&
         ref.watch(sessionProvider).canEdit &&
         ref.watch(reservationApiProvider) != null;
+    final local = ref.watch(reservationApiProvider) == null;
     String pad(int n) => n.toString().padLeft(2, '0');
     return Card.filled(
       child: ListTile(
@@ -188,15 +190,30 @@ class _Booking extends ConsumerWidget {
             '${pad(time.day)}.${pad(time.month)}.${time.year} · ${pad(time.hour)}:${pad(time.minute)}–${pad(end.hour)}:${pad(end.minute)} Uhr · ${item.durationMinutes} Minuten',
             if (staffName != null) 'Mitarbeitende: $staffName',
             item.status.label,
+            if (local && item.status.scheduled)
+              'Ablaufstatus: ${item.progress.label}',
           ].join('\n'),
         ),
         onTap: canRetry ? () => chooseReplacement(context, ref, item) : null,
-        trailing: canRetry
-            ? const Icon(
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (canRetry)
+              const Icon(
                 Icons.edit_calendar_outlined,
                 semanticLabel: 'Neue Zeit wählen',
-              )
-            : null,
+              ),
+            if (local && item.status.scheduled)
+              IconButton(
+                tooltip: 'Statusverlauf anzeigen',
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => AppointmentStatusHistoryDialog(item: item),
+                ),
+                icon: const Icon(Icons.history),
+              ),
+          ],
+        ),
       ),
     );
   }
