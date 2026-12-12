@@ -27,3 +27,25 @@ doc/api/
 
 .flutter-plugins
 .flutter-plugins-dependencies
+
+!app/pubspec.lock
+.dart_tool/
+build/
+.idea/
+*.iml
+.DS_Store
+.env*
+*.jks
+*.keystore
+*.p12
+*.pem
+key.properties
+local.properties
+google-services.json
+GoogleService-Info.plist
+firebase_options.dart
+.flutter-plugins*
+**/Pods/
+**/.gradle/
+**/ephemeral/
+session-logs/raw/
