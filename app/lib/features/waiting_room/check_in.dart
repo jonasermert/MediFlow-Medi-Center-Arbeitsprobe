@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/booking_clock.dart';
 import '../../data/practice.dart';
 import '../../data/visits.dart';
+import '../../data/visit_sync.dart';
 import '../../data/visit_controller.dart';
 import '../../data/workspace.dart';
 import '../../domain/booking_schedule.dart';
@@ -12,6 +13,8 @@ class VisitPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final visits = ref.watch(visitsProvider);
+    final sync = ref.watch(visitSyncProvider);
+    final now = ref.watch(bookingNowProvider);
     final session = ref.watch(sessionProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -24,6 +27,47 @@ class VisitPanel extends ConsumerWidget {
             builder: (_) => _CheckIn(session),
           ),
         ),
+        if (session.grant != null) ...[
+          if (sync.hasError)
+            TextButton(
+              onPressed: () => ref.invalidate(visitSyncProvider),
+              child: const Text('Abgleich unterbrochen · Erneut versuchen'),
+            )
+          else if (sync.isLoading)
+            const LinearProgressIndicator()
+          else
+            const Text('Automatischer Abgleich alle 8 Sekunden'),
+          for (final c in sync.value ?? const <VisitConflict>[])
+            Card(
+              child: ListTile(
+                title: Text('Konflikt · ${c.local.code}'),
+                subtitle: Text(
+                  'Lokal: ${c.local.stage.label}, ${c.local.area.label}\nServer: ${VisitStage.values.byName(c.remote["stage"]).label}, ${VisitArea.values.byName(c.remote["area"]).label} · ${c.remote["calls"]} Aufrufe · Vorrang ${c.remote["priority"] ? "ja" : "nein"}',
+                ),
+                onTap: null,
+                trailing: null,
+              ),
+            ),
+          for (final c in sync.value ?? const <VisitConflict>[])
+            TextButton(
+              onPressed: sync.isLoading
+                  ? null
+                  : () async {
+                      try {
+                        await ref.read(acceptVisitProvider)(c);
+                      } catch (_) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Konflikt bleibt offen.'),
+                            ),
+                          );
+                        }
+                      }
+                    },
+              child: Text('Serverstand für ${c.local.code} übernehmen'),
+            ),
+        ],
         visits.when(
           loading: () => const LinearProgressIndicator(),
           error: (_, _) => TextButton(
@@ -32,6 +76,18 @@ class VisitPanel extends ConsumerWidget {
           ),
           data: (items) => Column(
             children: [
+              if (items.isNotEmpty) ...[
+                if (averageWait(items, now) case final minutes?)
+                  Text(
+                    'Ø Wartezeit · $minutes Min.',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                for (final area in VisitArea.values)
+                  Text(
+                    '${area.label} · ${items.where((v) => v.area == area && v.stage == VisitStage.waiting).length} wartend',
+                  ),
+                const Text('Vorrang dient nur der Organisation.'),
+              ],
               for (final visit in items)
                 _VisitCard(visit, key: ValueKey(visit.id)),
             ],
@@ -48,9 +104,17 @@ class _VisitCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final controller = ref.watch(visitControllerProvider);
-    Future<void> change(VisitStage next) async {
+    Future<void> change(
+      VisitStage next, {
+      VisitArea? area,
+      bool? priority,
+    }) async {
       try {
-        await controller.advance(visit, next);
+        if (area != null || priority != null) {
+          await controller.organize(visit, area: area, priority: priority);
+        } else {
+          await controller.advance(visit, next);
+        }
       } catch (e) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -82,20 +146,55 @@ class _VisitCard extends ConsumerWidget {
             Text(
               '${visit.area.label} · seit ${slotKey(visit.arrived).substring(11)} Uhr',
             ),
-            Wrap(
-              spacing: 8,
-              children: [
-                FilledButton.tonal(
-                  onPressed: () => change(next),
-                  child: Text(label),
-                ),
-                if (visit.stage == VisitStage.waiting)
-                  TextButton(
-                    onPressed: () => change(VisitStage.voided),
-                    child: const Text('Check-in zurücknehmen'),
+            if (visit.stage == VisitStage.waiting)
+              Text(
+                'Wartezeit · ${visit.minutesAt(ref.watch(bookingNowProvider))} Min.',
+              ),
+            if (visit.calls > 0) Text('Aufrufe · ${visit.calls}'),
+            if (visit.priority) const Text('Organisatorischer Vorrang'),
+            if (visit.conflict)
+              const Text('Abgleichkonflikt')
+            else
+              Wrap(
+                spacing: 8,
+                children: [
+                  FilledButton.tonal(
+                    onPressed: () => change(next),
+                    child: Text(label),
                   ),
-              ],
-            ),
+                  if (visit.stage == VisitStage.called) ...[
+                    TextButton(
+                      onPressed: () => change(VisitStage.called),
+                      child: const Text('Erneut aufrufen'),
+                    ),
+                    TextButton(
+                      onPressed: () => change(VisitStage.absent),
+                      child: const Text('Nicht erschienen'),
+                    ),
+                  ],
+                  if (visit.stage != VisitStage.treating) ...[
+                    TextButton(
+                      onPressed: () =>
+                          change(visit.stage, priority: !visit.priority),
+                      child: Text(
+                        visit.priority ? 'Vorrang aufheben' : 'Vorrang geben',
+                      ),
+                    ),
+                    for (final area in VisitArea.values.where(
+                      (a) => a != visit.area,
+                    ))
+                      TextButton(
+                        onPressed: () => change(visit.stage, area: area),
+                        child: Text('In ${area.label} verschieben'),
+                      ),
+                  ],
+                  if (visit.stage == VisitStage.waiting)
+                    TextButton(
+                      onPressed: () => change(VisitStage.voided),
+                      child: const Text('Check-in zurücknehmen'),
+                    ),
+                ],
+              ),
           ],
         ),
       ),

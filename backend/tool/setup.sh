@@ -37,6 +37,7 @@ SQL
   cat db/003-accounts.sql
 } | docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d mediflow
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d mediflow < db/004-account-management.sql
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d mediflow < db/005-visits.sql
 if [[ ${MEDIFLOW_AI:-false} == true ]]; then
   docker compose --profile ai up --detach --wait ollama
   docker compose --profile ai exec -T ollama ollama pull qwen2.5:1.5b
