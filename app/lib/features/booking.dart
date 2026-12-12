@@ -94,6 +94,7 @@ Future<void> showBookingForm(
             draft.start,
             patientId: draft.patientId,
             staffId: draft.staffId,
+            durationMinutes: draft.durationMinutes,
           )
         : await workspace.retryBooking(retry, draft.start);
     if (saved && context.mounted) onSaved?.call(draft.start);
@@ -143,6 +144,7 @@ typedef BookingDraft = ({
   DateTime start,
   int? patientId,
   int? staffId,
+  int durationMinutes,
 });
 
 class BookingDialog extends StatefulWidget {
@@ -179,6 +181,15 @@ class _BookingDialogState extends State<BookingDialog> {
   DateTime? selected;
   int? patientId;
   int? selectedStaffId;
+  late int selectedDurationMinutes = widget.retry?.durationMinutes ?? 30;
+
+  bool _overlaps(DateTime slot, Appointment appointment) {
+    final slotEnd = slot.add(Duration(minutes: selectedDurationMinutes));
+    final appointmentEnd = appointment.start.add(
+      Duration(minutes: appointment.durationMinutes),
+    );
+    return slot.isBefore(appointmentEnd) && slotEnd.isAfter(appointment.start);
+  }
 
   @override
   void initState() {
@@ -191,28 +202,30 @@ class _BookingDialogState extends State<BookingDialog> {
   @override
   Widget build(BuildContext context) {
     final day = widget.day;
-    final occupied = widget.occupied.map((item) => item.start).toSet();
     final blocked = widget.connectedMode
         ? widget.availability?.occupied[widget.site] ?? const <String>{}
         : const <String>{};
     final now = DateTime.now();
     final checking = widget.connectedMode && widget.availability == null;
-    final slots = daySlots(day)
-        .where(
-          (slot) =>
-              (widget.localStaffMode
-                  ? selectedStaffId != null &&
-                        !widget.occupied.any(
-                          (item) =>
-                              item.start == slot &&
-                              (item.staffId == null ||
-                                  item.staffId == selectedStaffId),
-                        )
-                  : !occupied.contains(slot)) &&
-              !blocked.contains(slotKey(slot)) &&
-              slot.isAfter(now),
-        )
-        .toList();
+    final dayEnd = DateTime(day.year, day.month, day.day, 18);
+    final slots = daySlots(day).where((slot) {
+      final conflicts = widget.occupied.any(
+        (item) =>
+            _overlaps(slot, item) &&
+            (!widget.localStaffMode ||
+                item.staffId == null ||
+                item.staffId == selectedStaffId),
+      );
+      final staffSelected = !widget.localStaffMode || selectedStaffId != null;
+      final endsInTime = !slot
+          .add(Duration(minutes: selectedDurationMinutes))
+          .isAfter(dayEnd);
+      return staffSelected &&
+          !conflicts &&
+          !blocked.contains(slotKey(slot)) &&
+          slot.isAfter(now) &&
+          endsInTime;
+    }).toList();
     return AlertDialog(
       scrollable: true,
       title: Text('Termin am ${bookingDate(day)}'),
@@ -224,6 +237,7 @@ class _BookingDialogState extends State<BookingDialog> {
               children: [
                 if (widget.localStaffMode) ...[
                   DropdownButtonFormField<int>(
+                    key: const ValueKey('booking-staff'),
                     isExpanded: true,
                     initialValue: selectedStaffId,
                     decoration: const InputDecoration(
@@ -241,11 +255,27 @@ class _BookingDialogState extends State<BookingDialog> {
                       selected = null;
                     }),
                   ),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<int>(
+                    key: const ValueKey('booking-duration'),
+                    isExpanded: true,
+                    initialValue: selectedDurationMinutes,
+                    decoration: const InputDecoration(labelText: 'Termindauer'),
+                    items: const [
+                      DropdownMenuItem(value: 30, child: Text('30 Minuten')),
+                      DropdownMenuItem(value: 60, child: Text('60 Minuten')),
+                    ],
+                    onChanged: (duration) => setState(() {
+                      if (duration == null) return;
+                      selectedDurationMinutes = duration;
+                      selected = null;
+                    }),
+                  ),
                   const SizedBox(height: 12),
                 ],
                 if (slots.isEmpty)
                   const Text(
-                    'Keine freie Zeit mehr. Bitte einen anderen Tag oder ein anderes Teammitglied wählen.',
+                    'Keine passende Zeit für diese Dauer. Bitte einen anderen Tag oder ein anderes Teammitglied wählen.',
                   ),
                 if (widget.site case final Site site)
                   Text(
@@ -307,7 +337,7 @@ class _BookingDialogState extends State<BookingDialog> {
                   ),
                   const SizedBox(height: 16),
                 ],
-                const Text('Freie Zeiten · je 30 Minuten'),
+                const Text('Freie Startzeiten · 30-Minuten-Raster'),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -338,6 +368,7 @@ class _BookingDialogState extends State<BookingDialog> {
                     start: selected!,
                     patientId: widget.fixedPatient?.id ?? patientId,
                     staffId: widget.localStaffMode ? selectedStaffId : null,
+                    durationMinutes: selectedDurationMinutes,
                   )),
             child: Text(widget.connectedMode ? 'Vormerken' : 'Speichern'),
           ),

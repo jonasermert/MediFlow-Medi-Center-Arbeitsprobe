@@ -296,6 +296,7 @@ class _AppointmentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final status = item.status;
+    final end = item.start.add(Duration(minutes: item.durationMinutes));
     final color = status.needsNewTime
         ? theme.colorScheme.error
         : theme.colorScheme.primary;
@@ -315,7 +316,7 @@ class _AppointmentCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    '${bookingTime(item.start)} Uhr · 30 Minuten',
+                    '${bookingTime(item.start)}–${bookingTime(end)} Uhr · ${item.durationMinutes} Minuten',
                     style: theme.textTheme.labelLarge,
                   ),
                 ),

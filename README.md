@@ -794,7 +794,7 @@ Run the app without the server flag for this walkthrough. The built-in fixtures 
 1. **Start a shift.** Choose **Nürnberg Mitte** and **Empfang** (reception), then tap **Demo starten**. A fresh database has two waiting tickets, one called ticket and three profiles.
 2. **Call a ticket.** Open **Zur Warteliste**, call A12 and mark it complete. Use **Rückgängig** to undo the last change. Restarting keeps ticket status and resets undo history.
 3. **Find a profile.** Open **Patienten** and search for `Mira` or `#1`. IDs distinguish people with identical names. Select the profile and resize the window. The list and profile appear side by side when space allows. The selection and search text survive resizing.
-4. **Book directly.** Tap **Termin planen** in the profile. Choose a day, a fictional title, a team member and an available time. The saved booking appears in both the profile and the calendar. **Termine** also allows bookings without a linked profile. In the local demo each team member can take one appointment per half hour between 08:00 and 18:00; appointments from before this feature remain unassigned and block the time for everyone.
+4. **Book directly.** Tap **Termin planen** in the profile. Choose a day, a fictional title, a team member, a duration and an available start time. The saved booking appears in both the profile and the calendar. **Termine** also allows bookings without a linked profile. In the local demo choose 30 or 60 minutes, starting on a 30-minute grid between 08:00 and 18:00.
 5. **Try reminders.** In **Termine**, find a booking more than 15 minutes away. Tap the bell to opt into a local reminder. The notification omits names and appointment titles. Cancelling a booking removes its scheduled reminder.
 6. **Assign a task.** Open **Aufgaben → Team**, create a fictional team member and assign a task. The overview shows unassigned tasks, team progress and the next seven days of appointments.
 7. **Check sites and roles.** Use the dashboard location icon to switch to **Nürnberg Nord**. Changes made in Mitte stay there. Sign out and choose **Gast** to check read-only access.
@@ -892,7 +892,7 @@ The [two-client CI test](app/tool/server_sync_test.dart) uses a disposable datab
 
 Bookings made without sync remain **Nur lokal**. For future appointments retained in older server demo files, use **Bestätigung anfragen** to request confirmation. Enable reminders again after confirmation. The weekly chart counts local and confirmed bookings.
 
-The standalone local demo additionally supports one appointment per team member and half-hour. Choose the member in the booking dialog. Appointments remain on that device and are not submitted to the server; connected/server bookings keep the existing site-wide reservation rules. Existing appointments migrate without a member assignment and continue to block that half-hour for all members.
+The standalone local demo supports 30- or 60-minute appointments, starting on a 30-minute grid. Overlapping appointments are blocked for the same team member; different people can be booked in parallel. Existing appointments migrate as 30 minutes. Unassigned legacy appointments block all team members. These bookings stay on the device; connected/server reservations keep their existing site-wide 30-minute rules.
 
 The demo uses Nürnberg wall time. Set both test devices to **Europe/Berlin**. Reservation requests send the site, time slot, action and an opaque random ID. Other devices only see occupied slots. See the [two-desk booking demo](backend/README.md#appointment-demo).
 
