@@ -44,7 +44,13 @@ Der [Profiltest](../app/integration_test/scroll_test.dart) rendert die echte Pat
 | Frame-Aufbau | 0,910 ms | 1,535 ms | 13,197 ms | 1 |
 | Rasterisierung | 47,612 ms | 49,654 ms | 62,360 ms | 132 |
 
-Die Rasterisierung verfehlte im ersten Lauf durchgehend das Flutter-Budget. Prüfe dieselbe Szene auf einem physischen Gerät, bevor du die Listenansicht optimierst. Der virtuelle Linux-Bildschirm und die Grafikpipeline eines Smartphones unterscheiden sich. Die beiden Stufen können parallel laufen und lassen sich nicht zu einer FPS-Zahl addieren.
+Die Rasterisierung verfehlte im ersten Lauf durchgehend das Flutter-Budget. Für eine Aussage zur mobilen Darstellung muss dieselbe Szene auf einem physischen Gerät laufen. Der virtuelle Linux-Bildschirm und die Grafikpipeline eines Smartphones unterscheiden sich. Die beiden Stufen können parallel laufen und lassen sich nicht zu einer FPS-Zahl addieren.
+
+### Vergleich mit der Kartei aus PR 8
+
+Bei Änderungen an der Kartei oder am Scrolltest und bei einem manuellen Start des Workflows prüft [scroll.sh](scroll.sh) zwei Versionen im selben CI-Job. Der Vergleich verwendet den [Merge von PR 8](https://github.com/jonasermert/medi-center-arbeitsprobe/commit/91b04b387af4a506e703f015848ff509540b7eee) und den aktuellen Stand. Beide verwenden das aktuelle Testskript, dasselbe Flutter-SDK, dieselbe Paketauflösung und ein Testfenster von 390 × 640 logischen Pixeln. Die Reihenfolge ist alt, neu, neu, alt. Bei anderen Änderungen misst der Job nur die aktuelle Fassung.
+
+Die [ersten vier Messungen](../session-logs/2026-12-12-06.md) zeigen die Zeit pro Frame und wie oft Flutter das Rasterbudget verfehlt hat. Vergleiche die Versionen innerhalb eines Jobs. Der ursprüngliche Linux-Lauf oben verwendete eine andere Fenstergröße. Der Test auf einem echten Gerät nutzt weiterhin die verfügbare Displayfläche.
 
 ## Ausführen
 
