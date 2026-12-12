@@ -7,6 +7,7 @@
 | [Rundgang durch die App](#rundgang) | [App walkthrough](#walkthrough) |
 | [Installation](#installation) | [Getting started](#getting-started) |
 | [Anmeldung und Rollen](#anmeldung-und-rollen) | [Sign-in and roles](#sign-in-and-roles) |
+| [Praxisassistent mit Quellen](#praxisassistent-mit-quellen) | [Practice assistant with sources](#practice-assistant-with-sources) |
 | [Wartezimmer abgleichen](#wartezimmer-abgleichen) | [Queue synchronization](#queue-synchronization) |
 | [Termine reservieren](#termine-reservieren) | [Appointment reservations](#appointment-reservations) |
 | [Wichtige Codefragmente](#wichtige-codefragmente) | [Key code excerpts](#key-code-excerpts) |
@@ -20,7 +21,7 @@
 
 **MediFlow ist meine Flutter-Arbeitsprobe für die Bewerbung beim Medic-Center Nürnberg.** Zwei Empfangsplätze wollen denselben Termin buchen. Während einer davon offline ist, vergibt der andere den letzten freien Platz. MediFlow hält beide Anfragen fest, zeigt den Konflikt nach dem Abgleich und bietet eine Ersatzzeit an. Dabei bleiben Titel und Profil auf dem jeweiligen Gerät.
 
-Für einen ersten Eindruck genügt die [lokale Flutter-App](#installation). Die [Server-Demo](#anmeldung-und-rollen) ergänzt Anmeldung, Standortrechte und den Abgleich über Serverpod und PostgreSQL. Die [Codebeispiele](#wichtige-codefragmente) zeigen, wie Flutter, Riverpod und Drift zusammenspielen.
+Für einen ersten Eindruck genügt die [lokale Flutter-App](#installation). Die [Server-Demo](#anmeldung-und-rollen) ergänzt Anmeldung, Standortrechte und den Abgleich über Serverpod und PostgreSQL. Der [Praxisassistent](#praxisassistent-mit-quellen) beantwortet Fragen aus dem fiktiven Handbuch des gewählten Standorts. Die [Codebeispiele](#wichtige-codefragmente) zeigen, wie Flutter, Riverpod und Drift zusammenspielen.
 
 Die Demo ist ein eigenständiges Bewerbungsprojekt. Sie bildet keine bestätigten internen Abläufe des Medic-Centers ab. **Bitte ausschließlich erfundene Daten verwenden.** Die SQLite-Dateien sind unverschlüsselt. In der lokalen Demo wird die Rolle frei gewählt. Die App ist für den klinischen Einsatz ungeeignet.
 
@@ -79,6 +80,36 @@ Die App übernimmt Rolle und Standorte beim Anmelden vom Server. **Eine Sitzung 
 
 **Beim Umstieg von PR 11** behält die Server-Demo die bisherigen Standortdateien einschließlich offener Reservierungen. Die lokale Demo startet mit eigenen Dateien und getrennten Erinnerungen. Der [Dienst](backend/README.md) verwendet HTTP auf dem lokalen Rechner. Lass ihn an `127.0.0.1` gebunden.
 
+### Praxisassistent mit Quellen
+
+**„Wann wird die Post abgeholt?“** Dieselbe Frage hat je nach Standort eine andere Antwort. Der Assistent durchsucht elf Abschnitte im [fiktiven Praxishandbuch](backend/knowledge/handbook.json). Öffne unter der Antwort die **Quelle**, um den vollständigen Abschnitt mit Standort, Kennung und Versionsdatum zu lesen. Die verwendeten Sätze sind hervorgehoben.
+
+| Frage | Anmeldung und Standort | Erwarteter Beleg |
+|---|---|---|
+| Wann wird die Post abgeholt? | `mitte` | M-02 · 13:30 Uhr |
+| Wann wird die Post abgeholt? | `nord` | N-02 · 14:30 Uhr |
+| Wer prüft den Monatsbericht? | `leitung` | L-01 · Praxisleitung |
+| Wer prüft den Monatsbericht? | `mitte` oder `nord` | Kein passender Beleg |
+| Wo ist die Bushaltestelle? | Jedes Praxiskonto | Kein passender Beleg |
+
+**So probierst du die lokale KI aus.** Starte im Repository-Stamm mit den [Voraussetzungen der Server-Demo](#anmeldung-und-rollen). Die Einrichtung lädt einmalig den Ollama-Container und das Sprachmodell [Qwen2.5 1.5B](https://ollama.com/library/qwen2.5:1.5b). Im iOS-Simulator entfällt der `adb`-Befehl.
+
+```sh
+(cd backend && MEDIFLOW_AI=true bash tool/setup.sh && bash tool/smoke.sh)
+adb reverse tcp:8082 tcp:8082
+cd app
+flutter pub get
+flutter run --dart-define=MEDIFLOW_SYNC=true
+```
+
+1. Melde dich mit `leitung` und dem lokal erzeugten Passwort an. Öffne **Praxisübersicht → Praxisassistent** und tippe auf die erste Beispielfrage.
+2. Klappe **Quelle · M-02** auf. Gehe zurück, wechsle in der Übersicht nach **Nürnberg Nord** und stelle dieselbe Frage erneut. Jetzt gilt **N-02**.
+3. Probiere eine eigene Frage mit höchstens 240 Zeichen aus. **Verlauf löschen** entfernt die sichtbaren Fragen und Antworten. Der Verlauf bleibt nur in dieser Ansicht. Jede Anfrage enthält ausschließlich die aktuelle Frage und den gewählten Standort als Nutzdaten.
+
+**So liest du das Ergebnis.** Bei **Lokale KI** stellt das Modell die Antwort aus wörtlich belegten Sätzen zusammen. Beim normalen [Serverstart](#anmeldung-und-rollen) erhältst du unter **Dokumentensuche** die vollständigen Treffer. Ist das Modell nicht erreichbar oder liefert es unbelegte Sätze, erscheinen gekennzeichnete Originalauszüge. Ohne passenden Abschnitt entfällt der Modellaufruf. Die freie lokale Demo und der Gastzugang haben keinen Zugriff.
+
+Der Assistent beantwortet organisatorische Fragen auf Deutsch. Verwende ausschließlich fiktive Angaben. [Technischer Ablauf und Grenzen](docs/architecture.md#practice-assistant) · [Dienst starten und beenden](backend/README.md#local-assistant)
+
 ### Wartezimmer abgleichen
 
 Die [Server-Demo](#anmeldung-und-rollen) gleicht Ticketcode, Standort, Status und Version ab. Dieselbe Startoption aktiviert die [Terminreservierung](#termine-reservieren). Profile, Termintitel, Team und Aufgaben bleiben lokal.
@@ -104,6 +135,34 @@ Die Demo verwendet Nürnberger Ortszeit. Verwende auf beiden Testgeräten die Ze
 ### Wichtige Codefragmente
 
 Der Empfang in Nord öffnet ein Profil, bucht einen Termin und ruft ein Ticket auf. Was passiert auf dem Gerät, und welche Entscheidungen trifft der Server? Die folgenden Ausschnitte stammen direkt aus dem verlinkten Quellcode. [Ein Dart-Skript](tool/check_readme.dart) gleicht beide Sprachfassungen bei jedem Pull Request mit den Quelldateien ab.
+
+#### Wie belegt die KI ihre Antwort?
+
+Der Assistent kombiniert Dokumentensuche und Textgenerierung (**Retrieval-Augmented Generation**, kurz RAG). Die [Suche](backend/bin/handbook.dart) beschränkt zuerst die Abschnitte auf Standort und Rolle. Erst dann ermittelt sie, in wie vielen Abschnitten ein Begriff vorkommt.
+
+```dart
+final allowed = _sections.where((p) => p.readable(site, manager)).toList();
+final frequency = <String, int>{};
+for (final section in allowed) {
+  for (final word in section.words) {
+    frequency[word] = (frequency[word] ?? 0) + 1;
+  }
+}
+```
+
+Begriffe, die nur in wenigen Abschnitten stehen, erhalten mehr Gewicht. Der Vergleich der Wortvektoren liefert bis zu zwei Treffer. Diese Abschnitte und die aktuelle Frage bilden den Kontext für das [lokale Sprachmodell](backend/bin/ollama.dart). Für diese kleine Sammlung reicht eine Suche nach gewichteten Wörtern und hinterlegten Synonymen.
+
+Der [Server](backend/bin/handbook.dart) prüft jeden zurückgegebenen Satz gegen die tatsächlich gefundenen Abschnitte.
+
+```dart
+final selected = <Passage, List<String>>{};
+for (final quote in quotes) {
+  final source = evidence.singleWhere((p) => p.sentences.contains(quote));
+  (selected[source] ??= []).add(quote);
+}
+```
+
+`singleWhere` verlangt genau einen passenden Abschnitt. Eine erfundene Uhrzeit oder eine mehrdeutige Zuordnung verwirft die gesamte Modellantwort. Die App zeigt dann die Originalauszüge an. Diese **extraktive** Variante von RAG macht jede Aussage nachprüfbar. Ob der gewählte Satz die Frage vollständig beantwortet, prüft der Leser am Kontext.
 
 #### Wie bleibt das Profil beim Aufklappen sichtbar?
 
@@ -238,11 +297,11 @@ flowchart TD
   Queue --> Call["Aufrufen und abschließen"]
   Tasks --> Filter["Offen und erledigt"]
   Tasks --> Team["Team und Zuweisung"]
-  Home -.-> Assistant["Geplanter Assistent"]
-  Assistant -.-> Docs["Dokumentensuche"]
+  Home -->|Praxiskonto| Assistant["Praxisassistent"]
+  Assistant --> Docs["Handbuch und Quellen"]
 ```
 
-**Datenfluss.** Die App schreibt über Drift in die lokale Datei des ausgewählten Standorts. Der optionale Abgleich verbindet die Warteliste und die Terminreservierung mit dem Demo-Dienst. Gestrichelte Verbindungen zeigen geplante Erweiterungen.
+**Datenfluss.** Die App schreibt über Drift in die lokale Datei des ausgewählten Standorts. Die Server-Demo ergänzt den Abgleich von Tickets und Reservierungen sowie den Zugriff auf das Praxishandbuch. Gestrichelte Verbindungen zeigen geplante Erweiterungen.
 
 ```mermaid
 flowchart TD
@@ -251,12 +310,13 @@ flowchart TD
   State --> Logic["Controller und Dienste"]
   Logic --> Local["Drift"]
   Local --> DB["SQLite pro Standort"]
-  Logic <--> Client["Tickets und Reservierungen"]
+  Logic <--> Client["Tickets, Reservierungen und Fragen"]
   Client <--> Server["Serverpod"]
   Server --> Auth["Sitzung und Standort prüfen"]
   Auth --> PG["PostgreSQL"]
   Server -.-> Cache["Redis"]
-  Server -.-> AI["KI-Dienst"]
+  Auth --> KB["Freigegebene Abschnitte"]
+  KB --> AI["Lokales Modell bei aktivierter KI"]
 ```
 
 <details>
@@ -308,26 +368,31 @@ flowchart TD
 </details>
 
 <details>
-<summary>Geplant · Praxisassistent mit Quellenangaben</summary>
+<summary>Praxisassistent und Quellenprüfung</summary>
 
 ```mermaid
 flowchart TD
-  Chat["Flutter-Chat"] --> API["Dart-Backend"]
-  API --> Access{"Zugriff erlaubt?"}
+  Chat["Frage aus Flutter"] --> Access{"Konto und Standort erlaubt?"}
   Access -->|Nein| Deny["Anfrage ablehnen"]
-  Access -->|Ja| Search["Frage als Vektor abbilden"]
-  Search --> Index["Freigegebene Dokumente durchsuchen"]
-  Index --> Match{"Belege gefunden?"}
-  Match -->|Nein| Stop["Fehlende Belege melden"]
-  Match -->|Ja| Model["Antwort aus Belegen formulieren"]
-  Model --> Cite["Quellen zur Prüfung anzeigen"]
+  Access -->|Ja| Scope["Handbuch nach Rolle und Standort filtern"]
+  Scope --> Search["Wortvektoren vergleichen"]
+  Search --> Match{"Belege gefunden?"}
+  Match -->|Nein| Stop["Kein passender Beleg"]
+  Match -->|Ja| Enabled{"Lokale KI aktiv?"}
+  Enabled -->|Nein| Extract["Originalauszüge"]
+  Enabled -->|Ja| Model["Antwort aus Belegsätzen bilden"]
+  Model --> Check{"Jeder Satz eindeutig belegt?"}
+  Check -->|Nein oder Ausfall| Extract
+  Check -->|Ja| Answer["Geprüfte Sätze"]
+  Extract --> Cite["Quellen aufklappen"]
+  Answer --> Cite
 ```
 
 </details>
 
 ### Agenten und Dokumentation
 
-Die [Session-Logs](session-logs/) dokumentieren Aufträge, Entscheidungen und offene Prüfungen als bereinigte Zusammenfassungen. [Sitzung 09](session-logs/2026-12-12-09.md) dokumentiert die Anmeldung, die Zugriffsprüfung und den Abgleich der Codeausschnitte. [Sitzung 07](session-logs/2026-12-12-07.md) beschreibt den Offline-Abgleich der Tickets. [Sitzung 08](session-logs/2026-12-12-08.md) zeigt, wie die konkurrierenden Buchungen getestet wurden. Ein Beispiel für parallele Arbeit ist [Sitzung 04](session-logs/2026-12-12-04.md) mit einem koordinierenden Agenten und fünf spezialisierten Agenten. Die ursprüngliche Planung beschreibt 25 mögliche Rollen. Die tatsächliche Besetzung steht im jeweiligen Protokoll.
+Die [Session-Logs](session-logs/) dokumentieren Aufträge, Entscheidungen und offene Prüfungen als bereinigte Zusammenfassungen. [Sitzung 10](session-logs/2026-12-12-10.md) zeigt den automatisierten Test mit lokalem Sprachmodell und die Prüfung der Quellen. [Sitzung 09](session-logs/2026-12-12-09.md) dokumentiert die Anmeldung, die Zugriffsprüfung und den Abgleich der Codeausschnitte. [Sitzung 07](session-logs/2026-12-12-07.md) beschreibt den Offline-Abgleich der Tickets. [Sitzung 08](session-logs/2026-12-12-08.md) zeigt, wie die konkurrierenden Buchungen getestet wurden. Ein Beispiel für parallele Arbeit ist [Sitzung 04](session-logs/2026-12-12-04.md) mit einem koordinierenden Agenten und fünf spezialisierten Agenten. Die ursprüngliche Planung beschreibt 25 mögliche Rollen. Die tatsächliche Besetzung steht im jeweiligen Protokoll.
 
 <details>
 <summary>Ursprünglicher Plan · 25 Rollen und gemeinsame Prüfung</summary>
@@ -362,7 +427,7 @@ Für den Projektcode wurde keine Weiterverbreitungslizenz erteilt. Das App-Icon 
 
 **MediFlow is my Flutter work sample for Medic-Center Nürnberg.** Two reception desks try to book the same slot. While one is offline, the other secures the last opening. MediFlow saves both requests, shows the conflict after sync and offers a replacement time. Each device keeps the booking title and profile locally.
 
-Start with the [local Flutter app](#getting-started). The [server demo](#sign-in-and-roles) adds sign-in, site permissions and synchronization through Serverpod and PostgreSQL. The [code excerpts](#key-code-excerpts) show how Flutter, Riverpod and Drift work together.
+Start with the [local Flutter app](#getting-started). The [server demo](#sign-in-and-roles) adds sign-in, site permissions and synchronization through Serverpod and PostgreSQL. The [practice assistant](#practice-assistant-with-sources) answers questions using the selected site’s fictional handbook. The [code excerpts](#key-code-excerpts) show how Flutter, Riverpod and Drift work together.
 
 This independent application project does not describe verified internal procedures at Medic-Center. **Use fictional data only.** SQLite files are unencrypted. The local demo lets you choose a role freely. The app is unsuitable for clinical use. The walkthrough keeps the German labels shown in the app.
 
@@ -421,6 +486,36 @@ The server supplies the role and sites at sign-in. **Sessions last 30 minutes.**
 
 **Upgrading from PR 11** retains existing site files and pending reservations for the server demo. The local demo starts with separate files and reminder identifiers. The [service](backend/README.md) uses local HTTP. Keep it bound to `127.0.0.1`.
 
+### Practice assistant with sources
+
+**“Wann wird die Post abgeholt?”** The answer to “When is outgoing mail collected?” depends on the active site. The assistant searches eleven sections of a [fictional German handbook](backend/knowledge/handbook.json). Expand **Quelle** below an answer to see the full section, site, identifier and revision date. The sentences used in the answer are highlighted.
+
+| Question in the app | Account | Expected evidence |
+|---|---|---|
+| Wann wird die Post abgeholt? | `mitte` | M-02 · 13:30 |
+| Wann wird die Post abgeholt? | `nord` | N-02 · 14:30 |
+| Wer prüft den Monatsbericht? | `leitung` | L-01 · Practice manager |
+| Wer prüft den Monatsbericht? | `mitte` or `nord` | No matching evidence |
+| Wo ist die Bushaltestelle? | Any staff account | No matching evidence |
+
+**Trying the local model.** Start in the repository root with the [server demo prerequisites](#sign-in-and-roles). Setup downloads the Ollama container and [Qwen2.5 1.5B](https://ollama.com/library/qwen2.5:1.5b) on first use. Skip the `adb` step on an iOS simulator.
+
+```sh
+(cd backend && MEDIFLOW_AI=true bash tool/setup.sh && bash tool/smoke.sh)
+adb reverse tcp:8082 tcp:8082
+cd app
+flutter pub get
+flutter run --dart-define=MEDIFLOW_SYNC=true
+```
+
+1. Sign in as `leitung` with the locally generated password. Open **Praxisübersicht → Praxisassistent** and select the first example question.
+2. Expand **Quelle · M-02**. Go back, switch to **Nürnberg Nord** on the dashboard and ask the same question. The citation changes to **N-02**.
+3. Try a question of up to 240 characters. **Verlauf löschen** clears the visible history. The history lives only in this view. The request payload contains just the current question and site.
+
+**Reading the result.** With **Lokale KI**, the model builds an answer from verbatim evidence. The [standard server setup](#sign-in-and-roles) displays matching passages under **Dokumentensuche**. If the model is unavailable or returns unsupported text, the app labels the original extracts accordingly. With no relevant passage the model is skipped. Guests and the standalone demo have no assistant access.
+
+The assistant covers administrative questions in German. Use fictional data only. [Design and limits](docs/architecture.md#practice-assistant) · [Starting and stopping the service](backend/README.md#local-assistant)
+
 ### Queue synchronization
 
 The [server demo](#sign-in-and-roles) synchronizes site, ticket code, stage and version. The same flag enables [appointment reservations](#appointment-reservations). Profiles, booking titles, staff and tasks stay local.
@@ -446,6 +541,34 @@ The demo uses Nürnberg wall time. Set both test devices to **Europe/Berlin**. R
 ### Key code excerpts
 
 A receptionist in Nord opens a profile, books a slot and calls a ticket. What happens on the device, and which decisions belong to the server? Each excerpt below comes from the linked source. [A Dart script](tool/check_readme.dart) checks both translations against the source files on every pull request.
+
+#### How does the assistant support its answer?
+
+The assistant combines document retrieval and generation (**retrieval-augmented generation**, or RAG). The [retriever](backend/bin/handbook.dart) filters sections by site and role before calculating how many sections contain each term.
+
+```dart
+final allowed = _sections.where((p) => p.readable(site, manager)).toList();
+final frequency = <String, int>{};
+for (final section in allowed) {
+  for (final word in section.words) {
+    frequency[word] = (frequency[word] ?? 0) + 1;
+  }
+}
+```
+
+Rare terms carry more weight. Comparing word vectors returns up to two sections. These sections and the current question provide context for the [local model](backend/bin/ollama.dart). Weighted words and curated synonyms keep retrieval simple for this small collection.
+
+The [server](backend/bin/handbook.dart) checks each generated sentence against the retrieved passages.
+
+```dart
+final selected = <Passage, List<String>>{};
+for (final quote in quotes) {
+  final source = evidence.singleWhere((p) => p.sentences.contains(quote));
+  (selected[source] ??= []).add(quote);
+}
+```
+
+`singleWhere` requires exactly one matching passage. An invented time or ambiguous attribution discards the entire model response. The app displays the original extracts instead. This **extractive** approach makes each statement traceable. Readers can use the full passage to check whether the selected sentence answers the question completely.
 
 #### How does a profile stay open when the device unfolds?
 
@@ -580,11 +703,11 @@ flowchart TD
   Queue --> Call["Call and complete"]
   Tasks --> Filter["Open and completed"]
   Tasks --> Team["Team and assignments"]
-  Home -.-> Assistant["Planned assistant"]
-  Assistant -.-> Docs["Document search"]
+  Home -->|Staff account| Assistant["Practice assistant"]
+  Assistant --> Docs["Handbook and sources"]
 ```
 
-**Data flow.** Drift writes to the selected site's local file. Optional server calls synchronize tickets and reserve time slots. Dashed paths show proposed extensions.
+**Data flow.** Drift writes to the selected site's local file. The server demo synchronizes tickets, reserves time slots and serves the handbook. Dashed paths show proposed extensions.
 
 ```mermaid
 flowchart TD
@@ -593,12 +716,13 @@ flowchart TD
   State --> Logic["Controllers and services"]
   Logic --> Local["Drift"]
   Local --> DB["SQLite per site"]
-  Logic <--> Client["Tickets and reservations"]
+  Logic <--> Client["Tickets, reservations and questions"]
   Client <--> Server["Serverpod"]
   Server --> Auth["Check session and site"]
   Auth --> PG["PostgreSQL"]
   Server -.-> Cache["Redis"]
-  Server -.-> AI["AI service"]
+  Auth --> KB["Authorized passages"]
+  KB --> AI["Optional local model"]
 ```
 
 <details>
@@ -650,26 +774,31 @@ flowchart TD
 </details>
 
 <details>
-<summary>Planned · Practice assistant with sources</summary>
+<summary>Practice assistant and source verification</summary>
 
 ```mermaid
 flowchart TD
-  Chat["Flutter chat"] --> API["Dart backend"]
-  API --> Access{"Authorized?"}
-  Access -->|No| Deny["Reject"]
-  Access -->|Yes| Search["Embed question"]
-  Search --> Index["Search permitted documents"]
-  Index --> Match{"Evidence available?"}
-  Match -->|No| Stop["Report missing evidence"]
-  Match -->|Yes| Model["Generate grounded answer"]
-  Model --> Cite["Show sources for review"]
+  Chat["Question from Flutter"] --> Access{"Account and site allowed?"}
+  Access -->|No| Deny["Reject request"]
+  Access -->|Yes| Scope["Filter handbook by role and site"]
+  Scope --> Search["Compare word vectors"]
+  Search --> Match{"Evidence available?"}
+  Match -->|No| Stop["No matching evidence"]
+  Match -->|Yes| Enabled{"Local model enabled?"}
+  Enabled -->|No| Extract["Original extracts"]
+  Enabled -->|Yes| Model["Compose answer from evidence"]
+  Model --> Check{"Every sentence has a unique source?"}
+  Check -->|No or unavailable| Extract
+  Check -->|Yes| Answer["Verified sentences"]
+  Extract --> Cite["Expand source passages"]
+  Answer --> Cite
 ```
 
 </details>
 
 ### Agents and documentation
 
-The [session logs](session-logs/) contain sanitized summaries of assignments, decisions and outstanding checks. [Session 09](session-logs/2026-12-12-09.md) documents sign-in, access checks and verification of code excerpts. [Session 07](session-logs/2026-12-12-07.md) covers offline ticket sync. [Session 08](session-logs/2026-12-12-08.md) documents the concurrent booking tests. [Session 04](session-logs/2026-12-12-04.md) illustrates parallel work with one coordinator and five specialist agents. The original plan describes 25 possible roles. Each session record identifies the actual participants.
+The [session logs](session-logs/) contain sanitized summaries of assignments, decisions and outstanding checks. [Session 10](session-logs/2026-12-12-10.md) covers the local model test and source verification. [Session 09](session-logs/2026-12-12-09.md) documents sign-in, access checks and verification of code excerpts. [Session 07](session-logs/2026-12-12-07.md) covers offline ticket sync. [Session 08](session-logs/2026-12-12-08.md) documents the concurrent booking tests. [Session 04](session-logs/2026-12-12-04.md) illustrates parallel work with one coordinator and five specialist agents. The original plan describes 25 possible roles. Each session record identifies the actual participants.
 
 <details>
 <summary>Original plan · 25 roles and shared review</summary>

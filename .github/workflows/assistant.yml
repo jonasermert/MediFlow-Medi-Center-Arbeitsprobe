@@ -1,0 +1,39 @@
+name: Local RAG
+on:
+  pull_request:
+    paths:
+      - 'backend/bin/assistant_route.dart'
+      - 'backend/bin/handbook.dart'
+      - 'backend/bin/ollama.dart'
+      - 'backend/knowledge/**'
+      - 'backend/compose.yaml'
+      - 'backend/tool/check_assistant.sh'
+      - '.github/workflows/assistant.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ollama:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      MEDIFLOW_AI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash tool/setup.sh
+      - run: bash tool/smoke.sh
+      - name: Require a verified model answer, fail on search-only fallback
+        run: bash tool/check_assistant.sh
+      - name: Stop the model and require labeled source extracts
+        run: |
+          docker compose --profile ai stop ollama
+          bash tool/check_assistant.sh fallback
+      - if: failure()
+        run: docker compose --profile ai logs --tail 35 server ollama
+      - if: always()
+        run: docker compose --profile ai down --volumes

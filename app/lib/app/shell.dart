@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/appointments.dart';
+import '../features/assistant/screen.dart';
 import '../features/dashboard.dart';
 import '../features/patients/screen.dart';
 import '../features/tasks.dart';
@@ -17,6 +18,7 @@ const destinations = [
 
 final router = GoRouter(
   routes: [
+    GoRoute(path: '/assistant', builder: (_, _) => const AssistantScreen()),
     ShellRoute(
       builder: (context, state, child) {
         final index = destinations.indexWhere((d) => d.$1 == state.uri.path);

@@ -4,3 +4,5 @@
 !bin/*.dart
 !config/
 !config/development.yaml
+!knowledge/
+!knowledge/handbook.json
