@@ -1,0 +1,26 @@
+name: mediflow-demo
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: mediflow
+      POSTGRES_PASSWORD: ${DEMO_ADMIN_PASSWORD:?Run bash tool/setup.sh}
+      DEMO_READER_PASSWORD: ${DEMO_READER_PASSWORD:?Run bash tool/setup.sh}
+    volumes:
+      - ./db/001-demo.sql:/docker-entrypoint-initdb.d/001-demo.sql:ro
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "mediflow"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  server:
+    build: .
+    environment:
+      DEMO_READER_PASSWORD: ${DEMO_READER_PASSWORD:?Run bash tool/setup.sh}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8082:8082"
