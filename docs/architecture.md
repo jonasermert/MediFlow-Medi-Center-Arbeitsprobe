@@ -1,17 +1,16 @@
-# First delivery
+# Mobile practice workspace
 
-Reception staff need a quick overview of waiting and called tickets. This is a hypothetical workflow, not a description of Medic-Center operations.
+The dashboard and both lists read the same Riverpod providers. GoRouter owns the active route. The shell switches between bottom navigation and a rail at 720 logical pixels. The selected route survives a width change.
 
-The domain model permits waiting → called → completed. The screen only offers the next valid action. Undo restores one previous snapshot. A single Riverpod notifier owns all transitions. The only screen needs no routing layer yet.
+## Storage
 
-## Review on a phone
+The production entry point opens a local SQLite file through Drift in the application support directory. Tests use an in-memory database or a disposable file. Schema v1 seeds fictional aliases and anonymous tickets once. The two tables are deliberately independent. No patient name appears in the queue.
 
-1. Start with two waiting tickets and one called ticket.
-2. Call A12. Check that the waiting count drops to one.
-3. Complete A12. Verify that no further action is offered for it.
-4. Undo. A12 should be called again.
-5. Check large text and dark mode. Restart to reset the demo.
+Profile changes use bound SQL parameters and invalidate the list provider. Ticket updates commit before the controller publishes a new immutable snapshot. The controller serializes interaction by ignoring further taps while writing. Undo restores one previous stage in the current session.
 
-## Before extending the prototype
+## Review checklist
 
-Define staff permissions and conflict handling before sharing queues between devices. Use synthetic data throughout. A future server must validate transitions independently.
+- Check waiting → called → completed. A completed ticket has no action. Undo once and restart to verify persistence.
+- Try a whitespace-only alias, duplicate names, search with mixed case, cancel deletion, then confirm it. IDs distinguish duplicates.
+- Verify navigation on a narrow phone and a wide foldable in light and dark mode. Check large text and keyboard overlap on hardware.
+- Before any future schema change, add an upgrade path and test against an existing database. Never import real patient data.

@@ -8,7 +8,7 @@ import 'package:path_provider/path_provider.dart';
 typedef Patient = ({int id, String name});
 
 class Practice extends GeneratedDatabase {
-  Practice(QueryExecutor executor) : super(executor);
+  Practice(super.executor);
 
   static Future<Practice> open() async {
     final folder = await getApplicationSupportDirectory();

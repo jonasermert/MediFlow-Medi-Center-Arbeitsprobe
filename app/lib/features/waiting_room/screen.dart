@@ -17,8 +17,9 @@ class WaitingRoom extends ConsumerWidget {
         ),
       );
     }
-    if (!result.hasValue)
+    if (!result.hasValue) {
       return const Center(child: CircularProgressIndicator());
+    }
     final tickets = result.requireValue;
     final controller = ref.read(queueProvider.notifier);
     final theme = Theme.of(context);

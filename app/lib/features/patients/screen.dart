@@ -43,8 +43,9 @@ class _PatientsState extends ConsumerState<PatientsScreen> {
         ),
       ),
     );
-    if (result != null && mounted)
+    if (result != null && mounted) {
       await change((db) => db.save(result, id: patient?.id));
+    }
   }
 
   Future<void> change(Future<void> Function(Practice) action) async {
@@ -52,12 +53,13 @@ class _PatientsState extends ConsumerState<PatientsScreen> {
       await action(ref.read(databaseProvider));
       if (mounted) ref.invalidate(patientsProvider);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Änderung konnte nicht gespeichert werden.'),
           ),
         );
+      }
     }
   }
 
@@ -123,10 +125,11 @@ class _PatientsState extends ConsumerState<PatientsScreen> {
                       final rows = all
                           .where((p) => p.name.toLowerCase().contains(query))
                           .toList();
-                      if (rows.isEmpty)
+                      if (rows.isEmpty) {
                         return const Center(
                           child: Text('Keine passenden Profile'),
                         );
+                      }
                       return ListView.builder(
                         padding: const EdgeInsets.fromLTRB(12, 0, 12, 96),
                         itemCount: rows.length,
