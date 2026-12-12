@@ -5,18 +5,26 @@ import '../../data/reservation_sync.dart';
 import '../../data/session.dart';
 import '../waiting_room/sync.dart';
 
+/// Set the initial role before any widget reads the session.
+class _TourSession extends SessionController {
+  @override
+  Session build() {
+    super.build();
+    return const Session(Site.center, Role.reception);
+  }
+}
+
 /// No parent container: the app's file-backed databases and session stay
 /// outside the tour. The default databasesProvider owns fresh in-memory files.
 ProviderContainer createTourDesk(TourReservations reservations) {
-  final desk = ProviderContainer(
+  return ProviderContainer(
     overrides: [
+      sessionProvider.overrideWith(_TourSession.new),
       serverModeProvider.overrideWithValue(false),
       ticketApiProvider.overrideWithValue(null),
       reservationApiProvider.overrideWithValue(reservations),
     ],
   );
-  desk.read(sessionProvider.notifier).login(Site.center, Role.reception);
-  return desk;
 }
 
 /// Replaces the HTTP boundary only. The regular booking worker and Drift
