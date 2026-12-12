@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
-url=http://127.0.0.1:8082/api/summary
-curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-all-errors --max-time 4 "$url" |
+cd "$(dirname "$0")/.."
+source tool/session.sh
+status=$(curl -sS --retry 20 --retry-delay 2 --retry-all-errors --max-time 4 \
+  -o /dev/null -w '%{http_code}' "$service/session")
+test "$status" = 401
+start_session leitung
+trap 'end_session' EXIT
+session_request -fsS --max-time 5 "$service/summary" |
   jq -e '.source == "synthetic" and
     [.sites[].site] == ["center", "north"] and
     all(.sites[]; (.waiting + .called + .completed) == 3)'
-status=$(curl --silent --show-error --max-time 4 --request POST -o /dev/null -w '%{http_code}' "$url")
+status=$(session_request -sS --max-time 5 --request POST -o /dev/null -w '%{http_code}' "$service/summary")
 test "$status" = 405

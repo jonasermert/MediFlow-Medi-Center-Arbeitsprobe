@@ -19,15 +19,14 @@ abstract interface class ReservationApi {
 }
 
 class ServerpodReservations implements ReservationApi {
-  const ServerpodReservations({this.port = 8082});
-  final int port;
+  const ServerpodReservations(this.connection);
+  final SessionConnection connection;
   static const _path = '/api/reservations';
 
   @override
   Future<Map<String, Set<String>>> occupied(DateTime day) async {
     final key = dayKey(day);
-    final (_, json) = await demoRequest(
-      port: port,
+    final (_, json) = await connection.request(
       path: _path,
       query: {'day': key},
     );
@@ -52,8 +51,7 @@ class ServerpodReservations implements ReservationApi {
 
   @override
   Future<ReservationReply> submit(ReservationRequest request) async {
-    final (status, json) = await demoRequest(
-      port: port,
+    final (status, json) = await connection.request(
       path: _path,
       payload: {
         'id': request.id,

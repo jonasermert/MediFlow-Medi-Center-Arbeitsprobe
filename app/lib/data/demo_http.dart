@@ -5,6 +5,7 @@ import 'dart:io';
 Future<(int, Map<String, dynamic>)> demoRequest({
   required int port,
   required String path,
+  String? bearer,
   Map<String, String>? query,
   Map<String, Object>? payload,
 }) async {
@@ -16,6 +17,9 @@ Future<(int, Map<String, dynamic>)> demoRequest({
     final uri = Uri.http('127.0.0.1:$port', path, query);
     final request = await client.openUrl(payload == null ? 'GET' : 'POST', uri);
     request.followRedirects = false;
+    if (bearer != null) {
+      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $bearer');
+    }
     if (payload != null) {
       final bytes = utf8.encode(jsonEncode(payload));
       request.headers.contentType = ContentType.json;
@@ -24,6 +28,9 @@ Future<(int, Map<String, dynamic>)> demoRequest({
     }
     final response = await request.close();
     final status = response.statusCode;
+    if (status == HttpStatus.unauthorized || status == HttpStatus.forbidden) {
+      throw AccessDenied(status);
+    }
     if (status != HttpStatus.ok &&
         !(payload != null && status == HttpStatus.conflict)) {
       throw HttpException('Demo server returned $status');
@@ -42,5 +49,61 @@ Future<(int, Map<String, dynamic>)> demoRequest({
     return await send().timeout(timeout);
   } finally {
     client.close(force: true);
+  }
+}
+
+class AccessDenied implements Exception {
+  const AccessDenied(this.status);
+  final int status;
+}
+
+/// One in-memory connection per login. Old callbacks cannot close a new session.
+class SessionConnection {
+  SessionConnection(String token, this._onDenied) : _token = token;
+  String? _token;
+  final void Function() _onDenied;
+
+  Future<(int, Map<String, dynamic>)> request({
+    required String path,
+    Map<String, String>? query,
+    Map<String, Object>? payload,
+  }) async {
+    final token = _token;
+    if (token == null) throw const AccessDenied(401);
+    try {
+      final result = await demoRequest(
+        port: 8082,
+        path: path,
+        query: query,
+        payload: payload,
+        bearer: token,
+      );
+      if (_token == null) throw const AccessDenied(401);
+      return result;
+    } on AccessDenied {
+      if (_token != null) _onDenied();
+      rethrow;
+    }
+  }
+
+  void clear() => _token = null;
+
+  Future<bool> revoke() async {
+    final token = _token;
+    clear();
+    if (token == null) return true;
+    try {
+      await demoRequest(
+        port: 8082,
+        path: '/api/logout',
+        bearer: token,
+        payload: {},
+      );
+      return true;
+    } on AccessDenied {
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 }

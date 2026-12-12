@@ -5,6 +5,7 @@ import 'package:postgres/postgres.dart' as pg;
 import 'package:serverpod/protocol.dart' show Protocol;
 import 'package:serverpod/serverpod.dart';
 
+import 'access.dart';
 import 'queue_route.dart';
 import 'reservations_route.dart';
 
@@ -13,14 +14,19 @@ class WebOnly extends EndpointDispatch {
   void initializeEndpoints(Server server) {}
 }
 
-class SummaryRoute extends Route {
-  SummaryRoute(this.pool);
-  final pg.Pool pool;
+class SummaryRoute extends ProtectedRoute {
+  SummaryRoute(super.pool);
+  @override
+  bool get allowGuests => true;
 
   @override
-  Future<Result> handleCall(Session session, Request request) async {
+  Future<Result> authorized(AccountRequest context) async {
     final rows = await pool.execute(
-      'SELECT site, waiting, called, completed FROM queue_summary ORDER BY site',
+      pg.Sql.named("""
+        SELECT site, waiting, called, completed FROM queue_summary
+        WHERE (@scope='both' OR site=@scope) ORDER BY site
+      """),
+      parameters: {'scope': context.account.scope},
     );
     return Response.ok(
       body: Body.fromString(
@@ -47,7 +53,15 @@ Future<void> main(List<String> args) async {
       password: password,
     ),
   ], settings: pg.PoolSettings(sslMode: pg.SslMode.disable));
-  final pod = Serverpod(args, Protocol(), WebOnly());
+  final pod = Serverpod(
+    args,
+    Protocol(),
+    WebOnly(),
+    authenticationHandler: (_, token) => authenticateToken(pool, token),
+  );
+  pod.webServer.addRoute(LoginRoute(pool), '/api/login');
+  pod.webServer.addRoute(SessionRoute(pool), '/api/session');
+  pod.webServer.addRoute(SessionRoute(pool, logout: true), '/api/logout');
   pod.webServer.addRoute(SummaryRoute(pool), '/api/summary');
   pod.webServer.addRoute(QueueRoute(pool), '/api/queue');
   pod.webServer.addRoute(ReservationsRoute(pool), '/api/reservations');

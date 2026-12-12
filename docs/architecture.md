@@ -2,9 +2,21 @@
 
 The dashboard and both lists read the same Riverpod providers. GoRouter owns the active route. The shell switches between bottom navigation and a rail at 720 logical pixels. The selected route survives a width change.
 
+## Account and site boundaries
+
+In the default standalone build the role picker is a UI demonstration. The server build requires debug mode and `MEDIFLOW_SYNC=true`. These modes use different SQLite files and reminder keys. The connected build keeps the original files from the previous release, including outstanding reservations and their cancellation IDs. The standalone demo starts with a fresh dataset. Local data belongs to a site and is shared by staff with access to that site on the same device. The SQLite files are unencrypted.
+
+1. [Sign-in](../app/lib/features/server_login.dart) submits only a username and password. The [authentication handler](../backend/bin/access.dart) uses a PostgreSQL session row and an account join to build a Serverpod `AuthenticationInfo`. Expiry, role and site come from the server. Login and session responses carry `Cache-Control: no-store`.
+2. Each [protected route](../backend/bin/access.dart) rejects invalid sessions and checks the role. Queue reads and writes and reservation writes also check the requested site. Summary and availability queries filter by the account's site in SQL. The [account setup](../backend/db/003-accounts.sql) binds reception and guest accounts to one site. The manager can access both.
+3. The [session controller](../app/lib/data/session.dart) keeps a token in memory and starts a timer for the server deadline. A site change preserves that grant. Server guests enter a [separate view](../app/lib/features/guest_summary.dart) with three anonymous totals and no practice router. The local demo retains its read-only guest walkthrough.
+4. Sign-out immediately clears the app session and attempts server revocation. An offline sign-out cannot contact the server. The server session then expires at its original deadline. A restart always requires sign-in. On resume the app checks the deadline and asks the service for the current profile. During an outage, offline edits are possible until the deadline. The server remains authoritative when requests resume.
+5. The [HTTP connection](../app/lib/data/demo_http.dart) ends local access on 401 or 403. Old callbacks cannot close a newer session. Only sites granted to the current account participate in availability and reservation retries. A pending Mitte cancellation stays on disk while the Nord desk is signed in.
+
+Use the [role matrix](../README.md#sign-in-and-roles) for a manual check. [Flutter tests](../app/test/session_test.dart) exercise expiry, invalid site grants, scoped retries and the small-screen form. [Server tests](../backend/tool/check_access.sh) use actual HTTP requests, including attempts to submit a role during sign-in. The [server guide](../backend/README.md#sessions-and-permissions) describes the local-only deployment.
+
 ## Storage
 
-The production entry point opens a local SQLite file through Drift in the application support directory. Tests use an in-memory database or a disposable file. Schema v1 seeds fictional aliases and anonymous tickets once. The two tables are deliberately independent. No patient name appears in the queue.
+The Flutter entry point uses Drift to open separate SQLite files per site and demo mode in the application support directory. Tests use an in-memory database or a disposable file. Schema v1 seeds fictional aliases and anonymous tickets once. The two tables are deliberately independent. No patient name appears in the queue.
 
 Profile changes use bound SQL parameters and invalidate the list provider. Ticket updates commit before the controller publishes a new immutable snapshot. The controller serializes interaction by ignoring further taps while writing. Undo restores one previous stage in the current session.
 
@@ -17,7 +29,7 @@ Profile changes use bound SQL parameters and invalidate the list provider. Ticke
 
 ## Version 2 · site workspaces
 
-Mitte retains the original database filename. Nord opens a separate database. A migration adds tasks and appointments to existing files. The session selects one database. Logout clears the role. Roles are local UI demonstrations, not identity verification.
+Mitte retains the original database filename. Nord opens a separate database. A migration adds tasks and appointments to existing files. The session selects one database. Logout clears the role. The standalone demo uses a role picker. The connected build requires a server session.
 
 All appointments are fixed half-hour slots in device-local time. A unique start timestamp per database prevents concurrent duplicates. The demo has a single bookable resource per site. It does not handle different device time zones or recurring reservations.
 
@@ -41,7 +53,7 @@ The calendar and profile share a [booking dialog](../app/lib/features/booking.da
 
 ## Version 4 · offline queue synchronization
 
-The debug build opts in via `MEDIFLOW_SYNC=true`. The client talks to a loopback-only [Serverpod route](../backend/bin/queue_route.dart). The API transfers site, ticket code, stage and version. The site in the URL or body selects one of two synthetic queues. Site and role selection on the device are demo controls. The service has no user identity, authorization or clinical data model.
+The debug build opts in via `MEDIFLOW_SYNC=true`. The client talks to a loopback-only [Serverpod route](../backend/bin/queue_route.dart). The API transfers site, ticket code, stage and version. The site in the URL or body selects one of two synthetic queues. The server verifies access to that site for every request.
 
 ### Local writes and recovery
 
@@ -51,7 +63,7 @@ Each site has its own file. Both sites start with the same mobile seed at versio
 
 ### A sync cycle
 
-1. [QueueSync](../app/lib/features/waiting_room/sync.dart) starts one cycle per active reception session. A local change schedules a cycle after 250 ms. Successful cycles poll again after 20 seconds. An edit during an upload schedules a follow-up cycle.
+1. [QueueSync](../app/lib/features/waiting_room/sync.dart) starts one cycle per active staff session. A local change schedules a cycle after 250 ms. Successful cycles poll again after 20 seconds. An edit during an upload schedules a follow-up cycle.
 2. The [HTTP client](../app/lib/data/ticket_api.dart) checks the site, ticket set, valid stages and response size. Each request has a five-second timeout. The [store](../app/lib/data/ticket_store.dart) re-reads local rows inside a transaction when applying a response. Clean rows adopt remote state. Matching stages clear pending work, including a write whose acknowledgement was lost.
 3. Divergent pending edits with an outdated version preserve both stages. For other pending rows, PostgreSQL compares the version during the update. A simultaneous competing write returns the current row with HTTP 409. An undo during an upload remains pending against the acknowledged version.
 4. The user can accept the remote version or keep the local stage. Both actions verify the conflict shown on screen. Keeping the local stage rebases it on the displayed revision. A newer server edit can require another decision.
@@ -63,13 +75,13 @@ The [widget and storage tests](../app/test/queue_sync_test.dart) cover an upgrad
 
 ## Version 5 · reserving appointments
 
-The calendar compares the free half-hours at both sites. Choosing a site changes the active session before a booking is created. The profile entry point always uses its current site. Titles and patient IDs stay in the site's SQLite file. The server sees a request ID, the site, the local start time and a reserve or cancel action. Other devices receive only occupied times by site when they request the selected day.
+The calendar shows available half-hours for the sites granted to the signed-in account. Choosing a site changes the active session before a booking is created. The profile entry point always uses its current site. Titles and patient IDs stay in the site's SQLite file. The server sees a request ID, the site, the local start time and a reserve or cancel action. Other devices receive only occupied times by site when they request the selected day.
 
 ### Storage and transfer
 
 - The [migration](../app/lib/data/practice.dart) adds a state, a unique request ID and the original requested time. Existing bookings keep their IDs, titles and profile links. They stay local until the user explicitly requests confirmation.
 - The [local store](../app/lib/data/reservation_store.dart) saves a new pending request with a 128-bit random ID in the booking insert. The local unique start constraint still protects each file. The wire time is fixed when the request is created and reused for cancellation. Both sites use Europe/Berlin wall time. The demo assumes that the device uses the same zone.
-- The [worker](../app/lib/data/reservation_sync.dart) scans both files for the reception role on startup and after edits. It retries failures after 2, 4, 8, 16, 32 and then 60 seconds. Guest access and logout stop the worker. Requests already sent can still complete on the server. Retrying the same ID recovers the result.
+- The [worker](../app/lib/data/reservation_sync.dart) scans the authorized files on startup and after edits. Only the manager may scan both sites in server mode. It retries failures after 2, 4, 8, 16, 32 and then 60 seconds. Guest access and logout stop the worker. Requests already sent can still complete on the server. Retrying the same ID recovers the result.
 - The calendar merges locally occupied starts with the [server availability](../backend/bin/reservations_route.dart) for each day, refreshing every 30 seconds while the view is active. The server can become unavailable between reading and booking. Until the write succeeds a request is provisional.
 
 ### Booking states
