@@ -125,8 +125,9 @@ class SessionController extends Notifier<Session> {
 
   /// This role picker is only available in the separate local sandbox.
   void login(Site site, Role role) {
-    if (ref.read(serverModeProvider))
+    if (ref.read(serverModeProvider)) {
       throw StateError('Anmeldung erforderlich');
+    }
     state = Session(site, role);
   }
 

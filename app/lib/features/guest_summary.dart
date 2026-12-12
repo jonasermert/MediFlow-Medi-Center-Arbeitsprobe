@@ -7,8 +7,9 @@ typedef _Counts = ({int waiting, int called, int completed});
 
 final _summary = FutureProvider.autoDispose<_Counts>((ref) async {
   final session = ref.watch(sessionProvider);
-  if (!session.summaryOnly || session.expired)
+  if (!session.summaryOnly || session.expired) {
     throw StateError('Kein Gastzugang');
+  }
   final (_, body) = await session.grant!.connection.request(
     path: '/api/summary',
   );
