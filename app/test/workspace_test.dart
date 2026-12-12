@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mediflow/data/practice.dart';
 import 'package:mediflow/data/workspace.dart';
+import 'package:mediflow/domain/booking_schedule.dart';
 
 class LegacyDatabase extends Practice {
   LegacyDatabase(super.executor);
@@ -49,7 +50,8 @@ void main() {
       final session = c.read(sessionProvider.notifier);
       session.login(Site.center, Role.reception);
       final service = c.read(workspaceProvider);
-      final slot = DateTime(2027, 1, 5, 10);
+      final tomorrow = PracticeTime.midnight(PracticeTime.now(), offset: 1);
+      final slot = appointmentSchedule.slots(tomorrow).first;
       final booked = await Future.wait([
         service.book('A', slot),
         service.book('B', slot),

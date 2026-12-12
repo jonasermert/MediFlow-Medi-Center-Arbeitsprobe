@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/booking_clock.dart';
 import '../data/practice.dart';
 import '../data/workspace.dart';
 import 'charts.dart';
@@ -18,6 +19,7 @@ class Dashboard extends ConsumerWidget {
     final session = ref.watch(sessionProvider);
     final tasks = ref.watch(tasksProvider);
     final agenda = ref.watch(appointmentsProvider);
+    final now = ref.watch(bookingNowProvider);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Scaffold(
@@ -151,10 +153,8 @@ class Dashboard extends ConsumerWidget {
                       child: agenda.when(
                         loading: () => const LinearProgressIndicator(),
                         error: (_, _) => const Text('Termine nicht verfügbar'),
-                        data: (items) => AppointmentChart(
-                          today: DateTime.now(),
-                          items: items,
-                        ),
+                        data: (items) =>
+                            AppointmentChart(today: now, items: items),
                       ),
                     ),
                   ],

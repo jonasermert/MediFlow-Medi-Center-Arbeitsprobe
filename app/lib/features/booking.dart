@@ -1,10 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/booking_clock.dart';
 import '../data/practice.dart';
-import '../data/reservation_api.dart';
 import '../data/reservation_sync.dart';
 import '../data/workspace.dart';
+import '../domain/booking_schedule.dart';
 
 String _digits(int number) => number.toString().padLeft(2, '0');
 String bookingDate(DateTime day) =>
@@ -47,7 +48,7 @@ Future<void> showBookingForm(
     builder: (_) => Consumer(
       builder: (context, dialogRef, _) {
         final availability = dialogRef.watch(
-          dayAvailabilityProvider(DateUtils.dateOnly(day)),
+          dayAvailabilityProvider(PracticeTime.midnight(day)),
         );
         if (availability.hasError) {
           return AlertDialog(
@@ -59,7 +60,7 @@ Future<void> showBookingForm(
               ),
               FilledButton(
                 onPressed: () => dialogRef.invalidate(
-                  dayAvailabilityProvider(DateUtils.dateOnly(day)),
+                  dayAvailabilityProvider(PracticeTime.midnight(day)),
                 ),
                 child: const Text('Erneut laden'),
               ),
@@ -68,6 +69,7 @@ Future<void> showBookingForm(
         }
         return BookingDialog(
           day: day,
+          now: dialogRef.watch(bookingNowProvider),
           occupied: appointments,
           patients: patients,
           fixedPatient: fixedPatient,
@@ -224,9 +226,10 @@ Future<void> showEditAppointmentForm(
       ref.read(sessionProvider) != session) {
     return;
   }
-  final today = DateUtils.dateOnly(DateTime.now());
+  final today = PracticeTime.midnight(PracticeTime.now());
   final day = await showDatePicker(
     context: context,
+    currentDate: today,
     initialDate: item.start.isBefore(today) ? today : item.start,
     firstDate: today,
     lastDate: DateTime(today.year + 10, 12, 31),
@@ -240,7 +243,7 @@ Future<void> showEditAppointmentForm(
   await showBookingForm(
     context,
     ref,
-    day: day,
+    day: PracticeTime.fromPicker(day),
     appointments: appointments,
     patients: patients,
     editing: item,
@@ -256,9 +259,10 @@ Future<void> chooseReplacement(
   ValueChanged<DateTime>? onSaved,
 }) async {
   final session = ref.read(sessionProvider);
-  final today = DateUtils.dateOnly(DateTime.now());
+  final today = PracticeTime.midnight(PracticeTime.now());
   final day = await showDatePicker(
     context: context,
+    currentDate: today,
     initialDate: item.start.isBefore(today) ? today : item.start,
     firstDate: today,
     lastDate: DateTime(today.year + 10, 12, 31),
@@ -272,7 +276,7 @@ Future<void> chooseReplacement(
   await showBookingForm(
     context,
     ref,
-    day: day,
+    day: PracticeTime.fromPicker(day),
     retry: item,
     onSaved: onSaved,
     appointments: ref.read(appointmentsProvider).asData?.value ?? [],
@@ -293,6 +297,7 @@ class BookingDialog extends StatefulWidget {
     super.key,
     required this.day,
     required this.occupied,
+    this.now,
     this.patients = const [],
     this.fixedPatient,
     this.retry,
@@ -304,6 +309,7 @@ class BookingDialog extends StatefulWidget {
     this.localStaff = const [],
   });
   final DateTime day;
+  final DateTime? now;
   final List<Appointment> occupied;
   final List<Patient> patients;
   final Patient? fixedPatient;
@@ -346,7 +352,7 @@ class _BookingDialogState extends State<BookingDialog> {
         widget.editing?.staffId ??
         (widget.localStaff.isEmpty ? null : widget.localStaff.first.id);
     if (widget.editing case final Appointment appointment) {
-      selected = DateTime(
+      selected = PracticeTime.at(
         widget.day.year,
         widget.day.month,
         widget.day.day,
@@ -362,30 +368,29 @@ class _BookingDialogState extends State<BookingDialog> {
     final blocked = widget.connectedMode
         ? widget.availability?.occupied[widget.site] ?? const <String>{}
         : const <String>{};
-    final now = DateTime.now();
+    final now = widget.now ?? PracticeTime.now();
     final checking = widget.connectedMode && widget.availability == null;
-    final dayEnd = DateTime(day.year, day.month, day.day, 18);
-    final slots = daySlots(day).where((slot) {
-      final conflicts = widget.occupied.any(
-        (item) =>
-            _overlaps(slot, item) &&
-            item.id != widget.editing?.id &&
-            !(widget.editing?.seriesId != null &&
-                item.seriesId == widget.editing?.seriesId) &&
-            (!widget.localStaffMode ||
-                item.staffId == null ||
-                item.staffId == selectedStaffId),
-      );
-      final staffSelected = !widget.localStaffMode || selectedStaffId != null;
-      final endsInTime = !slot
-          .add(Duration(minutes: selectedDurationMinutes))
-          .isAfter(dayEnd);
-      return staffSelected &&
-          !conflicts &&
-          !blocked.contains(slotKey(slot)) &&
-          slot.isAfter(now) &&
-          endsInTime;
-    }).toList();
+    final slots = appointmentSchedule
+        .slots(day, durationMinutes: selectedDurationMinutes)
+        .where((slot) {
+          final conflicts = widget.occupied.any(
+            (item) =>
+                _overlaps(slot, item) &&
+                item.id != widget.editing?.id &&
+                !(widget.editing?.seriesId != null &&
+                    item.seriesId == widget.editing?.seriesId) &&
+                (!widget.localStaffMode ||
+                    item.staffId == null ||
+                    item.staffId == selectedStaffId),
+          );
+          final staffSelected =
+              !widget.localStaffMode || selectedStaffId != null;
+          return staffSelected &&
+              !conflicts &&
+              !blocked.contains(slotKey(slot)) &&
+              slot.isAfter(now);
+        })
+        .toList();
     return AlertDialog(
       scrollable: true,
       title: Text(
@@ -423,9 +428,12 @@ class _BookingDialogState extends State<BookingDialog> {
                     isExpanded: true,
                     initialValue: selectedDurationMinutes,
                     decoration: const InputDecoration(labelText: 'Termindauer'),
-                    items: const [
-                      DropdownMenuItem(value: 30, child: Text('30 Minuten')),
-                      DropdownMenuItem(value: 60, child: Text('60 Minuten')),
+                    items: [
+                      for (final minutes in appointmentSchedule.durations)
+                        DropdownMenuItem(
+                          value: minutes,
+                          child: Text('$minutes Minuten'),
+                        ),
                     ],
                     onChanged: (duration) => setState(() {
                       if (duration == null) return;
@@ -532,7 +540,9 @@ class _BookingDialogState extends State<BookingDialog> {
                   ),
                   const SizedBox(height: 16),
                 ],
-                const Text('Freie Startzeiten · 30-Minuten-Raster'),
+                Text(
+                  'Freie Startzeiten · ${appointmentSchedule.slotLength.inMinutes}-Minuten-Raster · Europe/Berlin',
+                ),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,

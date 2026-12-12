@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mediflow/data/practice.dart';
+import 'package:mediflow/domain/booking_schedule.dart';
 import 'package:mediflow/data/reservation_store.dart';
 import 'package:mediflow/data/session.dart';
 import 'package:mediflow/features/booking.dart';
@@ -46,8 +47,8 @@ class _VersionSix extends Practice {
 }
 
 DateTime _tomorrowAt(int hour, [int minute = 0]) {
-  final today = DateTime.now();
-  return DateTime(today.year, today.month, today.day + 1, hour, minute);
+  final today = PracticeTime.now();
+  return PracticeTime.at(today.year, today.month, today.day + 1, hour, minute);
 }
 
 void main() {

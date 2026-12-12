@@ -8,6 +8,7 @@ import 'package:mediflow/data/practice.dart';
 import 'package:mediflow/data/reservation_store.dart' show ReservationStore;
 import 'package:mediflow/data/reservation_sync.dart';
 import 'package:mediflow/data/workspace.dart';
+import 'package:mediflow/domain/booking_schedule.dart';
 import 'package:mediflow/features/presentation/evidence.dart';
 import 'package:mediflow/features/presentation/run.dart';
 import 'package:mediflow/features/waiting_room/sync.dart';
@@ -38,8 +39,9 @@ void main() {
   test(
     'the tour uses real reservation transitions and keeps the original profile',
     () async {
-      final slots = TourReservations(DateTime(2026, 12, 31, 23, 55));
-      expect(slots.first, DateTime(2027, 1, 1, 9));
+      final year = PracticeTime.now().year + 1;
+      final slots = TourReservations(PracticeTime.at(year, 12, 31, 23, 55));
+      expect(slots.first, PracticeTime.at(year + 1, 1, 1, 9));
       final tour = createTourDesk(slots);
       addTearDown(tour.dispose);
       expect(tour.read(serverModeProvider), isFalse);

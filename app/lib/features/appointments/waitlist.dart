@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/practice.dart';
 import '../../data/reservation_sync.dart';
 import '../../data/workspace.dart';
+import '../../domain/booking_schedule.dart';
 import '../booking.dart';
 
 Future<void> showAppointmentWaitlistDialog(
@@ -31,17 +32,15 @@ class _AppointmentWaitlistDialog extends ConsumerStatefulWidget {
 class _AppointmentWaitlistDialogState
     extends ConsumerState<_AppointmentWaitlistDialog> {
   final title = TextEditingController(text: 'Kontrolltermin');
-  DateTime firstDate = DateUtils.dateOnly(
-    DateTime.now().add(const Duration(days: 1)),
-  );
-  DateTime lastDate = DateUtils.dateOnly(
-    DateTime.now().add(const Duration(days: 14)),
-  );
+  DateTime firstDate = PracticeTime.midnight(PracticeTime.now(), offset: 1);
+  DateTime lastDate = PracticeTime.midnight(PracticeTime.now(), offset: 14);
   int? patientId;
   int? staffId;
-  int durationMinutes = 30;
-  int earliestMinute = 8 * 60;
-  int latestMinute = 17 * 60 + 30;
+  int durationMinutes = appointmentSchedule.slotLength.inMinutes;
+  int earliestMinute = appointmentSchedule.hours.startMinute;
+  int latestMinute =
+      appointmentSchedule.hours.endMinute -
+      appointmentSchedule.slotLength.inMinutes;
   bool saving = false;
 
   @override
@@ -58,8 +57,9 @@ class _AppointmentWaitlistDialogState
     final picked = await showDatePicker(
       context: context,
       initialDate: value,
-      firstDate: DateUtils.dateOnly(DateTime.now()),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
+      currentDate: PracticeTime.now(),
+      firstDate: PracticeTime.midnight(PracticeTime.now()),
+      lastDate: PracticeTime.midnight(PracticeTime.now(), offset: 365),
       helpText: first ? 'Erster möglicher Tag' : 'Letzter möglicher Tag',
       cancelText: 'Abbrechen',
       confirmText: 'Auswählen',
@@ -67,10 +67,10 @@ class _AppointmentWaitlistDialogState
     if (picked == null || !mounted) return;
     setState(() {
       if (first) {
-        firstDate = DateUtils.dateOnly(picked);
+        firstDate = PracticeTime.fromPicker(picked);
         if (lastDate.isBefore(firstDate)) lastDate = firstDate;
       } else {
-        lastDate = DateUtils.dateOnly(picked);
+        lastDate = PracticeTime.fromPicker(picked);
       }
     });
   }
@@ -182,9 +182,9 @@ class _AppointmentWaitlistDialogState
     final staffNames = {for (final person in staff) person.id: person.name};
     final latestOptions = [
       for (
-        var minute = 8 * 60;
-        minute <= 18 * 60 - durationMinutes;
-        minute += 30
+        var minute = appointmentSchedule.hours.startMinute;
+        minute <= appointmentSchedule.hours.endMinute - durationMinutes;
+        minute += appointmentSchedule.slotLength.inMinutes
       )
         minute,
     ];
@@ -255,14 +255,18 @@ class _AppointmentWaitlistDialogState
                 key: const ValueKey('waitlist-duration'),
                 initialValue: durationMinutes,
                 decoration: const InputDecoration(labelText: 'Termindauer'),
-                items: const [
-                  DropdownMenuItem(value: 30, child: Text('30 Minuten')),
-                  DropdownMenuItem(value: 60, child: Text('60 Minuten')),
+                items: [
+                  for (final minutes in appointmentSchedule.durations)
+                    DropdownMenuItem(
+                      value: minutes,
+                      child: Text('$minutes Minuten'),
+                    ),
                 ],
                 onChanged: (value) => setState(() {
                   if (value == null) return;
                   durationMinutes = value;
-                  final latest = 18 * 60 - durationMinutes;
+                  final latest =
+                      appointmentSchedule.hours.endMinute - durationMinutes;
                   if (latestMinute > latest) latestMinute = latest;
                   if (earliestMinute > latestMinute) {
                     earliestMinute = latestMinute;

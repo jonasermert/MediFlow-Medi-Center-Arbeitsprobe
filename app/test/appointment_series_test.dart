@@ -1,10 +1,13 @@
 import 'dart:io';
 
+import 'package:clock/clock.dart';
+
 import 'package:drift/drift.dart' show MigrationStrategy;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mediflow/data/practice.dart';
+import 'package:mediflow/domain/booking_schedule.dart';
 import 'package:mediflow/data/reservation_store.dart';
 import 'package:mediflow/features/booking.dart';
 
@@ -81,8 +84,8 @@ class _VersionEight extends Practice {
 }
 
 DateTime _tomorrowAt(int hour, [int minute = 0]) {
-  final today = DateTime.now();
-  return DateTime(today.year, today.month, today.day + 1, hour, minute);
+  final today = PracticeTime.now();
+  return PracticeTime.at(today.year, today.month, today.day + 1, hour, minute);
 }
 
 Future<Practice> _openMemoryPractice() async {
@@ -145,7 +148,12 @@ void main() {
     final practice = await _openMemoryPractice();
     addTearDown(practice.close);
     final first = _tomorrowAt(9);
-    final conflict = DateTime(first.year, first.month, first.day + 14, 9);
+    final conflict = PracticeTime.at(
+      first.year,
+      first.month,
+      first.day + 14,
+      9,
+    );
     expect(
       await practice.createAppointment(
         'Fiktiver Konflikt',
@@ -193,12 +201,12 @@ void main() {
     );
     for (var index = 1; index < series.length; index++) {
       expect(
-        DateTime(
+        DateTime.utc(
           series[index].start.year,
           series[index].start.month,
           series[index].start.day,
         ).difference(
-          DateTime(
+          DateTime.utc(
             series[index - 1].start.year,
             series[index - 1].start.month,
             series[index - 1].start.day,
@@ -229,7 +237,7 @@ void main() {
           .where((item) => item.seriesId != null)
           .toList();
       final selected = before[1];
-      final changedStart = DateTime(
+      final changedStart = PracticeTime.at(
         selected.start.year,
         selected.start.month,
         selected.start.day,
@@ -263,7 +271,7 @@ void main() {
       expect(after.map((item) => item.seriesIndex), [1, 2, 3, 4]);
 
       final allFutureAnchor = after[2];
-      final shiftedAnchor = DateTime(
+      final shiftedAnchor = PracticeTime.at(
         allFutureAnchor.start.year,
         allFutureAnchor.start.month,
         allFutureAnchor.start.day + 7,
@@ -288,10 +296,10 @@ void main() {
       expect(shifted.map((item) => item.title), everyElement('Zukunftstitel'));
       expect(shifted.map((item) => item.start), [
         for (var week = 1; week <= 4; week++)
-          DateTime(first.year, first.month, first.day + week * 7, 11),
+          PracticeTime.at(first.year, first.month, first.day + week * 7, 11),
       ]);
 
-      final collision = DateTime(
+      final collision = PracticeTime.at(
         shifted[1].start.year,
         shifted[1].start.month,
         shifted[1].start.day,
@@ -309,7 +317,7 @@ void main() {
       final failedChange = await practice.updateLocalAppointment(
         shifted[2],
         title: 'Darf nicht teilweise gespeichert werden',
-        start: DateTime(
+        start: PracticeTime.at(
           shifted[2].start.year,
           shifted[2].start.month,
           shifted[2].start.day,
@@ -403,14 +411,17 @@ void main() {
     () async {
       final practice = await _openMemoryPractice();
       addTearDown(practice.close);
-      final today = DateUtils.dateOnly(DateTime.now());
-      final first = DateTime(today.year, today.month, today.day - 21, 9);
+      final today = PracticeTime.midnight(PracticeTime.now());
+      final first = PracticeTime.at(today.year, today.month, today.day - 21, 9);
       expect(
-        await practice.createAppointmentSeries(
-          'Fiktive Serie',
-          first,
-          count: 5,
-          staffId: 1,
+        await withClock(
+          Clock.fixed(first.subtract(const Duration(days: 1))),
+          () => practice.createAppointmentSeries(
+            'Fiktive Serie',
+            first,
+            count: 5,
+            staffId: 1,
+          ),
         ),
         isTrue,
       );
@@ -441,15 +452,18 @@ void main() {
       final practice = await _openMemoryPractice();
       addTearDown(practice.close);
       for (final start in [
-        DateTime(2027, 3, 21, 9),
-        DateTime(2027, 10, 24, 9),
+        PracticeTime.at(2027, 3, 21, 9),
+        PracticeTime.at(2027, 10, 24, 9),
       ]) {
         expect(
-          await practice.createAppointmentSeries(
-            'DST-Demo',
-            start,
-            count: 2,
-            staffId: start.month == 3 ? 1 : 2,
+          await withClock(
+            Clock.fixed(DateTime.utc(2027)),
+            () => practice.createAppointmentSeries(
+              'DST-Demo',
+              start,
+              count: 2,
+              staffId: start.month == 3 ? 1 : 2,
+            ),
           ),
           isTrue,
         );

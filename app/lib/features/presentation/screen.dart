@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/booking_schedule.dart';
 import 'cases.dart';
 import 'evidence.dart';
 import 'run.dart';
@@ -89,7 +90,7 @@ class _Tour extends StatefulWidget {
 }
 
 class _TourState extends State<_Tour> {
-  late final _reservations = TourReservations(DateTime.now());
+  late final _reservations = TourReservations(PracticeTime.now());
   late final _desk = createTourDesk(_reservations);
   _Station _current = _Station.queue;
 

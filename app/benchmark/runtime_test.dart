@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mediflow/data/practice.dart';
 import 'package:mediflow/data/workspace.dart';
+import 'package:mediflow/domain/booking_schedule.dart';
 import 'package:mediflow/features/waiting_room/queue.dart';
 
 const warmup = 5;
@@ -43,6 +44,8 @@ Future<void> measureRound(Directory temp, int round, Samples samples) async {
         INSERT INTO patients(name) SELECT printf('Demo %04d',1001-i) FROM seq
       ''');
     });
+    final today = PracticeTime.now();
+    final slot = PracticeTime.at(today.year, today.month, today.day + 1, 10);
     for (var i = -warmup; i < perRound; i++) {
       Future<T> timed<T>(String name, Future<T> Function() action) async {
         final watch = Stopwatch()..start();
@@ -62,7 +65,6 @@ Future<void> measureRound(Directory temp, int round, Samples samples) async {
       await queue.undo();
       expect(c.read(queueProvider).requireValue['A12'], Stage.waiting);
 
-      final slot = DateTime(2027, 1, 15, 10);
       final saved = await timed('book', () => service.book('Demo', slot));
       expect(saved, isTrue);
       final duplicate = await timed(

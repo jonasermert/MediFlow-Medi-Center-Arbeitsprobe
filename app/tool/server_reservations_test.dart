@@ -2,16 +2,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mediflow/data/practice.dart';
-import 'package:mediflow/data/reservation_api.dart';
 import 'package:mediflow/data/reservation_store.dart';
 import 'package:mediflow/data/reservation_sync.dart';
 import 'package:mediflow/data/workspace.dart';
+import 'package:mediflow/domain/booking_schedule.dart';
 
 import 'session_fixture.dart';
 
 void main() {
   test('two offline clients race for one slot, resolve and cancel', () async {
-    final slot = DateTime(2098, 4, 5, 9);
+    final slot = PracticeTime.at(2098, 4, 5, 9);
     final desks = [ProviderContainer(), ProviderContainer()];
     for (final c in desks) {
       addTearDown(c.dispose);
@@ -43,7 +43,7 @@ void main() {
     final other = desks[1 - index];
     final api = winner.read(reservationApiProvider)!;
     final occupied = await api.occupied(slot);
-    expect(occupied['center'], {slotKey(slot)});
+    expect(occupied['center'], {'2098-04-05T09:00'});
     expect(occupied['north'], isEmpty);
 
     final next = slot.add(const Duration(minutes: 30));
