@@ -1,0 +1,19 @@
+name: Serverpod demo
+on: [pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tool/setup.sh
+      - run: bash tool/smoke.sh
+      - if: failure()
+        run: docker compose logs server
+      - if: always()
+        run: docker compose down

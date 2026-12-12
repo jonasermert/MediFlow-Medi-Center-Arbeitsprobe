@@ -1,0 +1,8 @@
+name: mediflow_server
+description: Site-level queue statistics for a synthetic local demo.
+publish_to: none
+environment:
+  sdk: ^3.12.2
+dependencies:
+  postgres: ^3.5.16
+  serverpod: 4.2.0
