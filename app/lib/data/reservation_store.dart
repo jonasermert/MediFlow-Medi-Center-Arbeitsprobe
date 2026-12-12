@@ -23,6 +23,7 @@ typedef Appointment = ({
   String title,
   DateTime start,
   int? patientId,
+  int? staffId,
   BookingStatus status,
 });
 
@@ -48,6 +49,7 @@ extension ReservationStore on Practice {
           id: row.read<int>('id'),
           title: row.read<String>('title'),
           patientId: row.readNullable<int>('patient_id'),
+          staffId: row.readNullable<int>('staff_id'),
           start: DateTime.fromMillisecondsSinceEpoch(row.read<int>('start')),
           status: BookingStatus.values.byName(
             row.read<String>('booking_state'),
@@ -77,14 +79,26 @@ extension ReservationStore on Practice {
     DateTime start, {
     required bool sync,
     int? patientId,
+    int? staffId,
   }) async {
     _checkSlot(start);
     return transaction(() async {
+      final resourceFilter = staffId == null
+          ? ''
+          : ' AND (staff_id IS NULL OR staff_id = ?)';
+      final conflicts = await customSelect(
+        'SELECT 1 FROM appointments WHERE start=?$resourceFilter LIMIT 1',
+        variables: [
+          Variable.withInt(start.millisecondsSinceEpoch),
+          if (staffId != null) Variable.withInt(staffId),
+        ],
+      ).get();
+      if (conflicts.isNotEmpty) return false;
       await customStatement(
         """
-        INSERT INTO appointments(title,start,patient_id,booking_state,request_id,requested_slot)
-        VALUES (?,?,?,?,CASE WHEN ?=1 THEN lower(hex(randomblob(16))) END,?)
-        ON CONFLICT(start) DO NOTHING
+        INSERT INTO appointments(title,start,patient_id,booking_state,request_id,requested_slot,staff_id)
+        VALUES (?,?,?,?,CASE WHEN ?=1 THEN lower(hex(randomblob(16))) END,?,?)
+        ON CONFLICT DO NOTHING
       """,
         [
           title,
@@ -93,6 +107,7 @@ extension ReservationStore on Practice {
           sync ? 'pending' : 'local',
           sync ? 1 : 0,
           sync ? slotKey(start) : null,
+          staffId,
         ],
       );
       return (await customSelect(
@@ -108,12 +123,15 @@ extension ReservationStore on Practice {
     if (!item.status.needsNewTime && item.status != BookingStatus.local) {
       return false;
     }
+    final resourceFilter = item.staffId == null
+        ? ''
+        : ' AND (staff_id IS NULL OR staff_id = ?)';
     final n = await customUpdate(
       """
       UPDATE appointments SET start=?, booking_state='pending',
         request_id=lower(hex(randomblob(16))), requested_slot=?
       WHERE id=? AND booking_state=? AND start=?
-        AND NOT EXISTS(SELECT 1 FROM appointments WHERE start=? AND id<>?)
+        AND NOT EXISTS(SELECT 1 FROM appointments WHERE start=? AND id<>?$resourceFilter)
     """,
       variables: [
         Variable.withInt(start.millisecondsSinceEpoch),
@@ -123,6 +141,7 @@ extension ReservationStore on Practice {
         Variable.withInt(item.start.millisecondsSinceEpoch),
         Variable.withInt(start.millisecondsSinceEpoch),
         Variable.withInt(item.id),
+        if (item.staffId != null) Variable.withInt(item.staffId!),
       ],
     );
     return n == 1;

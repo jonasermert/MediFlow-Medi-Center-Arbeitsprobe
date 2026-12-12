@@ -37,6 +37,7 @@ void main() {
                                   9 + i % 2,
                                 ),
                                 patientId: null,
+                                staffId: null,
                                 status: BookingStatus.local,
                               ),
                           ],
