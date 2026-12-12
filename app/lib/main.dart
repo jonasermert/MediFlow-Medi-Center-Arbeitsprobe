@@ -1,13 +1,10 @@
-import 'package:flutter_localizations/flutter_localizations.dart';
-
-import 'data/session.dart';
-import 'features/login.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/shell.dart';
 import 'data/practice.dart';
+import 'data/session.dart';
+import 'features/login.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -59,13 +56,14 @@ class MediFlow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(sessionProvider).role == null)
+    if (ref.watch(sessionProvider).role == null) {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: theme(Brightness.light),
         darkTheme: theme(Brightness.dark),
         home: const LoginScreen(),
       );
+    }
     return MaterialApp.router(
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: const [Locale('de')],
