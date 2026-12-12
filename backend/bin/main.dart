@@ -6,6 +6,7 @@ import 'package:serverpod/protocol.dart' show Protocol;
 import 'package:serverpod/serverpod.dart';
 
 import 'access.dart';
+import 'accounts_route.dart';
 import 'assistant_route.dart';
 import 'handbook.dart';
 import 'ollama.dart';
@@ -62,6 +63,7 @@ Future<void> main(List<String> args) async {
     WebOnly(),
     authenticationHandler: (_, token) => authenticateToken(pool, token),
   );
+  pod.webServer.addRoute(AccountsRoute(pool), '/api/accounts');
   pod.webServer.addRoute(LoginRoute(pool), '/api/login');
   pod.webServer.addRoute(SessionRoute(pool), '/api/session');
   pod.webServer.addRoute(SessionRoute(pool, logout: true), '/api/logout');
