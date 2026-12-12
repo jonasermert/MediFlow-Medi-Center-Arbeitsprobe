@@ -1,0 +1,22 @@
+flowchart TD
+  Login["Local demo or sign-in"] --> Access{"Access"}
+  Login --> Tour["Start presentation"]
+  Tour --> Memory["Five stations with separate sample data"]
+  Access -->|Server guest| Counts["Anonymous ticket counts"]
+  Access -->|Staff or local demo| Home["Practice dashboard"]
+  Home --> Patients["Directory"]
+  Home --> Calendar["Appointments"]
+  Home --> Queue["Waiting room"]
+  Home --> Tasks["Tasks"]
+  Patients --> Profile["Profile and history"]
+  Profile --> Slots["Book an appointment"]
+  Profile --> Alias["Edit profile"]
+  Calendar --> Slots
+  Slots --> Reminders["Local reminder"]
+  Queue --> Call["Call and complete"]
+  Tasks --> Filter["Open and completed"]
+  Tasks --> Team["Team and assignments"]
+  Home -->|Staff account| Assistant["Practice assistant"]
+  Assistant --> Docs["Handbook and sources"]
+
+  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF

@@ -8,6 +8,7 @@
 | [Präsentationsmodus](#präsentationsmodus) | [Presentation mode](#presentation-mode) |
 | [Rundgang durch die App](#rundgang) | [App walkthrough](#walkthrough) |
 | [Installation](#installation) | [Getting started](#getting-started) |
+| [Häufige Probleme beim Start](#häufige-probleme-beim-start) | [Troubleshooting startup issues](#troubleshooting-startup-issues) |
 | [Anmeldung und Rollen](#anmeldung-und-rollen) | [Sign-in and roles](#sign-in-and-roles) |
 | [Praxisassistent mit Quellen](#praxisassistent-mit-quellen) | [Practice assistant with sources](#practice-assistant-with-sources) |
 | [Wartezimmer abgleichen](#wartezimmer-abgleichen) | [Queue synchronization](#queue-synchronization) |
@@ -139,6 +140,69 @@ flutter run
 
 Die App startet standardmäßig ohne Netzwerkzugriff auf den Demo-Server. Du brauchst keinen API-Schlüssel.
 
+### Häufige Probleme beim Start
+
+Starte im Ordner [app/](app/) mit diesen drei Befehlen. Vergleiche den bei **Flutter** genannten SDK-Pfad mit IntelliJ und die Geräte-ID mit dem ausgewählten Ziel.
+
+```sh
+flutter doctor -v
+flutter pub get
+flutter devices
+```
+
+<details>
+<summary><strong>IntelliJ IDEA zeigt keine Flutter-Startoption oder meldet „No pubspec.yaml file found“</strong></summary>
+
+Öffne [app/](app/) als Projekt. Dort liegen [pubspec.yaml](app/pubspec.yaml) und der Einstiegspunkt [lib/main.dart](app/lib/main.dart). Aktiviere unter **Settings → Plugins** die Plugins für Flutter und Dart. Wähle unter **Languages & Frameworks → Flutter** das Flutter-SDK-Verzeichnis. Öffne `lib/main.dart` und starte über den grünen Pfeil neben `main()`. Bei einer eigenen Startkonfiguration verwende den Typ **Flutter** und denselben Einstiegspunkt.
+
+</details>
+
+<details>
+<summary><strong>Flutter fehlt im Terminal oder die SDK-Version passt nicht</strong></summary>
+
+Bei `flutter: command not found` füge den Ordner `bin` des Flutter-SDK zum Suchpfad `PATH` hinzu. Öffne danach ein neues Terminal und starte IntelliJ neu. Vergleiche `flutter --version` in beiden Terminals. Die [CI](.github/workflows/flutter.yml) verwendet Flutter 3.50.3. Die [festgeschriebenen Pakete](app/pubspec.lock) setzen mindestens Flutter 3.47.0 und Dart 3.13.0 voraus. Nach einem SDK-Wechsel führe `flutter pub get` in `app/` erneut aus.
+
+</details>
+
+<details>
+<summary><strong>Der Paketdownload scheitert bei jonas_theme</strong></summary>
+
+[Jonas Theme](#jonas-theme-einbinden) kommt über Git aus einem zweiten Repository. Prüfe mit `git --version`, ob Git verfügbar ist, und mit `git ls-remote https://github.com/jonasermert/Blog-App.git HEAD`, ob Git das Repository erreicht. Bei Erfolg erscheint eine Commit-ID mit `HEAD`. Prüfe bei einem Fehler Netzwerk und Git-Zugriff. Wiederhole dann `flutter pub get`. Die festgelegte Revision in der Paketdatei kann unverändert bleiben.
+
+</details>
+
+<details>
+<summary><strong>Der Android-Emulator fehlt oder Flutter startet das falsche Gerät</strong></summary>
+
+Starte in Android Studio unter **Device Manager** ein virtuelles Gerät und warte auf den Android-Startbildschirm. Prüfe `adb devices` und `flutter devices`. Bei mehreren Zielen starte beispielsweise `flutter run -d emulator-5554` mit der tatsächlich angezeigten ID. Bei einem USB-Gerät mit dem Status `unauthorized` entsperre das Gerät und bestätige die Debugging-Anfrage für deinen Rechner.
+
+</details>
+
+<details>
+<summary><strong>Der Android-Build meldet eine inkompatible Java-Version</strong></summary>
+
+Prüfe unter **Android toolchain** in `flutter doctor -v`, welches Java Flutter verwendet. Vergleiche es mit dem Gradle-JDK in IntelliJ. Der [Android-Build](app/android/app/build.gradle.kts) und die CI verwenden Java 17. Bei einer abweichenden, inkompatiblen Version wähle ein JDK 17 und prüfe die Ausgabe erneut. Bei fehlenden Android-Lizenzen öffne die Lizenzprüfung mit `flutter doctor --android-licenses`.
+
+</details>
+
+<details>
+<summary><strong>Der iOS-Simulator erscheint nicht in der Geräteliste</strong></summary>
+
+Öffne auf macOS Xcode und schließe die Ersteinrichtung ab. Starte den Simulator mit `open -a Simulator`. Zeigt `xcrun simctl list devices available` kein verfügbares iPhone, prüfe unter **Xcode → Settings → Components**, ob eine iOS-Laufzeit installiert ist. Öffne ein simuliertes iPhone, warte auf den Startbildschirm und prüfe `flutter devices` erneut. Wähle das iPhone anschließend in IntelliJ aus.
+
+</details>
+
+<details>
+<summary><strong>Die App zeigt die lokale Demo oder meldet „Connection refused“</strong></summary>
+
+Die [Server-Demo](#anmeldung-und-rollen) braucht einen vollständigen Neustart im Debug-Modus. Trage in der Flutter-Startkonfiguration unter **Additional run args** den Wert `--dart-define=MEDIFLOW_SYNC=true` ein oder starte in `app/` mit `flutter run --dart-define=MEDIFLOW_SYNC=true`. Ein Hot Reload übernimmt diesen Startparameter nicht.
+
+Prüfe bei Verbindungsfehlern im Ordner `backend/` zuerst `docker compose ps` und `bash tool/smoke.sh`. Wenn der Test erfolgreich ist, richte für Android mit `adb reverse tcp:8082 tcp:8082` die Weiterleitung erneut ein. Für den iOS-Simulator entfällt dieser Schritt. Die lokale Demo funktioniert ohne Server.
+
+</details>
+
+Weitere Hilfe bieten die Flutter-Anleitungen zu [IntelliJ IDEA](https://docs.flutter.dev/tools/android-studio), [Android](https://docs.flutter.dev/platform-integration/android/setup) und [iOS](https://docs.flutter.dev/platform-integration/ios/setup).
+
 ### Anmeldung und Rollen
 
 Für die **Server-Demo** brauchst du Docker Compose, Bash, OpenSSL, curl und jq. Starte im Repository-Stamm. Die Zeile mit `adb` gilt für ein Android-Gerät per USB oder den Android-Emulator. Im iOS-Simulator entfällt sie.
@@ -221,22 +285,9 @@ Die [CI-Prüfung mit zwei Flutter-Clients](app/tool/server_sync_test.dart) nutzt
 
 **Übersicht → Schichtübergabe** öffnet die Vorschau am aktuellen Standort. Sie enthält offene Aufgaben samt Zuständigkeit, ausstehende Bestätigungen, laufende Besuche und Abgleichkonflikte. Empfang und Praxisleitung können eine kurze Notiz ergänzen. Unter „Verlauf“ lässt sich eine gespeicherte Übergabe aufklappen und genau einmal bestätigen.
 
-```mermaid
-flowchart TD
-    A["Vorschau öffnen"] --> B["Notiz ergänzen"]
-    B --> C{"Stand unverändert?"}
-    C -->|Nein| D["Vorschau neu laden"]
-    D --> B
-    C -->|Ja| E["Übergabe speichern"]
-    E --> F["Verlauf prüfen"]
-    F --> G["Übernahme bestätigen"]
+![Die App prüft die Vorschau vor dem Speichern der Übergabe.](docs/uml/handover-de.svg)
 
-  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  classDef success fill:#066448,stroke:#30A67C,color:#FFFFFF
-  class E,G success
-  classDef failure fill:#A1293A,stroke:#EC6B7E,color:#FFFFFF
-  class D failure
-```
+[Mermaid-Quelle](docs/uml/handover-de.mmd)
 
 Der [Drift-Speicher](app/lib/data/handover.dart) liest die offenen Punkte beim Speichern in derselben Transaktion erneut. Bei Änderungen muss der Empfang die aktualisierte Vorschau prüfen. Eine Bestätigung setzt Zeitpunkt und Konto beziehungsweise lokale Rolle nur bei noch offener Übernahme. Sie schließt keine Aufgabe und verändert keinen Besuch. Der Verlauf bleibt am **selben Gerät und Standort**, auch in der Serverdemo. Nur synthetische Notizen verwenden.
 
@@ -430,36 +481,9 @@ Die App bezieht [`jonas_theme`](app/pubspec.yaml) aus `jonasermert/Blog-App`, fe
 
 Das Klassendiagramm zeigt, wie die Jonas-Tokens in das Theme der bestehenden Widgets gelangen. Das Sequenzdiagramm zeigt die Erstellung beider Varianten und die Auswahl zur Laufzeit.
 
-```mermaid
-classDiagram
-  direction TB
-  class JonasTheme {
-    +AppTheme.light
-    +AppTheme.dark
-    +TwColorExtension
-    +TwTextExtension
-    +TwTypography
-  }
-  class _appTheme {
-    +ThemeData create(Brightness)
-  }
-  class MaterialUiThemeData
-  class MaterialApp
-  class ExistingMaterialUiWidgets
-  class AppThemeWidgetTest
-  JonasTheme ..> _appTheme : liefert Tokens
-  _appTheme ..> MaterialUiThemeData : bildet ab
-  MaterialUiThemeData ..> MaterialApp : helles und dunkles Theme
-  MaterialApp ..> ExistingMaterialUiWidgets : vererbte Gestaltung
-  AppThemeWidgetTest ..> MaterialUiThemeData : prüft beide Modi
+![Der Adapter überträgt Farben und Texte von Jonas Theme auf die Widgets.](docs/uml/theme-adapter-de.svg)
 
-  style JonasTheme fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style _appTheme fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style MaterialUiThemeData fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style MaterialApp fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style ExistingMaterialUiWidgets fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style AppThemeWidgetTest fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-```
+[Mermaid-Quelle](docs/uml/theme-adapter-de.mmd)
 
 ![Das Betriebssystem wählt beim Start zwischen den beiden vorbereiteten Themes.](docs/uml/theme-de.svg)
 
@@ -492,7 +516,7 @@ themeMode: ThemeMode.system,
 
 ### UML und Code
 
-**Farblegende** · Blau zeigt den regulären Ablauf, Grün eine erfolgreiche Bestätigung und Rot einen Konflikt, eine Ablehnung oder einen nötigen neuen Versuch. Die Beschriftung nennt jeweils das Ergebnis.
+**Farblegende** · Auf weißem Grund stehen blaue Kästchen für reguläre Schritte, grüne für erfolgreiche Ergebnisse und rote für Konflikte, Ablehnungen oder nötige Wiederholungen. Die Beschriftung erklärt das Ergebnis auch ohne Farbe.
 
 **Was passiert nach dem Tipp auf „09:00 vormerken“?** Das Klassendiagramm zeigt, welche Implementierung die App aufruft. Die Sequenzdiagramme liest du von oben nach unten. Das Zustandsdiagramm zeigt, welche Antworten einen Termin noch ändern dürfen. Die Namen im Diagramm findest du im Dart-Code wieder.
 
@@ -508,37 +532,9 @@ themeMode: ThemeMode.system,
 
 Für die Präsentation möchte ich den Konflikt jedes Mal vorführen können. Dazu tausche ich die Implementierung von [`ReservationApi`](app/lib/data/reservation_api.dart) aus. Im Serverbetrieb spricht `ServerpodReservations` per HTTP mit dem Backend. Im Rundgang antwortet `TourReservations` direkt auf dem Gerät.
 
-```mermaid
-classDiagram
-  class ReservationApi {
-    <<interface>>
-    +occupied(DateTime day)
-    +submit(ReservationRequest request)
-  }
-  class TourReservations {
-    +DateTime first
-    +DateTime replacement
-    +submit(ReservationRequest request)
-  }
-  class ServerpodReservations {
-    +submit(ReservationRequest request)
-  }
-  class ReservationSync {
-    +changed()
-    +run()
-  }
-  class Practice
-  ReservationApi <|.. TourReservations
-  ReservationApi <|.. ServerpodReservations
-  ReservationSync ..> ReservationApi : submit
-  ReservationSync ..> Practice : applyReservation
+![ReservationSync nutzt für Präsentation und Server dieselbe Schnittstelle.](docs/uml/reservation-api-de.svg)
 
-  style ReservationApi fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style TourReservations fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style ServerpodReservations fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style ReservationSync fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style Practice fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-```
+[Mermaid-Quelle](docs/uml/reservation-api-de.mmd)
 
 Die gestrichelten Pfeile mit Dreieck kennzeichnen die Implementierungen des Interfaces. [`ReservationSync`](app/lib/data/reservation_sync.dart) hängt nur von diesem Vertrag ab. Der Dienst liest offene Anfragen aus `Practice` und trägt das Ergebnis über die Dart-Extension `ReservationStore` ein.
 
@@ -625,32 +621,9 @@ WHERE id=? AND booking_state=? AND start=?
 
 Im Serverbetrieb bleibt der Platz während `cancelling` lokal belegt. Die Startpfeile stehen für das Anlegen, die Endpunkte für das Entfernen der Zeile. Für `local`, `conflict` und `expired` genügt lokales Löschen.
 
-```mermaid
-stateDiagram-v2
-  direction LR
-  [*] --> local : ohne API
-  [*] --> pending : mit API
-  local --> pending : einreichen
-  pending --> confirmed : Zusage
-  pending --> conflict : belegt oder storniert
-  pending --> expired : Zeit verstrichen
-  conflict --> pending : neue Zeit
-  expired --> pending : neue Zeit
-  pending --> cancelling : absagen
-  confirmed --> cancelling : absagen
-  cancelling --> cancelling : späte Zusage ignoriert
-  cancelling --> [*] : Absage bestätigt
-  local --> [*] : löschen
-  conflict --> [*] : verwerfen
-  expired --> [*] : verwerfen
+![Eine späte Zusage hebt eine laufende Absage nicht auf.](docs/uml/reservation-states-de.svg)
 
-  classDef regular fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  class local,pending,cancelling regular
-  classDef success fill:#066448,stroke:#30A67C,color:#FFFFFF
-  class confirmed success
-  classDef failure fill:#A1293A,stroke:#EC6B7E,color:#FFFFFF
-  class conflict,expired failure
-```
+[Mermaid-Quelle](docs/uml/reservation-states-de.mmd)
 
 Die Antwort auf den Buchungsversuch kann erst nach dem Tipp auf **Absagen** eintreffen. [`applyReservation`](app/lib/data/reservation_store.dart) prüft deshalb die Anfrage-ID und den aktuellen Status direkt beim Schreiben.
 
@@ -754,7 +727,7 @@ state = [...history, (question: question, busy: false, reply: reply)];
 
 Die Flutter-CI veröffentlicht nach `flutter test --coverage` die Zeilenabdeckung im Jobbericht und `lcov.info` als Artefakt. Nach erfolgreicher Prüfung laufen Gerätesimulation, Builds und die [Zeitzonenmatrix](docs/booking-time.md). Die [Kalenderbedienung](docs/calendar-accessibility.md) und die [Handbuchfreigabe](backend/editorial/README.md) haben eigene Prüfschritte. Das Wartezimmer und die Reservierungen wiederholen fehlgeschlagene Abgleiche nach 2 bis maximal 60 Sekunden. Erfolg oder Sitzungswechsel setzen die Wartezeit zurück.
 
-Die [Präsentationstests](app/test/presentation_test.dart) durchlaufen alle fünf Stationen, vergleichen die Auszüge mit dem Handbuch und kontrollieren, dass der Reset die vorhandene Demo unverändert lässt. Der [Integrationstest](app/integration_test/reception_test.dart) wiederholt die Umbuchung und den Neustart in der Flutter-Engine. Ein [eigener Workflow](.github/workflows/diagrams.yml) rendert die eingebetteten Diagramme und die [Quellen der Sequenzdiagramme](docs/uml/) als SVG.
+Die [Präsentationstests](app/test/presentation_test.dart) durchlaufen alle fünf Stationen, vergleichen die Auszüge mit dem Handbuch und kontrollieren, dass der Reset die vorhandene Demo unverändert lässt. Der [Integrationstest](app/integration_test/reception_test.dart) wiederholt die Umbuchung und den Neustart in der Flutter-Engine. Ein [eigener Workflow](.github/workflows/diagrams.yml) prüft die [Mermaid-Quellen](docs/uml/) und die zugehörigen SVG-Dateien.
 
 | Frage | Ergebnis oder Prüfmöglichkeit |
 |---|---|
@@ -772,137 +745,42 @@ Ab 720 logischen Pixeln Fensterbreite wechselt die Navigation an den linken Rand
 
 **Navigation**
 
-```mermaid
-flowchart TD
-  Login["Lokale Demo oder Anmeldung"] --> Access{"Zugang"}
-  Login --> Tour["Präsentation starten"]
-  Tour --> Memory["Fünf Stationen mit eigenen Demodaten"]
-  Access -->|Servergast| Counts["Anonyme Ticketzahlen"]
-  Access -->|Praxiskonto oder lokale Demo| Home["Praxisübersicht"]
-  Home --> Patients["Kartei"]
-  Home --> Calendar["Termine"]
-  Home --> Queue["Wartezimmer"]
-  Home --> Tasks["Aufgaben"]
-  Patients --> Profile["Profil und Verlauf"]
-  Profile --> Slots["Termin buchen"]
-  Profile --> Alias["Profil bearbeiten"]
-  Calendar --> Slots
-  Slots --> Reminders["Lokale Erinnerung"]
-  Queue --> Call["Aufrufen und abschließen"]
-  Tasks --> Filter["Offen und erledigt"]
-  Tasks --> Team["Team und Zuweisung"]
-  Home -->|Praxiskonto| Assistant["Praxisassistent"]
-  Assistant --> Docs["Handbuch und Quellen"]
+![Von der Anmeldung zur Präsentation, Gastansicht oder Praxisübersicht.](docs/uml/navigation-de.svg)
 
-  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-```
+[Mermaid-Quelle](docs/uml/navigation-de.mmd)
 
 **Datenfluss.** Die App schreibt über Drift in die lokale Datei des ausgewählten Standorts. Die Server-Demo ergänzt den Abgleich von Tickets und Reservierungen sowie den Zugriff auf das Praxishandbuch. Gestrichelte Verbindungen zeigen geplante Erweiterungen.
 
-```mermaid
-flowchart TD
-  UI["Flutter und Material UI"] --> Routes["GoRouter"]
-  Routes --> State["Riverpod"]
-  State --> Logic["Controller und Dienste"]
-  Logic --> Local["Drift"]
-  Local --> DB["SQLite pro Standort"]
-  Logic <--> Client["Tickets, Reservierungen und Fragen"]
-  Client <--> Server["Serverpod"]
-  Server --> Auth["Sitzung und Standort prüfen"]
-  Auth --> PG["PostgreSQL"]
-  Server -.-> Cache["Redis"]
-  Auth --> KB["Freigegebene Abschnitte"]
-  KB --> AI["Lokales Modell bei aktivierter KI"]
+![Riverpod verbindet die Oberfläche mit Drift und den Serverdiensten.](docs/uml/data-flow-de.svg)
 
-  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-```
+[Mermaid-Quelle](docs/uml/data-flow-de.mmd)
 
 <details>
 <summary>Offline-Synchronisierung im Wartezimmer</summary>
 
 Für jedes Ticket zählt der zuletzt lokal gespeicherte Status. Der Empfang kann bei abweichenden Versionen den lokalen oder den entfernten Stand wählen.
 
-```mermaid
-flowchart TD
-  Edit["Änderung"] --> Store["Lokal speichern"]
-  Store --> UI["Anzeige aktualisieren"]
-  Store --> Queue["Ausstehende Änderungen"]
-  Queue --> Online{"Server erreichbar?"}
-  Online -->|Nein| Retry["Später versuchen"]
-  Retry --> Queue
-  Online -->|Ja| Fetch["Serverstand laden"]
-  Fetch --> Diff{"Version abweichend?"}
-  Diff -->|Nein| Send["Status mit Version senden"]
-  Diff -->|Ja| Same{"Gleicher Status?"}
-  Same -->|Ja| Confirm["Bestätigen"]
-  Same -->|Nein| Review{"Stand auswählen"}
-  Send -->|409| Review
-  Send -->|200| Confirm
-  Review -->|Lokal| Queue
-  Review -->|Server| Confirm
+![Der Ticketabgleich erkennt Versionskonflikte und bietet die Auswahl des gültigen Stands an.](docs/uml/queue-sync-de.svg)
 
-  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  classDef success fill:#066448,stroke:#30A67C,color:#FFFFFF
-  class Confirm success
-  classDef failure fill:#A1293A,stroke:#EC6B7E,color:#FFFFFF
-  class Retry,Review failure
-```
+[Mermaid-Quelle](docs/uml/queue-sync-de.mmd)
 
 </details>
 
 <details>
 <summary>Terminreservierung und Konflikte</summary>
 
-```mermaid
-flowchart TD
-  Pick["Standort und Zeit wählen"] --> Save["Lokal vormerken"]
-  Save --> Send{"Server erreichbar?"}
-  Send -->|Nein| Retry["Später erneut senden"]
-  Retry --> Send
-  Send -->|Ja| Claim{"Zeit noch frei?"}
-  Claim -->|Ja| Confirm["Bestätigt"]
-  Claim -->|Nein| Conflict["Belegt oder verstrichen"]
-  Conflict -->|Ersatzzeit| Pick
-  Conflict -->|Verwerfen| Remove["Vormerkung entfernen"]
-  Save -->|Absagen| Cancel["Absage vormerken"]
-  Confirm -->|Absagen| Cancel
-  Cancel -->|Bestätigt| Released["Zeit freigeben"]
+![Der Empfang kann eine belegte Zeit ändern oder die Vormerkung verwerfen.](docs/uml/slot-conflict-de.svg)
 
-  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  classDef success fill:#066448,stroke:#30A67C,color:#FFFFFF
-  class Confirm,Released success
-  classDef failure fill:#A1293A,stroke:#EC6B7E,color:#FFFFFF
-  class Conflict,Retry failure
-```
+[Mermaid-Quelle](docs/uml/slot-conflict-de.mmd)
 
 </details>
 
 <details>
 <summary>Praxisassistent und Quellenprüfung</summary>
 
-```mermaid
-flowchart TD
-  Chat["Frage aus Flutter"] --> Access{"Konto und Standort erlaubt?"}
-  Access -->|Nein| Deny["Anfrage ablehnen"]
-  Access -->|Ja| Scope["Handbuch nach Rolle und Standort filtern"]
-  Scope --> Search["Wortvektoren vergleichen"]
-  Search --> Match{"Belege gefunden?"}
-  Match -->|Nein| Stop["Kein passender Beleg"]
-  Match -->|Ja| Enabled{"Lokale KI aktiv?"}
-  Enabled -->|Nein| Extract["Originalauszüge"]
-  Enabled -->|Ja| Model["Antwort aus Belegsätzen bilden"]
-  Model --> Check{"Jeder Satz eindeutig belegt?"}
-  Check -->|Nein oder Ausfall| Extract
-  Check -->|Ja| Answer["Geprüfte Sätze"]
-  Extract --> Cite["Quellen aufklappen"]
-  Answer --> Cite
+![Rolle, Standort und Belege bestimmen, welche Antwort der Assistent zeigen darf.](docs/uml/evidence-de.svg)
 
-  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  classDef success fill:#066448,stroke:#30A67C,color:#FFFFFF
-  class Answer success
-  classDef failure fill:#A1293A,stroke:#EC6B7E,color:#FFFFFF
-  class Deny,Stop failure
-```
+[Mermaid-Quelle](docs/uml/evidence-de.mmd)
 
 </details>
 
@@ -913,23 +791,9 @@ Die [Session-Logs](session-logs/) dokumentieren Aufträge, Entscheidungen und of
 <details>
 <summary>Ursprünglicher Plan · 25 Rollen und gemeinsame Prüfung</summary>
 
-```mermaid
-flowchart TD
-  Lead["Jonas · technische Leitung"] --> Coordinator["Koordination · 1"]
-  Coordinator --> Design["Fachprozesse und Architektur · 4"]
-  Coordinator --> Mobile["Flutter und Oberfläche · 6"]
-  Coordinator --> Data["Daten und Dienste · 6"]
-  Coordinator --> QA["Qualität und Sicherheit · 5"]
-  Coordinator --> Ops["Auslieferung und Dokumentation · 3"]
-  Design --> Review["Integration und Prüfung"]
-  Mobile --> Review
-  Data --> Review
-  QA --> Review
-  Ops --> Review
-  Review --> Decision["Merge-Entscheidung durch Jonas"]
+![Ursprünglicher Plan für 25 Rollen mit gemeinsamer Prüfung und Merge durch Jonas.](docs/uml/roles-de.svg)
 
-  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-```
+[Mermaid-Quelle](docs/uml/roles-de.mmd)
 
 </details>
 
@@ -1050,6 +914,69 @@ flutter run
 ```
 
 By default the app runs locally and makes no requests to the demo server. No API key is required.
+
+### Troubleshooting startup issues
+
+Run these three commands from [app/](app/). Compare the SDK location under **Flutter** with the one in IntelliJ and check that the device ID matches the selected target.
+
+```sh
+flutter doctor -v
+flutter pub get
+flutter devices
+```
+
+<details>
+<summary><strong>IntelliJ IDEA has no Flutter run option or reports “No pubspec.yaml file found”</strong></summary>
+
+Open [app/](app/) as the project. It contains [pubspec.yaml](app/pubspec.yaml) and the [lib/main.dart](app/lib/main.dart) entry point. Enable the Flutter and Dart plugins under **Settings → Plugins**. Select the Flutter SDK directory under **Languages & Frameworks → Flutter**. Open `lib/main.dart` and click the green arrow beside `main()`. For a custom run configuration, choose **Flutter** and the same entry point.
+
+</details>
+
+<details>
+<summary><strong>Flutter is missing from the terminal or the SDK version is incompatible</strong></summary>
+
+For `flutter: command not found`, add the Flutter SDK’s `bin` directory to your `PATH`. Open a new terminal and restart IntelliJ. Compare `flutter --version` in both terminals. [CI](.github/workflows/flutter.yml) uses Flutter 3.50.3. The [locked packages](app/pubspec.lock) require at least Flutter 3.47.0 and Dart 3.13.0. After switching SDKs, run `flutter pub get` again in `app/`.
+
+</details>
+
+<details>
+<summary><strong>Package resolution fails at jonas_theme</strong></summary>
+
+[Jonas Theme](#integrating-jonas-theme) comes from a separate Git repository. Check that Git is available with `git --version`, then run `git ls-remote https://github.com/jonasermert/Blog-App.git HEAD`. A successful check prints a commit ID followed by `HEAD`. If the check fails, verify network and Git access. Run `flutter pub get` again, keeping the pinned revision in the package file.
+
+</details>
+
+<details>
+<summary><strong>The Android emulator is missing or Flutter launches the wrong device</strong></summary>
+
+Start a virtual device in Android Studio’s **Device Manager** and wait for the Android home screen. Check `adb devices` and `flutter devices`. For multiple targets, run a command such as `flutter run -d emulator-5554`, replacing the example ID with the one listed. If a USB device shows `unauthorized`, unlock it and approve the debugging prompt for your computer.
+
+</details>
+
+<details>
+<summary><strong>The Android build reports an incompatible Java version</strong></summary>
+
+Check which Java installation Flutter uses under **Android toolchain** in `flutter doctor -v`. Compare it with the Gradle JDK in IntelliJ. The [Android build](app/android/app/build.gradle.kts) and CI use Java 17. If the selected version is incompatible, select a JDK 17 installation and check again. If Android licenses are missing, review them with `flutter doctor --android-licenses`.
+
+</details>
+
+<details>
+<summary><strong>The iOS Simulator is missing from the device list</strong></summary>
+
+On macOS, open Xcode and finish its initial setup. Run `open -a Simulator`. If `xcrun simctl list devices available` lists no available iPhone, check for an installed iOS runtime under **Xcode → Settings → Components**. Open a simulated iPhone, wait for the home screen, then run `flutter devices` again and select the iPhone in IntelliJ.
+
+</details>
+
+<details>
+<summary><strong>The app opens the standalone demo or reports “Connection refused”</strong></summary>
+
+The [server demo](#sign-in-and-roles) requires a fresh launch in debug mode. Set **Additional run args** in the Flutter run configuration to `--dart-define=MEDIFLOW_SYNC=true` or run `flutter run --dart-define=MEDIFLOW_SYNC=true` from `app/`. Hot reload cannot apply this startup flag.
+
+For connection errors, run `docker compose ps` and `bash tool/smoke.sh` from `backend/` first. If the smoke test passes, restore Android port forwarding with `adb reverse tcp:8082 tcp:8082`. Skip this step on the iOS Simulator. The standalone demo works without a server.
+
+</details>
+
+For further help, see the Flutter guides for [IntelliJ IDEA](https://docs.flutter.dev/tools/android-studio), [Android](https://docs.flutter.dev/platform-integration/android/setup) and [iOS](https://docs.flutter.dev/platform-integration/ios/setup).
 
 ### Sign-in and roles
 
@@ -1323,36 +1250,9 @@ The app gets [`jonas_theme`](app/pubspec.yaml) from `jonasermert/Blog-App`, pinn
 
 The class diagram shows how Jonas tokens reach the existing widgets. The sequence diagram shows how both variants are built and how the active one is selected at runtime.
 
-```mermaid
-classDiagram
-  direction TB
-  class JonasTheme {
-    +AppTheme.light
-    +AppTheme.dark
-    +TwColorExtension
-    +TwTextExtension
-    +TwTypography
-  }
-  class _appTheme {
-    +ThemeData create(Brightness)
-  }
-  class MaterialUiThemeData
-  class MaterialApp
-  class ExistingMaterialUiWidgets
-  class AppThemeWidgetTest
-  JonasTheme ..> _appTheme : supplies tokens
-  _appTheme ..> MaterialUiThemeData : adapts
-  MaterialUiThemeData ..> MaterialApp : theme and darkTheme
-  MaterialApp ..> ExistingMaterialUiWidgets : inherited styling
-  AppThemeWidgetTest ..> MaterialUiThemeData : checks both modes
+![The adapter maps Jonas Theme colours and typography to the widgets.](docs/uml/theme-adapter-en.svg)
 
-  style JonasTheme fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style _appTheme fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style MaterialUiThemeData fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style MaterialApp fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style ExistingMaterialUiWidgets fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style AppThemeWidgetTest fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-```
+[Mermaid source](docs/uml/theme-adapter-en.mmd)
 
 ![At startup the operating system selects one of the two prepared themes.](docs/uml/theme-en.svg)
 
@@ -1385,7 +1285,7 @@ themeMode: ThemeMode.system,
 
 ### UML and code
 
-**Colour key** · Blue shows the regular flow, green marks a successful outcome and red flags a conflict, rejection or required retry. The labels also identify each outcome.
+**Colour key** · On a white background, blue boxes show regular steps, green boxes mark successful outcomes and red boxes flag conflicts, rejections or retries. The labels identify each outcome independently of colour.
 
 **What happens after a tap on “09:00 vormerken”?** The class diagram shows how the app selects an implementation. Read the sequence diagrams from top to bottom. The state diagram shows which responses can still change an appointment. The names match the Dart code.
 
@@ -1401,37 +1301,9 @@ themeMode: ThemeMode.system,
 
 I want the booking conflict to be reproducible every time I give the tour. Switching implementations of [`ReservationApi`](app/lib/data/reservation_api.dart) makes that possible. In the server demo, `ServerpodReservations` talks to the backend over HTTP. In the tour, `TourReservations` replies on the device.
 
-```mermaid
-classDiagram
-  class ReservationApi {
-    <<interface>>
-    +occupied(DateTime day)
-    +submit(ReservationRequest request)
-  }
-  class TourReservations {
-    +DateTime first
-    +DateTime replacement
-    +submit(ReservationRequest request)
-  }
-  class ServerpodReservations {
-    +submit(ReservationRequest request)
-  }
-  class ReservationSync {
-    +changed()
-    +run()
-  }
-  class Practice
-  ReservationApi <|.. TourReservations
-  ReservationApi <|.. ServerpodReservations
-  ReservationSync ..> ReservationApi : submit
-  ReservationSync ..> Practice : applyReservation
+![ReservationSync uses one interface for the tour and the server.](docs/uml/reservation-api-en.svg)
 
-  style ReservationApi fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style TourReservations fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style ServerpodReservations fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style ReservationSync fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  style Practice fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-```
+[Mermaid source](docs/uml/reservation-api-en.mmd)
 
 Dashed arrows with hollow triangles point from the implementations to their interface. [`ReservationSync`](app/lib/data/reservation_sync.dart) depends on that interface. It reads outstanding requests from `Practice` and writes the result using the `ReservationStore` Dart extension.
 
@@ -1518,32 +1390,9 @@ WHERE id=? AND booking_state=? AND start=?
 
 During server sync the device keeps the slot occupied while its status is `cancelling`. The initial arrows represent row creation and the end points represent deletion. Appointments in `local`, `conflict` or `expired` can be removed locally.
 
-```mermaid
-stateDiagram-v2
-  direction LR
-  [*] --> local : no API
-  [*] --> pending : API available
-  local --> pending : submit
-  pending --> confirmed : accepted
-  pending --> conflict : taken or cancelled
-  pending --> expired : time elapsed
-  conflict --> pending : new slot
-  expired --> pending : new slot
-  pending --> cancelling : cancel
-  confirmed --> cancelling : cancel
-  cancelling --> cancelling : late reply ignored
-  cancelling --> [*] : cancellation acknowledged
-  local --> [*] : delete
-  conflict --> [*] : discard
-  expired --> [*] : discard
+![A late confirmation cannot reverse a pending cancellation.](docs/uml/reservation-states-en.svg)
 
-  classDef regular fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  class local,pending,cancelling regular
-  classDef success fill:#066448,stroke:#30A67C,color:#FFFFFF
-  class confirmed success
-  classDef failure fill:#A1293A,stroke:#EC6B7E,color:#FFFFFF
-  class conflict,expired failure
-```
+[Mermaid source](docs/uml/reservation-states-en.mmd)
 
 The booking response can arrive after the receptionist has tapped **Absagen**. [`applyReservation`](app/lib/data/reservation_store.dart) therefore checks both the request ID and the current state at write time.
 
@@ -1647,7 +1496,7 @@ state = [...history, (question: question, busy: false, reply: reply)];
 
 Flutter CI reports line coverage and archives `lcov.info` after `flutter test --coverage`. Successful checks unlock integration tests, builds and the [time zone matrix](docs/booking-time.md). See the [calendar accessibility notes](docs/calendar-accessibility.md) and [handbook review process](backend/editorial/README.md). Queue and reservation retries back off from two to sixty seconds and reset on success or session change.
 
-The [presentation tests](app/test/presentation_test.dart) cover all five stations, compare the excerpts with the handbook and verify that a reset leaves existing demo data intact. The [integration test](app/integration_test/reception_test.dart) repeats the booking change and reset in the Flutter engine. A [dedicated workflow](.github/workflows/diagrams.yml) renders the inline diagrams and [sequence diagram sources](docs/uml/) as SVG.
+The [presentation tests](app/test/presentation_test.dart) cover all five stations, compare the excerpts with the handbook and verify that a reset leaves existing demo data intact. The [integration test](app/integration_test/reception_test.dart) repeats the booking change and reset in the Flutter engine. A [dedicated workflow](.github/workflows/diagrams.yml) checks the [Mermaid sources](docs/uml/) and their corresponding SVG files.
 
 | Question | Evidence |
 |---|---|
@@ -1665,137 +1514,42 @@ At a window width of 720 logical pixels the navigation bar moves to the left. Th
 
 **Mobile navigation**
 
-```mermaid
-flowchart TD
-  Login["Local demo or sign-in"] --> Access{"Access"}
-  Login --> Tour["Start presentation"]
-  Tour --> Memory["Five stations with separate sample data"]
-  Access -->|Server guest| Counts["Anonymous ticket counts"]
-  Access -->|Staff or local demo| Home["Practice dashboard"]
-  Home --> Patients["Directory"]
-  Home --> Calendar["Appointments"]
-  Home --> Queue["Waiting room"]
-  Home --> Tasks["Tasks"]
-  Patients --> Profile["Profile and history"]
-  Profile --> Slots["Book an appointment"]
-  Profile --> Alias["Edit profile"]
-  Calendar --> Slots
-  Slots --> Reminders["Local reminder"]
-  Queue --> Call["Call and complete"]
-  Tasks --> Filter["Open and completed"]
-  Tasks --> Team["Team and assignments"]
-  Home -->|Staff account| Assistant["Practice assistant"]
-  Assistant --> Docs["Handbook and sources"]
+![Sign-in leads to the tour, guest view or practice dashboard.](docs/uml/navigation-en.svg)
 
-  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-```
+[Mermaid source](docs/uml/navigation-en.mmd)
 
 **Data flow.** Drift writes to the selected site's local file. The server demo synchronizes tickets, reserves time slots and serves the handbook. Dashed paths show proposed extensions.
 
-```mermaid
-flowchart TD
-  UI["Flutter and Material UI"] --> Routes["GoRouter"]
-  Routes --> State["Riverpod"]
-  State --> Logic["Controllers and services"]
-  Logic --> Local["Drift"]
-  Local --> DB["SQLite per site"]
-  Logic <--> Client["Tickets, reservations and questions"]
-  Client <--> Server["Serverpod"]
-  Server --> Auth["Check session and site"]
-  Auth --> PG["PostgreSQL"]
-  Server -.-> Cache["Redis"]
-  Auth --> KB["Authorized passages"]
-  KB --> AI["Optional local model"]
+![Riverpod connects the UI to Drift and server services.](docs/uml/data-flow-en.svg)
 
-  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-```
+[Mermaid source](docs/uml/data-flow-en.mmd)
 
 <details>
 <summary>Offline queue synchronization</summary>
 
 Only the latest local stage for each ticket is queued. Reception can choose between the local and remote stages when versions diverge.
 
-```mermaid
-flowchart TD
-  Edit["Local edit"] --> Store["Save locally"]
-  Store --> UI["Refresh screen"]
-  Store --> Queue["Pending changes"]
-  Queue --> Online{"Server reachable?"}
-  Online -->|No| Retry["Retry later"]
-  Retry --> Queue
-  Online -->|Yes| Fetch["Load server state"]
-  Fetch --> Diff{"Different version?"}
-  Diff -->|No| Send["Submit versioned stage"]
-  Diff -->|Yes| Same{"Same stage?"}
-  Same -->|Yes| Confirm["Mark synchronized"]
-  Same -->|No| Review{"Choose a stage"}
-  Send -->|409| Review
-  Send -->|200| Confirm
-  Review -->|Local| Queue
-  Review -->|Server| Confirm
+![Queue sync detects version conflicts and prompts the user to choose a version.](docs/uml/queue-sync-en.svg)
 
-  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  classDef success fill:#066448,stroke:#30A67C,color:#FFFFFF
-  class Confirm success
-  classDef failure fill:#A1293A,stroke:#EC6B7E,color:#FFFFFF
-  class Retry,Review failure
-```
+[Mermaid source](docs/uml/queue-sync-en.mmd)
 
 </details>
 
 <details>
 <summary>Appointment confirmation and conflicts</summary>
 
-```mermaid
-flowchart TD
-  Pick["Select site and slot"] --> Save["Save pending request"]
-  Save --> Send{"Server reachable?"}
-  Send -->|No| Retry["Retry later"]
-  Retry --> Send
-  Send -->|Yes| Claim{"Slot still free?"}
-  Claim -->|Yes| Confirm["Confirmed"]
-  Claim -->|No| Conflict["Taken or expired"]
-  Conflict -->|Replace| Pick
-  Conflict -->|Discard| Remove["Remove request"]
-  Save -->|Cancel| Cancel["Queue cancellation"]
-  Confirm -->|Cancel| Cancel
-  Cancel -->|Acknowledged| Released["Release slot"]
+![The desk can change the requested slot or discard the request after a conflict.](docs/uml/slot-conflict-en.svg)
 
-  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  classDef success fill:#066448,stroke:#30A67C,color:#FFFFFF
-  class Confirm,Released success
-  classDef failure fill:#A1293A,stroke:#EC6B7E,color:#FFFFFF
-  class Conflict,Retry failure
-```
+[Mermaid source](docs/uml/slot-conflict-en.mmd)
 
 </details>
 
 <details>
 <summary>Practice assistant and source verification</summary>
 
-```mermaid
-flowchart TD
-  Chat["Question from Flutter"] --> Access{"Account and site allowed?"}
-  Access -->|No| Deny["Reject request"]
-  Access -->|Yes| Scope["Filter handbook by role and site"]
-  Scope --> Search["Compare word vectors"]
-  Search --> Match{"Evidence available?"}
-  Match -->|No| Stop["No matching evidence"]
-  Match -->|Yes| Enabled{"Local model enabled?"}
-  Enabled -->|No| Extract["Original extracts"]
-  Enabled -->|Yes| Model["Compose answer from evidence"]
-  Model --> Check{"Every sentence has a unique source?"}
-  Check -->|No or unavailable| Extract
-  Check -->|Yes| Answer["Verified sentences"]
-  Extract --> Cite["Expand source passages"]
-  Answer --> Cite
+![Role, site and evidence determine which answer the assistant may show.](docs/uml/evidence-en.svg)
 
-  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-  classDef success fill:#066448,stroke:#30A67C,color:#FFFFFF
-  class Answer success
-  classDef failure fill:#A1293A,stroke:#EC6B7E,color:#FFFFFF
-  class Deny,Stop failure
-```
+[Mermaid source](docs/uml/evidence-en.mmd)
 
 </details>
 
@@ -1806,23 +1560,9 @@ The [session logs](session-logs/) contain sanitized summaries of assignments, de
 <details>
 <summary>Original plan · 25 roles and shared review</summary>
 
-```mermaid
-flowchart TD
-  Lead["Jonas · technical lead"] --> Coordinator["Coordinator · 1"]
-  Coordinator --> Design["Domain and architecture · 4"]
-  Coordinator --> Mobile["Flutter and adaptive UI · 6"]
-  Coordinator --> Data["Data and services · 6"]
-  Coordinator --> QA["Quality and security · 5"]
-  Coordinator --> Ops["Delivery and documentation · 3"]
-  Design --> Review["Integration and review"]
-  Mobile --> Review
-  Data --> Review
-  QA --> Review
-  Ops --> Review
-  Review --> Decision["Merge decision by Jonas"]
+![Original plan for 25 roles with a shared review and Jonas making the merge decision.](docs/uml/roles-en.svg)
 
-  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
-```
+[Mermaid source](docs/uml/roles-en.mmd)
 
 </details>
 

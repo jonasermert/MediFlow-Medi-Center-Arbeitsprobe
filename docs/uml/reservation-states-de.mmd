@@ -1,0 +1,24 @@
+stateDiagram-v2
+  direction LR
+  [*] --> local : ohne API
+  [*] --> pending : mit API
+  local --> pending : einreichen
+  pending --> confirmed : Zusage
+  pending --> conflict : belegt oder storniert
+  pending --> expired : Zeit verstrichen
+  conflict --> pending : neue Zeit
+  expired --> pending : neue Zeit
+  pending --> cancelling : absagen
+  confirmed --> cancelling : absagen
+  cancelling --> cancelling : späte Zusage ignoriert
+  cancelling --> [*] : Absage bestätigt
+  local --> [*] : löschen
+  conflict --> [*] : verwerfen
+  expired --> [*] : verwerfen
+
+  classDef regular fill:#155BA6,stroke:#4798E6,color:#FFFFFF
+  class local,pending,cancelling regular
+  classDef success fill:#066448,stroke:#30A67C,color:#FFFFFF
+  class confirmed success
+  classDef failure fill:#A1293A,stroke:#EC6B7E,color:#FFFFFF
+  class conflict,expired failure

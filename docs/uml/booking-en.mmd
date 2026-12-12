@@ -11,10 +11,9 @@ sequenceDiagram
   S->>D: reservationRequests()
   D-->>S: A · 09:00
   S->>A: submit(A)
-  rect rgb(161, 41, 58)
-    A-->>S: conflict
-    S->>D: applyReservation(A, conflict)
-  end
+  %% failure
+  A-->>S: conflict
+  S->>D: applyReservation(A, conflict)
   opt Alternative selected
     UI->>W: retryBooking(09:30)
     W->>D: retryAppointment()
@@ -23,8 +22,7 @@ sequenceDiagram
     S->>D: reservationRequests()
     D-->>S: B · 09:30
     S->>A: submit(B)
-    rect rgb(6, 100, 72)
-      A-->>S: confirmed
-      S->>D: applyReservation(B, confirmed)
-    end
+    %% success
+    A-->>S: confirmed
+    S->>D: applyReservation(B, confirmed)
   end
