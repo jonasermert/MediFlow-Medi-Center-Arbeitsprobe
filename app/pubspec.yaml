@@ -13,8 +13,13 @@ dependencies:
   material_ui: ^1.13.0
   path_provider: ^2.1.5
 dev_dependencies:
+  integration_test:
+    sdk: flutter
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
 flutter:
   uses-material-design: true
+  assets:
+    - assets/mediflow.png
+    - assets/LICENSE-lucide.txt

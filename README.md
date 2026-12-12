@@ -1,16 +1,25 @@
 # MediFlow Mobile · Medic-Center Nürnberg
 
+<img src="app/assets/mediflow.png" alt="MediFlow" width="92">
+
 Private Flutter work sample for the Medic-Center Nürnberg application process. This independent prototype explores a fictional reception workflow. It is not affiliated with Medic-Center and is unsuitable for clinical use.
 
 ## Two-minute walkthrough
 
 1. Choose **Nürnberg Mitte** and **Empfang**, tap **Demo starten**, then open **Praxisübersicht**. A new database starts with two waiting tickets, one called ticket and three demo profiles.
 2. Tap **Zur Warteliste**, call A12, complete it and use the undo arrow. Return to the overview to see updated counts.
-3. Open **Patienten**. Search for Mira, clear the search, create a fictional alias and tap the new row to edit it. Deletion requires confirmation.
+3. Open **Patienten**. Search for Mira, clear the search, create a fictional alias and tap the new row to view its appointments. Use the pencil to edit. Deletion requires confirmation.
 4. Restart the app. Profiles and ticket status persist. Undo history is intentionally session-only.
 5. Rotate or unfold the device. At 720 logical pixels the bottom bar becomes a navigation rail.
 6. Use **Termine** to book a 30-minute slot between 08:00 and 18:00. Only one booking per slot and site is supported. Add and complete a task in **Aufgaben**.
 7. On the dashboard use the location icon to switch to **Nürnberg Nord**. Each fictional site has its own database. Sign out and choose **Gast** to review read-only controls.
+8. In **Aufgaben** open the team view. Create a fictional staff member and assign an open task. The dashboard shows progress and the number of unassigned tasks.
+9. Link a future booking to a profile. Its details appear under **Patienten**. The seven-day chart begins today. For a booking more than 15 minutes away, use the bell to opt into a generic device notification. Cancel the appointment to remove the reminder.
+
+## Optional local API
+
+The [Serverpod demo](backend/) exposes synthetic site totals from PostgreSQL through a read-only route. It is independent of the Flutter databases. The planned Serverpod client in the diagram below is future work.
+
 
 Only enter invented aliases. The local SQLite file is unencrypted. Clearing application storage deletes all demo changes. Role selection is a demo. There is no secure authentication, server sync, medical advice or AI service.
 
@@ -26,7 +35,7 @@ flutter test
 flutter run
 ```
 
-GitHub Actions runs tests on Linux and builds Android debug and iOS simulator targets. A simulator or phone is still needed for native platform verification.
+GitHub Actions runs tests on Linux, builds Android debug and iOS simulator targets, and exercises the reception flow on a temporary Linux runner with a virtual display. Run `flutter test integration_test/reception_test.dart` with a connected device. The device test uses an in-memory database. Physical notification delivery still needs device verification.
 
 ## Guide
 
@@ -35,7 +44,7 @@ GitHub Actions runs tests on Linux and builds Android debug and iOS simulator ta
 - [Contributor instructions](AGENTS.md) and [role descriptions](agents/)
 - [Session records](session-logs/) — sanitized summaries, not complete transcripts
 
-Next candidates are staff assignment and cross-device synchronization. No distribution license has been granted.
+The project code has no distribution license. The icon is adapted from [Lucide Heart Pulse](https://lucide.dev/icons/heart-pulse) with a teal background and mint pulse. See the [icon license](app/assets/LICENSE-lucide.txt).
 
 ## Planning diagrams
 
@@ -50,10 +59,13 @@ flowchart TD
   Home --> Calendar["Appointments"]
   Home --> Queue["Waiting room"]
   Home --> Tasks["Tasks"]
-  Patients --> Edit["Edit alias"]
+  Patients --> Edit["Profile and history"]
+  Edit --> Alias["Edit alias"]
   Calendar --> Slots["Day agenda & booking"]
   Queue --> Call["Call & complete"]
-  Tasks --> Filter["Open & completed"]
+  Tasks --> Filter["Open and completed"]
+  Tasks --> Team["Team and assignments"]
+  Slots --> Reminders["Device reminders"]
   Home -.-> Assistant["Planned assistant"]
   Assistant -.-> Docs["Document search"]
 ```

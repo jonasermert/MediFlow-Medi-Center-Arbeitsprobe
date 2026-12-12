@@ -22,3 +22,11 @@ Mitte retains the original database filename. Nord opens a separate database. A 
 All appointments are fixed half-hour slots in device-local time. A unique start timestamp per database prevents concurrent duplicates. The demo has a single bookable resource per site. It does not handle different device time zones or recurring reservations.
 
 Review the demo in both roles. Create a booking and a task, switch sites, then return to verify isolation. Reopen the app to verify that the role must be selected again.
+
+## Version 3 · team and booking links
+
+Each local database now owns a staff directory. Optional foreign keys link tasks to staff and bookings to profiles. Deleting a linked person clears the reference without removing a task or booking. The history contains bookings whose 30-minute slots ended. Cancelled bookings are removed.
+
+A local reminder is opt-in. The platform channel receives a site and appointment identifier plus a timestamp. Notifications omit titles and aliases. The device may delay delivery. Android inexact alarms are not restored after reboot. Logging out does not clear scheduled reminders. Test permission denial, cancellation and delivery on a physical device.
+
+The separate Docker stack serves synthetic totals and cannot read the device databases. Its fixtures are reset when PostgreSQL stops.
