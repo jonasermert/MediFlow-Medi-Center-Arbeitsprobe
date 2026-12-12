@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/booking_clock.dart';
 import '../data/practice.dart';
 import '../data/reservation_sync.dart';
 import '../data/workspace.dart';
+import '../domain/booking_schedule.dart';
 import 'booking.dart';
 import 'reminders.dart';
 import 'site_availability.dart';
@@ -16,11 +18,12 @@ class AppointmentsScreen extends ConsumerStatefulWidget {
 }
 
 class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
-  DateTime day = DateUtils.dateOnly(DateTime.now());
+  DateTime day = PracticeTime.midnight(PracticeTime.now());
 
   Future<void> selectDay() async {
     final date = await showDatePicker(
       context: context,
+      currentDate: PracticeTime.now(),
       initialDate: day,
       firstDate: DateTime(day.year - 10),
       lastDate: DateTime(day.year + 10, 12, 31),
@@ -28,7 +31,8 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
       cancelText: 'Abbrechen',
       confirmText: 'Auswählen',
     );
-    if (date != null && mounted) setState(() => day = date);
+    if (date != null && mounted)
+      setState(() => day = PracticeTime.fromPicker(date));
   }
 
   void notify(String message) {
@@ -107,6 +111,7 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final now = ref.watch(bookingNowProvider);
     final editable = ref.watch(sessionProvider).canEdit;
     final network = ref.watch(reservationApiProvider) != null;
     final result = ref.watch(appointmentsProvider);
@@ -119,7 +124,7 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
         actions: [
           TextButton(
             onPressed: () =>
-                setState(() => day = DateUtils.dateOnly(DateTime.now())),
+                setState(() => day = PracticeTime.midnight(PracticeTime.now())),
             child: const Text('Heute'),
           ),
         ],
@@ -139,7 +144,7 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                     IconButton(
                       tooltip: 'Vorheriger Tag',
                       onPressed: () => setState(
-                        () => day = DateUtils.addDaysToDate(day, -1),
+                        () => day = PracticeTime.midnight(day, offset: -1),
                       ),
                       icon: const Icon(Icons.chevron_left),
                     ),
@@ -152,8 +157,9 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                     ),
                     IconButton(
                       tooltip: 'Nächster Tag',
-                      onPressed: () =>
-                          setState(() => day = DateUtils.addDaysToDate(day, 1)),
+                      onPressed: () => setState(
+                        () => day = PracticeTime.midnight(day, offset: 1),
+                      ),
                       icon: const Icon(Icons.chevron_right),
                     ),
                   ],
@@ -204,7 +210,7 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                         if (editable && other != null)
                           TextButton.icon(
                             onPressed: () => setState(
-                              () => day = DateUtils.dateOnly(other.start),
+                              () => day = PracticeTime.midnight(other.start),
                             ),
                             icon: const Icon(Icons.event_busy_outlined),
                             label: Text(
@@ -218,7 +224,11 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                           ),
                         if (editable)
                           FilledButton.icon(
-                            onPressed: profiles.isLoading
+                            onPressed:
+                                profiles.isLoading ||
+                                    !appointmentSchedule
+                                        .slots(day)
+                                        .any((slot) => slot.isAfter(now))
                                 ? null
                                 : () => showBookingForm(
                                     context,
@@ -252,11 +262,11 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                                     ref,
                                     item,
                                     onSaved: (date) => setState(
-                                      () => day = DateUtils.dateOnly(date),
+                                      () => day = PracticeTime.midnight(date),
                                     ),
                                   )
                                 : item.status == BookingStatus.local &&
-                                      item.start.isAfter(DateTime.now())
+                                      item.start.isAfter(now)
                                 ? () => requestConfirmation(item)
                                 : null,
                           ),
@@ -309,7 +319,7 @@ class _AppointmentCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    '${bookingTime(item.start)} Uhr · 30 Minuten',
+                    '${bookingTime(item.start)} Uhr · ${appointmentSchedule.slotLength.inMinutes} Minuten',
                     style: theme.textTheme.labelLarge,
                   ),
                 ),

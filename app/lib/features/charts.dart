@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/workspace.dart';
+import '../domain/booking_schedule.dart';
 
 const _weekdays = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
@@ -18,12 +19,12 @@ class AppointmentChart extends StatelessWidget {
     final theme = Theme.of(context);
     final days = List.generate(
       7,
-      (i) => DateTime(today.year, today.month, today.day + i),
+      (i) => PracticeTime.midnight(today, offset: i),
     );
     final counts = <DateTime, int>{for (final day in days) day: 0};
     for (final item in items) {
       if (!item.status.scheduled) continue;
-      final day = DateUtils.dateOnly(item.start.toLocal());
+      final day = PracticeTime.midnight(item.start);
       if (counts.containsKey(day)) counts[day] = counts[day]! + 1;
     }
     final total = counts.values.fold(0, (a, b) => a + b);

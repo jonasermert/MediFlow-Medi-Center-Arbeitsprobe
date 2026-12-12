@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/reservation_api.dart';
 import '../../data/reservation_sync.dart';
 import '../../data/session.dart';
+import '../../domain/booking_schedule.dart';
 import '../waiting_room/sync.dart';
 
 /// Set the initial role before any widget reads the session.
@@ -30,10 +31,13 @@ ProviderContainer createTourDesk(TourReservations reservations) {
 /// Replaces the HTTP boundary only. The regular booking worker and Drift
 /// store still handle pending requests, retries and confirmation.
 class TourReservations implements ReservationApi {
-  TourReservations(DateTime today)
-    : first = DateTime(today.year, today.month, today.day + 1, 9);
+  TourReservations(DateTime instant)
+    : first = _tomorrow(PracticeTime.inBerlin(instant));
+
+  static DateTime _tomorrow(DateTime day) =>
+      PracticeTime.at(day.year, day.month, day.day + 1, 9);
   final DateTime first;
-  DateTime get replacement => first.add(const Duration(minutes: 30));
+  DateTime get replacement => first.add(appointmentSchedule.slotLength);
   final _taken = <String>{};
 
   @override
