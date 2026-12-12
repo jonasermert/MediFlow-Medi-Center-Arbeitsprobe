@@ -7,6 +7,8 @@ import 'package:mediflow/data/reservation_api.dart';
 import 'package:mediflow/data/reservation_store.dart';
 import 'package:mediflow/data/reservation_sync.dart';
 import 'package:mediflow/data/session.dart';
+import 'package:mediflow/features/guest_summary.dart';
+import 'package:mediflow/features/waiting_room/sync.dart';
 import 'package:mediflow/main.dart';
 
 class _Reservations implements ReservationApi {
@@ -134,6 +136,59 @@ void main() {
       await tester.pump(const Duration(minutes: 31));
     },
   );
+
+  testWidgets('a new guest cannot reopen the expired reception workspace', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final desk = ProviderContainer(
+      overrides: [
+        serverModeProvider.overrideWithValue(true),
+        signInRequestProvider.overrideWithValue(
+          (name, _) async => name == 'gast'
+              ? _profile(name, Role.guest, [Site.center])
+              : _profile(name, Role.reception, [Site.north]),
+        ),
+        ticketApiProvider.overrideWithValue(null),
+        reservationApiProvider.overrideWithValue(null),
+        guestSummaryProvider.overrideWith(
+          (ref) async => (waiting: 1, called: 1, completed: 1),
+        ),
+      ],
+    );
+    addTearDown(desk.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: desk, child: const MediFlow()),
+    );
+    await tester.pumpAndSettle();
+    Future<void> login(String name) async {
+      await tester.enterText(find.byType(TextField).first, name);
+      await tester.enterText(find.byType(TextField).last, 'demo');
+      await tester.tap(find.text('Anmelden'));
+      await tester.pumpAndSettle();
+    }
+
+    await login('nord');
+    expect(find.textContaining('Nürnberg Nord'), findsOneWidget);
+    expect(find.byTooltip('Standort wechseln'), findsNothing);
+    expect(find.text('Praxisübersicht'), findsOneWidget);
+    await tester.pump(const Duration(minutes: 31));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Sitzung beendet'), findsOneWidget);
+    await login('gast');
+    expect(find.text('Nürnberg Mitte  ·  Gast'), findsOneWidget);
+    expect(find.text('1 wartend'), findsOneWidget);
+    expect(find.text('Praxisübersicht'), findsNothing);
+    expect(find.byType(NavigationBar), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Praxisübersicht'), findsNothing);
+    await tester.pump(const Duration(minutes: 31));
+    await tester.pumpAndSettle();
+    expect(find.text('Anmelden'), findsOneWidget);
+  });
 
   testWidgets(
     'server login hides the role picker and clears a rejected password',

@@ -4,6 +4,7 @@ import 'package:mediflow/data/demo_http.dart';
 import 'package:mediflow/data/practice.dart';
 import 'package:mediflow/data/reservation_sync.dart';
 import 'package:mediflow/data/session.dart';
+import 'package:mediflow/features/guest_summary.dart';
 import 'package:mediflow/features/waiting_room/sync.dart';
 
 import 'session_fixture.dart';
@@ -45,8 +46,8 @@ void main() {
       expect(() => desk.read(databaseProvider), throwsA(anything));
       expect(desk.read(reservationSyncProvider).busy, isFalse);
       final connection = desk.read(connectionProvider)!;
-      final (_, summary) = await connection.request(path: '/api/summary');
-      expect((summary['sites'] as List).single['site'], 'center');
+      final summary = await desk.read(guestSummaryProvider.future);
+      expect(summary.waiting + summary.called + summary.completed, 3);
       await expectLater(
         connection.request(path: '/api/queue', query: {'site': 'center'}),
         throwsA(isA<AccessDenied>().having((e) => e.status, 'status', 403)),

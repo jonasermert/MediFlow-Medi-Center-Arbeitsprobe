@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/session.dart';
 
-typedef _Counts = ({int waiting, int called, int completed});
+typedef GuestCounts = ({int waiting, int called, int completed});
 
-final _summary = FutureProvider.autoDispose<_Counts>((ref) async {
+final guestSummaryProvider = FutureProvider.autoDispose<GuestCounts>((
+  ref,
+) async {
   final session = ref.watch(sessionProvider);
   if (!session.summaryOnly || session.expired) {
     throw StateError('Kein Gastzugang');
@@ -33,7 +35,7 @@ class GuestSummary extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider);
-    final counts = ref.watch(_summary);
+    final counts = ref.watch(guestSummaryProvider);
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
@@ -90,7 +92,7 @@ class GuestSummary extends ConsumerWidget {
                 OutlinedButton.icon(
                   onPressed: counts.isLoading
                       ? null
-                      : () => ref.invalidate(_summary),
+                      : () => ref.invalidate(guestSummaryProvider),
                   icon: const Icon(Icons.refresh),
                   label: const Text('Zahlen aktualisieren'),
                 ),
