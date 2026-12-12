@@ -1,0 +1,42 @@
+{
+  "theme": "base",
+  "deterministicIds": true,
+  "deterministicIDSeed": "mediflow",
+  "fontFamily": "Arial, sans-serif",
+  "themeVariables": {
+    "darkMode": true,
+    "background": "#0E2D51",
+    "primaryColor": "#155BA6",
+    "primaryBorderColor": "#5DABF5",
+    "primaryTextColor": "#FFFFFF",
+    "secondaryColor": "#164978",
+    "tertiaryColor": "#164978",
+    "actorBkg": "#155BA6",
+    "actorBorder": "#68B5FF",
+    "actorTextColor": "#FFFFFF",
+    "actorLineColor": "#81B7E5",
+    "signalColor": "#C6E6FF",
+    "signalTextColor": "#FFFFFF",
+    "textColor": "#FFFFFF",
+    "lineColor": "#C6E6FF",
+    "labelBoxBkgColor": "#155BA6",
+    "labelBoxBorderColor": "#68B5FF",
+    "labelTextColor": "#FFFFFF",
+    "loopTextColor": "#FFFFFF",
+    "noteBkgColor": "#155BA6",
+    "noteTextColor": "#FFFFFF",
+    "noteBorderColor": "#68B5FF"
+  },
+  "sequence": {
+    "showSequenceNumbers": false,
+    "mirrorActors": false,
+    "diagramMarginX": 26,
+    "diagramMarginY": 24,
+    "actorMargin": 35,
+    "messageMargin": 30,
+    "actorFontSize": 16,
+    "messageFontSize": 16,
+    "noteFontSize": 16
+  },
+  "themeCSS": ".actor-line{stroke-dasharray:5 5}.actor text,text.actor{font-weight:600}.messageText,.noteText,.labelText,.loopText,.loopText tspan{fill:#fff!important}"
+}

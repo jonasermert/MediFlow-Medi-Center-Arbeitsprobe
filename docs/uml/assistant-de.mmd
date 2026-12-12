@@ -1,0 +1,32 @@
+sequenceDiagram
+  participant C as AssistantController
+  participant A as AskHandbook
+  participant R as AssistantRoute
+  participant H as PracticeAssistant
+  participant P as PostgreSQL
+  C->>A: Standort und Frage
+  A->>R: POST /api/assistant
+  R->>H: ask(text, site, manager)
+  H-->>R: Ergebnis
+  R->>P: Sitzung, Rolle und Standorte prüfen
+  P-->>R: Treffer oder leeres Ergebnis
+  alt Freigabe erloschen
+    rect rgb(161, 41, 58)
+      R-->>A: 401
+      A-->>C: Fehler
+    end
+  else Freigabe gültig
+    rect rgb(6, 100, 72)
+      R-->>A: 200
+      A-->>C: AssistantReply
+    end
+    alt Verlauf oder Sitzung gewechselt
+      rect rgb(161, 41, 58)
+        C->>C: Antwort verwerfen
+      end
+    else Anfrage noch aktuell
+      rect rgb(6, 100, 72)
+        C->>C: Verlauf aktualisieren
+      end
+    end
+  end

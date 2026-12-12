@@ -1,0 +1,24 @@
+sequenceDiagram
+  participant C as QueueController
+  participant D as Practice
+  participant S as QueueSync
+  participant A as TicketApi
+  C->>D: setStage(A12, called)
+  C->>S: changed()
+  S->>A: fetch(center)
+  A-->>S: waiting · v0
+  S->>D: mergeTickets(snapshot)
+  S->>D: ticketRecords()
+  D-->>S: called · v0
+  S->>A: write(called, v0)
+  C->>D: Rückgängig · setStage(A12, waiting)
+  C->>S: changed()
+  A-->>S: called · v1
+  S->>D: mergeTickets(reply, sent)
+  D->>D: waiting behalten · v1 · pending
+  Note over S,A: Vor Abgleich neu lesen
+  S->>A: write(waiting, v1)
+  rect rgb(6, 100, 72)
+    A-->>S: waiting · v2
+    S->>D: mergeTickets(reply, sent)
+  end
