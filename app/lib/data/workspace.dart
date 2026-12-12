@@ -5,7 +5,8 @@ import 'reservation_store.dart';
 import 'reservation_sync.dart';
 import 'session.dart';
 export 'session.dart';
-export 'reservation_store.dart' show Appointment, BookingStatus;
+export 'reservation_store.dart'
+    show Appointment, AppointmentSeriesScope, BookingStatus;
 
 typedef PracticeTask = ({int id, String title, bool done, int? staffId});
 typedef StaffMember = ({int id, String name});
@@ -95,19 +96,65 @@ class Workspace {
     int? patientId,
     int? staffId,
     int durationMinutes = 30,
+    int seriesCount = 1,
   }) async {
     final db = _db;
     final sync = ref.read(reservationApiProvider) != null;
-    final saved = await db.createAppointment(
-      _title(title),
-      start,
+    if (seriesCount < 1 || seriesCount > 12 || (sync && seriesCount > 1)) {
+      throw const FormatException('Terminserien sind nur lokal verfügbar');
+    }
+    final saved = seriesCount == 1
+        ? await db.createAppointment(
+            _title(title),
+            start,
+            patientId: patientId,
+            staffId: staffId,
+            sync: sync,
+            durationMinutes: durationMinutes,
+          )
+        : await db.createAppointmentSeries(
+            _title(title),
+            start,
+            count: seriesCount,
+            patientId: patientId,
+            staffId: staffId,
+            durationMinutes: durationMinutes,
+          );
+    if (saved) _refreshBookings();
+    return saved;
+  }
+
+  Future<bool> updateAppointment(
+    Appointment item, {
+    required String title,
+    required DateTime start,
+    required int? patientId,
+    required int? staffId,
+    required int durationMinutes,
+    required AppointmentSeriesScope scope,
+  }) async {
+    if (ref.read(reservationApiProvider) != null) return false;
+    final saved = await _db.updateLocalAppointment(
+      item,
+      title: _title(title),
+      start: start,
       patientId: patientId,
       staffId: staffId,
-      sync: sync,
       durationMinutes: durationMinutes,
+      scope: scope,
     );
     if (saved) _refreshBookings();
     return saved;
+  }
+
+  Future<bool> cancelAppointmentSeries(
+    Appointment item,
+    AppointmentSeriesScope scope,
+  ) async {
+    if (ref.read(reservationApiProvider) != null) return false;
+    final removed = await _db.cancelAppointmentSeries(item, scope);
+    if (removed) _refreshBookings();
+    return removed;
   }
 
   Future<bool> retryBooking(Appointment item, DateTime start) async {

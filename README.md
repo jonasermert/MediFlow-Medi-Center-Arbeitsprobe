@@ -55,6 +55,8 @@ Starte die App für diesen Rundgang ohne Serveroption. Mit den fiktiven Beispiel
 
 Über das Personensymbol mit Plus legst du ein Profil an. Im Profil findest du Bearbeiten und Löschen. Löschst du ein Profil oder ein Teammitglied, bleiben bestehende Termine beziehungsweise Aufgaben ohne Zuordnung erhalten. Das Löschen des App-Speichers entfernt die lokalen Demodaten und alle noch nicht übertragenen Änderungen.
 
+In der lokalen Demo kannst du im Buchungsdialog **wöchentliche Serien mit 2 bis 12 Terminen** anlegen; die Anzahl schließt den ersten Termin ein. Im Kalender lassen sich einzelne Termine oder eine Serie bearbeiten und absagen: nur die ausgewählte Wiederholung, diese und die folgenden oder alle zukünftigen Wiederholungen. Bei Änderungen dient der ausgewählte Termin als Wochenanker; vergangene Termine bleiben unverändert. Eine einzelne Wiederholung kann als Ausnahme auf einen anderen Tag verschoben werden. Konflikte verhindern die ganze Änderung, nicht nur einzelne Buchungen. Serverreservierungen bleiben Einzeltermine und unverändert.
+
 ### Installation
 
 Der Benchmark verwendet Flutter 3.50.3. Für Android brauchst du das Flutter-SDK und einen Emulator oder ein Smartphone. Für den iOS-Simulator benötigst du macOS und Xcode. Die nativen Projektdateien sind enthalten. Für ein physisches iPhone richtest du die Signierung in Xcode ein.

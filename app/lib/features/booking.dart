@@ -20,6 +20,8 @@ Future<void> showBookingForm(
   List<Patient> patients = const [],
   Patient? fixedPatient,
   Appointment? retry,
+  Appointment? editing,
+  AppointmentSeriesScope editScope = AppointmentSeriesScope.single,
   ValueChanged<DateTime>? onSaved,
 }) async {
   final session = ref.read(sessionProvider);
@@ -75,6 +77,7 @@ Future<void> showBookingForm(
           localStaffMode: localStaffMode,
           localStaff: localStaff,
           retry: retry,
+          editing: editing,
         );
       },
     ),
@@ -88,25 +91,162 @@ Future<void> showBookingForm(
   String message;
   try {
     final workspace = ref.read(workspaceProvider);
-    final saved = retry == null
+    final saved = editing != null
+        ? await workspace.updateAppointment(
+            editing,
+            title: draft.title,
+            start: draft.start,
+            patientId: draft.patientId,
+            staffId: draft.staffId,
+            durationMinutes: draft.durationMinutes,
+            scope: editScope,
+          )
+        : retry == null
         ? await workspace.book(
             draft.title,
             draft.start,
             patientId: draft.patientId,
             staffId: draft.staffId,
             durationMinutes: draft.durationMinutes,
+            seriesCount: draft.seriesCount,
           )
         : await workspace.retryBooking(retry, draft.start);
     if (saved && context.mounted) onSaved?.call(draft.start);
     message = !saved
-        ? 'Diese Uhrzeit ist nicht mehr verfügbar.'
+        ? editScope == AppointmentSeriesScope.allFuture
+              ? 'Die Änderung kollidiert oder würde eine zukünftige Wiederholung in die Vergangenheit verschieben.'
+              : 'Die Änderung kollidiert mit einem anderen Termin oder ist nicht mehr verfügbar.'
+        : editing != null
+        ? 'Terminänderung gespeichert.'
         : sync
         ? 'Termin vorgemerkt. Der Server prüft die Zeit.'
+        : draft.seriesCount > 1
+        ? 'Terminserie lokal gespeichert.'
         : 'Termin lokal gespeichert';
   } catch (_) {
     message = 'Speichern fehlgeschlagen. Bitte erneut versuchen.';
   }
   if (context.mounted) messenger.showSnackBar(SnackBar(content: Text(message)));
+}
+
+Future<AppointmentSeriesScope?> chooseAppointmentSeriesScope(
+  BuildContext context,
+  Appointment item, {
+  required bool cancelling,
+}) async {
+  var selected = AppointmentSeriesScope.single;
+  return showDialog<AppointmentSeriesScope>(
+    context: context,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setDialogState) => AlertDialog(
+        title: Text(cancelling ? 'Serie absagen' : 'Serie bearbeiten'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                '${item.title}\n${bookingDate(item.start)} · ${bookingTime(item.start)} Uhr',
+              ),
+            ),
+            if (!cancelling)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 8),
+                child: Text(
+                  'Bei einer Serienänderung dient dieser Termin als Wochenanker. Bereits vergangene Termine bleiben unverändert.',
+                ),
+              ),
+            for (final (scope, title, subtitle)
+                in <(AppointmentSeriesScope, String, String)>[
+                  (
+                    AppointmentSeriesScope.single,
+                    'Nur diesen Termin',
+                    'Alle übrigen Wiederholungen bleiben unverändert.',
+                  ),
+                  (
+                    AppointmentSeriesScope.fromOccurrence,
+                    'Diesen und folgende Termine',
+                    'Änderungen beginnen bei dieser Wiederholung.',
+                  ),
+                  (
+                    AppointmentSeriesScope.allFuture,
+                    'Alle zukünftigen Termine',
+                    'Auch zukünftige Wiederholungen vor diesem Termin werden angepasst.',
+                  ),
+                ])
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  selected == scope
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                ),
+                title: Text(title),
+                subtitle: Text(subtitle),
+                onTap: () => setDialogState(() => selected = scope),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Abbrechen'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, selected),
+            child: Text(cancelling ? 'Absagen' : 'Weiter'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+Future<void> showEditAppointmentForm(
+  BuildContext context,
+  WidgetRef ref,
+  Appointment item, {
+  required List<Appointment> appointments,
+  List<Patient> patients = const [],
+  ValueChanged<DateTime>? onSaved,
+}) async {
+  final session = ref.read(sessionProvider);
+  if (!session.canEdit ||
+      ref.read(reservationApiProvider) != null ||
+      item.status != BookingStatus.local) {
+    return;
+  }
+  final scope = item.seriesId == null
+      ? AppointmentSeriesScope.single
+      : await chooseAppointmentSeriesScope(context, item, cancelling: false);
+  if (scope == null ||
+      !context.mounted ||
+      ref.read(sessionProvider) != session) {
+    return;
+  }
+  final today = DateUtils.dateOnly(DateTime.now());
+  final day = await showDatePicker(
+    context: context,
+    initialDate: item.start.isBefore(today) ? today : item.start,
+    firstDate: today,
+    lastDate: DateTime(today.year + 10, 12, 31),
+    helpText: 'Terminzeit wählen',
+    confirmText: 'Weiter',
+    cancelText: 'Abbrechen',
+  );
+  if (day == null || !context.mounted || ref.read(sessionProvider) != session) {
+    return;
+  }
+  await showBookingForm(
+    context,
+    ref,
+    day: day,
+    appointments: appointments,
+    patients: patients,
+    editing: item,
+    editScope: scope,
+    onSaved: onSaved,
+  );
 }
 
 Future<void> chooseReplacement(
@@ -145,6 +285,7 @@ typedef BookingDraft = ({
   int? patientId,
   int? staffId,
   int durationMinutes,
+  int seriesCount,
 });
 
 class BookingDialog extends StatefulWidget {
@@ -155,6 +296,7 @@ class BookingDialog extends StatefulWidget {
     this.patients = const [],
     this.fixedPatient,
     this.retry,
+    this.editing,
     this.site,
     this.availability,
     this.connectedMode = false,
@@ -166,6 +308,7 @@ class BookingDialog extends StatefulWidget {
   final List<Patient> patients;
   final Patient? fixedPatient;
   final Appointment? retry;
+  final Appointment? editing;
   final Site? site;
   final DayAvailability? availability;
   final bool connectedMode;
@@ -177,11 +320,14 @@ class BookingDialog extends StatefulWidget {
 }
 
 class _BookingDialogState extends State<BookingDialog> {
-  late String title = widget.retry?.title ?? '';
+  late String title = widget.retry?.title ?? widget.editing?.title ?? '';
   DateTime? selected;
   int? patientId;
   int? selectedStaffId;
-  late int selectedDurationMinutes = widget.retry?.durationMinutes ?? 30;
+  late int selectedDurationMinutes =
+      widget.retry?.durationMinutes ?? widget.editing?.durationMinutes ?? 30;
+  bool repeatWeekly = false;
+  int seriesCount = 4;
 
   bool _overlaps(DateTime slot, Appointment appointment) {
     final slotEnd = slot.add(Duration(minutes: selectedDurationMinutes));
@@ -194,9 +340,20 @@ class _BookingDialogState extends State<BookingDialog> {
   @override
   void initState() {
     super.initState();
+    patientId = widget.editing?.patientId;
     selectedStaffId =
         widget.retry?.staffId ??
+        widget.editing?.staffId ??
         (widget.localStaff.isEmpty ? null : widget.localStaff.first.id);
+    if (widget.editing case final Appointment appointment) {
+      selected = DateTime(
+        widget.day.year,
+        widget.day.month,
+        widget.day.day,
+        appointment.start.hour,
+        appointment.start.minute,
+      );
+    }
   }
 
   @override
@@ -212,6 +369,9 @@ class _BookingDialogState extends State<BookingDialog> {
       final conflicts = widget.occupied.any(
         (item) =>
             _overlaps(slot, item) &&
+            item.id != widget.editing?.id &&
+            !(widget.editing?.seriesId != null &&
+                item.seriesId == widget.editing?.seriesId) &&
             (!widget.localStaffMode ||
                 item.staffId == null ||
                 item.staffId == selectedStaffId),
@@ -228,7 +388,9 @@ class _BookingDialogState extends State<BookingDialog> {
     }).toList();
     return AlertDialog(
       scrollable: true,
-      title: Text('Termin am ${bookingDate(day)}'),
+      title: Text(
+        '${widget.editing == null ? 'Termin am' : 'Termin bearbeiten ·'} ${bookingDate(day)}',
+      ),
       content: widget.localStaffMode && widget.localStaff.isEmpty
           ? const Text('Füge im Team zuerst ein Teammitglied hinzu.')
           : Column(
@@ -273,6 +435,38 @@ class _BookingDialogState extends State<BookingDialog> {
                   ),
                   const SizedBox(height: 12),
                 ],
+                if (widget.localStaffMode &&
+                    widget.editing == null &&
+                    widget.retry == null) ...[
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Wöchentlich wiederholen'),
+                    value: repeatWeekly,
+                    onChanged: (value) => setState(() {
+                      repeatWeekly = value;
+                    }),
+                  ),
+                  if (repeatWeekly)
+                    DropdownButtonFormField<int>(
+                      key: const ValueKey('booking-series-count'),
+                      isExpanded: true,
+                      initialValue: seriesCount,
+                      decoration: const InputDecoration(
+                        labelText: 'Anzahl Termine (inklusive des ersten)',
+                      ),
+                      items: [
+                        for (var count = 2; count <= 12; count++)
+                          DropdownMenuItem(
+                            value: count,
+                            child: Text('$count Termine'),
+                          ),
+                      ],
+                      onChanged: (count) => setState(() {
+                        if (count != null) seriesCount = count;
+                      }),
+                    ),
+                  const SizedBox(height: 8),
+                ],
                 if (slots.isEmpty)
                   const Text(
                     'Keine passende Zeit für diese Dauer. Bitte einen anderen Tag oder ein anderes Teammitglied wählen.',
@@ -299,7 +493,8 @@ class _BookingDialogState extends State<BookingDialog> {
                     child: Text(previous.title),
                   )
                 else
-                  TextField(
+                  TextFormField(
+                    initialValue: title,
                     maxLength: 60,
                     decoration: const InputDecoration(
                       labelText: 'Fiktiver Titel',
@@ -315,7 +510,7 @@ class _BookingDialogState extends State<BookingDialog> {
                 ] else if (widget.patients.isNotEmpty) ...[
                   DropdownButtonFormField<int>(
                     isExpanded: true,
-                    initialValue: 0,
+                    initialValue: patientId ?? 0,
                     decoration: const InputDecoration(
                       labelText: 'Demoprofil (optional)',
                     ),
@@ -369,8 +564,17 @@ class _BookingDialogState extends State<BookingDialog> {
                     patientId: widget.fixedPatient?.id ?? patientId,
                     staffId: widget.localStaffMode ? selectedStaffId : null,
                     durationMinutes: selectedDurationMinutes,
+                    seriesCount: repeatWeekly ? seriesCount : 1,
                   )),
-            child: Text(widget.connectedMode ? 'Vormerken' : 'Speichern'),
+            child: Text(
+              widget.editing != null
+                  ? 'Änderungen speichern'
+                  : repeatWeekly
+                  ? 'Serie anlegen'
+                  : widget.connectedMode
+                  ? 'Vormerken'
+                  : 'Speichern',
+            ),
           ),
       ],
     );

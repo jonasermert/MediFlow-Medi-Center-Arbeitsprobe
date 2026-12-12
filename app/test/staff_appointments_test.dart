@@ -85,6 +85,9 @@ void main() {
         staffId: null,
         durationMinutes: 30,
         status: BookingStatus.pending,
+        seriesId: null,
+        seriesIndex: null,
+        seriesCount: null,
       ));
       expect(
         (await migrated.reservationRequests(Site.center)).single.id,
@@ -183,6 +186,9 @@ void main() {
                         staffId: 1,
                         durationMinutes: 30,
                         status: BookingStatus.local,
+                        seriesId: null,
+                        seriesIndex: null,
+                        seriesCount: null,
                       ),
                     ],
                     localStaffMode: true,

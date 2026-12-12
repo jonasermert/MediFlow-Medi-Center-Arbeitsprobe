@@ -146,6 +146,19 @@ class Practice extends GeneratedDatabase {
     """);
   }
 
+  Future<void> _addAppointmentSeries() async {
+    await customStatement('ALTER TABLE appointments ADD COLUMN series_id TEXT');
+    await customStatement(
+      'ALTER TABLE appointments ADD COLUMN series_index INTEGER',
+    );
+    await customStatement(
+      'ALTER TABLE appointments ADD COLUMN series_count INTEGER',
+    );
+    await customStatement(
+      'CREATE UNIQUE INDEX appointment_series_position ON appointments(series_id,series_index) WHERE series_id IS NOT NULL',
+    );
+  }
+
   static Future<Practice> open(Site site) async {
     final folder = await getApplicationSupportDirectory();
     return Practice(
@@ -158,7 +171,7 @@ class Practice extends GeneratedDatabase {
   }
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   Iterable<TableInfo<Table, dynamic>> get allTables => const [];
@@ -176,6 +189,7 @@ class Practice extends GeneratedDatabase {
       if (from < 6) await _addSyncReceipts();
       if (from < 7) await _addStaffAssignments();
       if (from < 8) await _addAppointmentDurations();
+      if (from < 9) await _addAppointmentSeries();
     }),
     onCreate: (_) async {
       await _addOperations();
@@ -197,6 +211,7 @@ class Practice extends GeneratedDatabase {
       await _addSyncReceipts();
       await _addStaffAssignments();
       await _addAppointmentDurations();
+      await _addAppointmentSeries();
     },
   );
 
