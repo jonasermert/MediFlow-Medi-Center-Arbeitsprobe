@@ -63,7 +63,7 @@ Für lokale Termine lässt sich zusätzlich der Ablaufstatus **Geplant**, **Ange
 
 ### Installation
 
-Der Benchmark verwendet Flutter 3.50.3. Für Android brauchst du das Flutter-SDK und einen Emulator oder ein Smartphone. Für den iOS-Simulator benötigst du macOS und Xcode. Die nativen Projektdateien sind enthalten. Für ein physisches iPhone richtest du die Signierung in Xcode ein.
+Der Benchmark verwendet Flutter 3.50.3. Die Oberfläche nutzt Jonas Theme im hellen oder dunklen Systemmodus. Für Android brauchst du das Flutter-SDK und einen Emulator oder ein Smartphone. Für den iOS-Simulator benötigst du macOS und Xcode. Die nativen Projektdateien sind enthalten. Für ein physisches iPhone richtest du die Signierung in Xcode ein.
 
 Öffne in IntelliJ IDEA mit Flutter-Plugin den Ordner [app](app/) oder starte im Repository-Stamm mit folgenden Befehlen.
 
@@ -804,7 +804,7 @@ Use the person-plus icon to add a profile. Open a profile to edit or delete it. 
 
 ### Getting started
 
-The benchmark uses Flutter 3.50.3. For Android, install the Flutter SDK and use an emulator or a phone. An iOS simulator requires macOS and Xcode. Android and iOS runners are included. Configure signing in Xcode for a physical iPhone.
+The benchmark uses Flutter 3.50.3. The UI uses Jonas Theme and follows the system light or dark mode. For Android, install the Flutter SDK and use an emulator or a phone. An iOS simulator requires macOS and Xcode. Android and iOS runners are included. Configure signing in Xcode for a physical iPhone.
 
 Open [app](app/) in IntelliJ IDEA with the Flutter plugin or run these commands from the repository root.
 
