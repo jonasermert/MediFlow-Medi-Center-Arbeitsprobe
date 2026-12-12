@@ -74,6 +74,20 @@ class Dashboard extends ConsumerWidget {
                   ),
                 ),
               ],
+              if (session.canEdit) ...[
+                const SizedBox(height: 12),
+                Card.filled(
+                  child: ListTile(
+                    leading: const Icon(Icons.sync),
+                    title: const Text('Synchronisierung'),
+                    subtitle: const Text(
+                      'Status und offene Änderungen ansehen',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/sync'),
+                  ),
+                ),
+              ],
               const SizedBox(height: 24),
               Card(
                 color: colors.primaryContainer,

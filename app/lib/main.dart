@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jonas_theme/jonas_theme.dart' as jonas_theme;
 import 'package:material_ui/material_ui.dart';
 
 import 'app/shell.dart';
@@ -7,6 +8,59 @@ import 'data/practice.dart';
 import 'data/session.dart';
 import 'features/guest_summary.dart';
 import 'features/login.dart';
+
+ThemeData _appTheme(Brightness brightness) {
+  final source = brightness == Brightness.light
+      ? jonas_theme.AppTheme.light
+      : jonas_theme.AppTheme.dark;
+  final colors = source.extension<jonas_theme.TwColorExtension>()!;
+  final text = source.extension<jonas_theme.TwTextExtension>()!;
+  OutlineInputBorder inputBorder(Color color) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(18),
+    borderSide: BorderSide(color: color),
+  );
+  return ThemeData(
+    useMaterial3: true,
+    brightness: brightness,
+    colorScheme: ColorScheme(
+      brightness: brightness,
+      primary: colors.primary,
+      onPrimary: colors.onPrimary,
+      secondary: colors.primaryHover,
+      onSecondary: colors.onPrimary,
+      error: colors.destructive,
+      onError: Colors.white,
+      surface: colors.surface,
+      onSurface: colors.text,
+    ),
+    scaffoldBackgroundColor: colors.background,
+    fontFamily: jonas_theme.TwTypography.fontFamily,
+    appBarTheme: AppBarTheme(
+      backgroundColor: colors.background,
+      foregroundColor: colors.text,
+      elevation: 0,
+      centerTitle: false,
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: colors.surfaceElevated,
+      hintStyle: text.bodySm.copyWith(color: colors.textSubtle),
+      border: inputBorder(colors.border),
+      enabledBorder: inputBorder(colors.border),
+      focusedBorder: inputBorder(colors.primary),
+    ),
+    dividerTheme: DividerThemeData(color: colors.border),
+    cardTheme: const CardThemeData(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(20)),
+      ),
+    ),
+  );
+}
+
+final _lightTheme = _appTheme(Brightness.light);
+final _darkTheme = _appTheme(Brightness.dark);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,8 +76,11 @@ Future<void> main() async {
     );
   } catch (_) {
     runApp(
-      const MaterialApp(
-        home: Scaffold(
+      MaterialApp(
+        theme: _lightTheme,
+        darkTheme: _darkTheme,
+        themeMode: ThemeMode.system,
+        home: const Scaffold(
           body: Center(
             child: Text(
               'Lokaler Speicher nicht verfügbar. Bitte App neu starten.',
@@ -62,24 +119,6 @@ class _MediFlowState extends ConsumerState<MediFlow> {
     super.dispose();
   }
 
-  ThemeData theme(Brightness brightness) {
-    final colors = ColorScheme.fromSeed(
-      seedColor: const Color(0xff006b65),
-      brightness: brightness,
-    );
-    return ThemeData(
-      colorScheme: colors,
-      scaffoldBackgroundColor: colors.surface,
-      inputDecorationTheme: const InputDecorationTheme(
-        border: OutlineInputBorder(),
-      ),
-      cardTheme: CardThemeData(
-        elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider);
@@ -89,8 +128,9 @@ class _MediFlowState extends ConsumerState<MediFlow> {
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         supportedLocales: const [Locale('de')],
         debugShowCheckedModeBanner: false,
-        theme: theme(Brightness.light),
-        darkTheme: theme(Brightness.dark),
+        theme: _lightTheme,
+        darkTheme: _darkTheme,
+        themeMode: ThemeMode.system,
         home: session.summaryOnly ? const GuestSummary() : const LoginScreen(),
       );
     }
@@ -100,8 +140,9 @@ class _MediFlowState extends ConsumerState<MediFlow> {
       supportedLocales: const [Locale('de')],
       title: 'MediFlow',
       debugShowCheckedModeBanner: false,
-      theme: theme(Brightness.light),
-      darkTheme: theme(Brightness.dark),
+      theme: _lightTheme,
+      darkTheme: _darkTheme,
+      themeMode: ThemeMode.system,
       routerConfig: router,
     );
   }

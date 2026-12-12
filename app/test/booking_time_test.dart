@@ -1,11 +1,14 @@
 import 'package:clock/clock.dart';
 import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mediflow/data/booking_clock.dart';
 import 'package:mediflow/data/practice.dart';
 import 'package:mediflow/data/reservation_store.dart';
 import 'package:mediflow/data/session.dart';
 import 'package:mediflow/domain/booking_schedule.dart';
+import 'package:mediflow/features/appointments.dart';
 import 'package:mediflow/features/booking.dart';
 import 'package:mediflow/features/charts.dart';
 import 'package:mediflow/features/presentation/run.dart';
@@ -159,19 +162,25 @@ void main() {
   test('the exact start is closed and malformed slots are rejected', () {
     final start = DateTime.utc(2026, 7, 1, 6);
     const tick = Duration(microseconds: 1);
-    expect(appointmentSchedule.canBook(start, start.subtract(tick)), isTrue);
-    expect(appointmentSchedule.canBook(start, start), isFalse);
-    expect(appointmentSchedule.canBook(start, start.add(tick)), isFalse);
+    expect(
+      appointmentSchedule
+          .available(start, start.subtract(tick), {})
+          .first
+          .isAtSameMomentAs(start),
+      isTrue,
+    );
+    expect(appointmentSchedule.available(start, start, {}), hasLength(19));
+    expect(
+      appointmentSchedule.available(start, start.add(tick), {}),
+      hasLength(19),
+    );
     for (final invalid in [
       PracticeTime.at(2026, 7, 1, 7, 30),
       PracticeTime.at(2026, 7, 1, 8, 15),
       start.add(tick),
       PracticeTime.at(2026, 7, 1, 18),
     ]) {
-      expect(
-        () => appointmentSchedule.canBook(invalid, DateTime.utc(2025)),
-        throwsFormatException,
-      );
+      expect(appointmentSchedule.fits(invalid, 30), isFalse);
     }
     expect(
       appointmentSchedule.available(start, start, {'2026-07-01T08:30'}),
@@ -276,6 +285,12 @@ void main() {
                   title: 'Demo',
                   start: DateTime.utc(2026, 10, 25, 7).toLocal(),
                   patientId: null,
+                  durationMinutes: 30,
+                  staffId: null,
+                  seriesId: null,
+                  seriesIndex: null,
+                  seriesCount: null,
+                  progress: AppointmentProgress.scheduled,
                   status: BookingStatus.local,
                 ),
               ],
@@ -285,6 +300,59 @@ void main() {
       );
       expect(find.text('1 Termin · 25.10. – 31.10.'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('Heute.*1 Termin')), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Today follows Berlin midnight and a selected date stays pinned',
+    (tester) async {
+      var instant = DateTime.utc(2026, 3, 28, 22, 59, 59);
+      final desk = ProviderContainer(
+        overrides: [
+          bookingNowProvider.overrideWith((ref) => instant.toLocal()),
+        ],
+      );
+      addTearDown(desk.dispose);
+      desk.read(sessionProvider.notifier).login(Site.center, Role.reception);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: desk,
+          child: const MaterialApp(home: AppointmentsScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('28.03.2026'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Termin anlegen'),
+            )
+            .onPressed,
+        isNull,
+      );
+      instant = DateTime.utc(2026, 3, 28, 23);
+      desk.invalidate(bookingNowProvider);
+      await tester.pumpAndSettle();
+      expect(find.text('29.03.2026'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Termin anlegen'),
+            )
+            .onPressed,
+        isNotNull,
+      );
+      await tester.tap(find.byTooltip('Vorheriger Tag'));
+      await tester.pumpAndSettle();
+      instant = DateTime.utc(2026, 3, 29, 22);
+      desk.invalidate(bookingNowProvider);
+      await tester.pumpAndSettle();
+      expect(find.text('28.03.2026'), findsOneWidget);
+      await tester.tap(find.text('Heute'));
+      await tester.pumpAndSettle();
+      expect(find.text('30.03.2026'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
     },
   );
 }

@@ -123,9 +123,15 @@ class _PatientsState extends ConsumerState<_DirectoryWorkspace> {
       ),
     );
     if (yes == true && mounted) {
-      final removed = await change((db) => db.remove(patient.id));
+      final removed = await change((db) async {
+        await ref
+            .read(workspaceProvider)
+            .removePatientFromAppointmentWaitlist(patient.id);
+        await db.remove(patient.id);
+      });
       if (mounted && removed) {
         ref.invalidate(appointmentsProvider);
+        ref.invalidate(appointmentWaitlistProvider);
         closeProfile();
       }
     }

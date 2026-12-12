@@ -58,7 +58,7 @@ Review the demo in both roles. Create a booking and a task, switch sites, then r
 
 Each local database now owns a staff directory. Optional foreign keys link tasks to staff and bookings to profiles. Deleting a linked person clears the reference without removing a task or booking. The history contains bookings whose 30-minute slots ended. Cancelled bookings are removed.
 
-A local reminder is opt-in. The platform channel receives a site and appointment identifier plus a timestamp. Notifications omit titles and aliases. The device may delay delivery. Android inexact alarms are not restored after reboot. Logging out does not clear scheduled reminders. Test permission denial, cancellation and delivery on a physical device.
+A local reminder is opt-in. The platform channel receives a site and appointment identifier plus a timestamp. Notifications omit titles and aliases. The device may delay delivery. At this release, Android inexact alarms were not restored after reboot; see Version 12 for current recovery behavior. Logging out does not clear scheduled reminders. Test permission denial, cancellation and delivery on a physical device.
 
 The separate Docker stack originally served read-only totals. Version 4 adds the optional queue protocol described below.
 
@@ -118,3 +118,59 @@ The dashboard chart counts only local and confirmed appointments. The [PostgreSQ
 ### Verification
 
 The [Dart tests](../app/test/reservations_test.dart) cover migration, reopening, guest permissions, reconnecting, moving a conflicting appointment and cancellation. The [HTTP checks](../backend/tool/check_reservations.sh) race two writes and exercise cancellations before and after a claim. A [two-client Flutter test](../app/tool/server_reservations_test.dart) checks the real Serverpod response, replacement and release of the original slot. Use the [manual scenario](../backend/README.md#appointment-demo) to repeat the workflow on mobile devices.
+
+## Version 6 · Synchronisierungsübersicht
+
+Die Praxisübersicht öffnet eine eigene Statusseite für Wartelisten- und Terminabgleich. Ticketstatus und Konflikte beziehen sich auf den aktiven Standort. Termin-Anfragen und Absagen werden über alle für das Konto freigegebenen Standorte gezählt. Profil- und Termintitel bleiben lokal; die Statusseite ist für Gäste gesperrt.
+
+Die Drift-Migration 6 ergänzt pro Standortdatei `sync_receipts`. Sie speichert für Ticket- und Reservierungsabgleich jeweils den Zeitpunkt der letzten erfolgreich abgeschlossenen Übertragung. Die lokale Reservierungsantwort und ihr Zeitstempel werden in derselben SQLite-Transaktion angewendet. Der Zeitstempel bleibt über App-Neustarts erhalten; ausstehende Änderungen bleiben wie bisher in ihren jeweiligen Fachtabellen gespeichert.
+
+## Version 7 · Mitarbeitendenkalender in der lokalen Demo
+
+Neue lokale Demo-Termine können einer Person aus dem Team zugeordnet werden. Dieselbe Person kann in einem halbstündigen Zeitfenster nur einen Termin haben; unterschiedliche Personen dürfen parallel gebucht werden. Nicht zugeordnete Alttermine blockieren weiterhin das Zeitfenster für alle. Die Profil- und Kalenderansicht zeigen die Zuordnung; beim Löschen einer Person bleibt der Termin erhalten und wird wieder nicht zugeordnet.
+
+Die transaktionale Drift-Migration 7 baut die Termintabelle um, erhält IDs, Profile, Status und Reservierungsanfragen und ergänzt `staff_id` als nullable Fremdschlüssel mit `ON DELETE SET NULL`. Ein partieller eindeutiger Index schützt die Kombination aus Zeit und Person. Die Ressourcenzuordnung gilt ausschließlich für die lokale Demo: Der Serverbetrieb behält seine standortweite Verfügbarkeits- und Reservierungslogik. Die Teamkalender-Karten behaupten in der lokalen Demo deshalb keine globale Zahl freier Zeiten.
+
+Der Regressionstest migriert eine v6-Datei, schließt und öffnet sie erneut, prüft erhaltene Anfragen, parallele Buchungen verschiedener Personen sowie Konflikte mit derselben Person und nicht zugeordneten Terminen. Der Widgettest prüft, dass die Personenauswahl die angebotenen Zeiten aktualisiert und im Entwurf die Zuordnung speichert.
+
+## Version 8 · Flexible Termindauer in der lokalen Demo
+
+Der lokale Buchungsdialog bietet 30 oder 60 Minuten Dauer bei unverändertem 30-Minuten-Startzeitraster. Termine müssen innerhalb der Öffnungszeit 08:00–18:00 enden; deshalb ist für eine Stunde der letzte mögliche Start 17:00. Überschneidungen sind für dieselbe Person gesperrt. Verschiedene Personen dürfen parallel arbeiten. Ein nicht zugeordneter Alttermin blockiert weiterhin jede Person. Vorhandene Termine erhalten bei der Migration eine Dauer von 30 Minuten.
+
+Die Drift-Migration 8 ergänzt `duration_minutes` mit Standardwert 30 und beschränkt die Werte auf 30 oder 60. SQLite-Trigger schützen Einfügen und Verschieben vor überlappenden Terminen, auch wenn ein Aufruf die UI-seitige Prüfung umgeht. Der lokale Store prüft dieselben Intervall- und Ressourcenregeln; synchronisierte Serverreservierungen bleiben auf 30 Minuten und dem bestehenden standortweiten Raster.
+
+Der Regressionstest migriert eine v7-Datei und prüft nach erneutem Öffnen den Standardwert, parallele und angrenzende Zeitfenster, Konflikte bei überlappenden Intervallen, die Datenbank-Trigger und die Öffnungszeitgrenze. Der Widgettest prüft die Dauerwahl, das Filtern kollidierender Startzeiten und die Übernahme von Dauer und Person in den Buchungsentwurf.
+
+## Version 9 · Wöchentliche Terminserien in der lokalen Demo
+
+Der lokale Buchungsdialog kann eine Serie aus 2 bis 12 Terminen anlegen; die Anzahl enthält den ersten Termin. Wiederholungen behalten Wochentag und Ortszeit auch über Sommerzeitwechsel hinweg. Eine einzelne Wiederholung lässt sich als Ausnahme verschieben oder absagen. Serienänderungen gelten wahlweise für die ausgewählte Wiederholung und alle danach, oder für sämtliche noch zukünftigen Wiederholungen. Dabei dient der ausgewählte Termin als Wochenanker; bereits vergangene Termine bleiben unverändert. Kann eine Serienänderung einen Konflikt nicht für alle betroffenen Termine vermeiden, wird die gesamte Änderung verworfen. Eine Änderung, die eine noch zukünftige Wiederholung in die Vergangenheit verschieben würde, wird ebenfalls abgelehnt.
+
+Die transaktionale Drift-Migration 9 ergänzt `series_id`, `series_index` und `series_count` sowie einen partiellen eindeutigen Index für die Position innerhalb einer Serie. Einzeln abgesagte Wiederholungen bleiben als Lücke sichtbar; die gespeicherte Gesamtzahl und ursprünglichen Positionsnummern ändern sich nicht. Die Wochenberechnung verwendet lokale Kalenderkomponenten statt einer festen Dauer von sieben mal 24 Stunden. Serien bleiben vollständig lokal: Die Server-API und ihre standortweiten Einzelreservierungen werden nicht verändert.
+
+Die Tests migrieren und öffnen eine v8-Datei erneut, decken Seriengrößen, Konflikt-Rollback ohne Teilbuchungen, Änderungen ab einer Wiederholung, Einzelabsagen, den Dialog und Berliner Sommerzeitwochen ab. Der Kalender zeigt Serienpositionen an und bietet die drei Absage- und Änderungsbereiche an.
+
+## Version 10 · Lokale Termin-Warteliste
+
+Die lokale Demo speichert Wartelistenanfragen mit Demoprofil, Datumsbereich, Zeitfenster, Dauer und optionalem Mitarbeitendenwunsch in Drift. Nach einer lokalen Absage wird jeweils die älteste passende Anfrage ausgewählt. Ein Angebot wird als eigener `offered`-Termin in derselben Tabelle gehalten und blockiert damit konkurrierende Buchungen, erscheint aber nicht als bestätigter Termin. Erst die ausdrückliche Annahme wandelt ihn in einen lokalen Termin um. Ablehnung, Entfernung des Profils oder Ablauf geben den Platz für die nächste passende Anfrage frei.
+
+Ein Angebot läuft nach höchstens 24 Stunden oder zum Terminbeginn ab. Ein gespeicherter Zeitstempel allein löst keinen Hintergrundalarm aus: Der Kalender prüft aktive Angebote beim Öffnen und mindestens jede Minute, solange er sichtbar ist. Die Funktion ist nur lokal; Serverreservierungen, Synchronisierungsprotokoll und externe Benachrichtigungen bleiben unverändert. Die transaktionale Migration 10 ergänzt die Wartelistentabelle, den Angebotsverweis und den Ablaufzeitpunkt. Gebundene SQL-Parameter schützen die Matching- und Zustandsabfragen.
+
+Die Reservierungstests prüfen Migration und Wiederöffnung einer v9-Datei, FIFO-Reihenfolge mit Datums-, Uhrzeit-, Dauer- und Mitarbeitendenfiltern, Slot-Sperre, Annahme, Ablehnung und Ablauf mit Weitergabe. Ein Widgettest führt ein Angebot im lokalen Kalender bis zur ausdrücklichen Annahme durch.
+
+## Version 11 · Ablaufstatus und Terminverlauf in der lokalen Demo
+
+Der operative Ablaufstatus ist unabhängig vom Buchungsstatus. Lokale Termine erhalten standardmäßig `scheduled` und können auf `arrived`, `in_progress` und `completed` gesetzt werden. Auch Korrekturen auf einen vorherigen Stand sind möglich; jeder tatsächliche Wechsel wird als eigener Datensatz mit vorherigem und neuem Status, Zeitpunkt und aktiver Demo-Rolle gespeichert. Eine Auswahl des bereits aktiven Status erzeugt keinen zusätzlichen Verlaufseintrag.
+
+Die Flutter-Oberfläche bietet Statusänderung und Verlauf im lokalen Kalender; die Profilansicht zeigt den aktuellen Ablaufstatus und öffnet denselben Verlauf. Der Servermodus erhält keine neuen Statusoperationen oder Synchronisierung. Die Demo-Rolle (`Empfang` oder `Praxisleitung`) ist kein eindeutiger Benutzer und darf nicht als personenbezogener Auditnachweis verstanden werden. Drift-Schema 11 ergänzt den Status mit einem sicheren Migrationsstandard für vorhandene Termine sowie eine separate Verlaufstabelle. Der Migrationstest öffnet und liest eine bestehende Datenbank nach dem Upgrade erneut.
+
+## Version 12 · Wiederherstellung lokaler Erinnerungen
+
+Android speichert für geplante Erinnerungen ausschließlich den geräteinternen Schlüssel und den Zeitpunkt, nicht Titel oder Profil. Ein Boot-Empfänger plant nach `BOOT_COMPLETED` noch zukünftige Erinnerungen erneut; abgelaufene Einträge werden entfernt. Absagen löschen Alarm und gespeicherten Zeitpunkt. Berechtigungs- und bekannte Planungs- oder Zustellfehler bleiben lokal sichtbar. Android verwendet weiterhin ungenaue Alarme, die sich verzögern können.
+
+Der native Kanal fragt Berechtigung und Planungsstatus ab. iOS liest Berechtigung und ausstehende Requests aus `UNUserNotificationCenter`. Die Flutter-Glocke zeigt den Status und aktualisiert ihn, wenn die App wieder aktiv wird. Die Plattform meldet keinen verlässlichen Zustellbeleg, wenn die Systembenachrichtigung tatsächlich angezeigt wurde. Der fokussierte Widgettest prüft blockierte Berechtigungen und die Statusaktualisierung bei App-Rückkehr; eine Geräteprüfung nach echtem Neustart sowie die Zustellung auf Android und iOS bleiben manuell zu prüfen. Drift-Schema und Serververhalten ändern sich nicht.
+
+## Version 13 · Gemeinsames Jonas Theme
+
+Die Flutter-App bezieht `jonas_theme` aus `jonasermert/Blog-App`, festgepinnt auf Commit `2ce90f66c9a9cb406c8fd1bdf929ad43785e3903`. Das Projekt verwendet `material_ui`, dessen `ThemeData`- und `ThemeExtension`-Typen nicht mit denen aus `package:flutter/material.dart` identisch sind. Deshalb übersetzt MediFlow die Farb- und Texttokens aus `AppTheme.light` und `AppTheme.dark` in sein eigenes zentrales ThemeData. Materialfarben, AppBar, Eingabefelder, Trennlinien und Schriftfamilie gelten für Demo-, Server- und Gastansichten sowie den Startfehlerbildschirm; `ThemeMode.system` folgt der Geräteeinstellung. Die bisherige flache Kartenansicht mit 20-Pixel-Rundung bleibt als MediFlow-spezifische Anpassung erhalten. Die `jonas_theme`-ThemeExtensions und eigenen `TwButton`-/`TwCard`-Widgets werden wegen der inkompatiblen Materialtypen nicht direkt verwendet; bestehende `material_ui`-Widgets erhalten die angepassten globalen Theme-Daten.
+
+Das Theme-Paket setzt die Schriftfamilie `Inter`, liefert im Paket aber keine Schriftdatei. Ohne eine lokal registrierte Inter-Schrift verwendet Flutter den Plattform-Fallback. Der Widgettest prüft die Farbpalette beider Themevarianten, Schriftfamilie, Kartenstil und den Systemmodus.

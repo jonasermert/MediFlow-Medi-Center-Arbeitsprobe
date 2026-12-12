@@ -12,6 +12,7 @@
 | [Wartezimmer abgleichen](#wartezimmer-abgleichen) | [Queue synchronization](#queue-synchronization) |
 | [Termine reservieren](#termine-reservieren) | [Appointment reservations](#appointment-reservations) |
 | [Wichtige Codefragmente](#wichtige-codefragmente) | [Key code excerpts](#key-code-excerpts) |
+| [Jonas Theme einbinden](#jonas-theme-einbinden) | [Integrating Jonas Theme](#integrating-jonas-theme) |
 | [UML und Code](#uml-und-code) | [UML and code](#uml-and-code) |
 | [Tests und Messwerte](#tests-und-messwerte) | [Tests and benchmarks](#tests-and-benchmarks) |
 | [Architektur und Planung](#architektur-und-planung) | [Architecture and roadmap](#architecture-and-roadmap) |
@@ -49,15 +50,21 @@ Starte die App für diesen Rundgang ohne Serveroption. Mit den fiktiven Beispiel
 2. **Ticket aufrufen.** Öffne **Zur Warteliste**, rufe A12 auf und schließe es ab. Der Pfeil **Rückgängig** stellt den vorherigen Status wieder her. Beim Neustart bleibt der Ticketstatus erhalten, die Rückgängig-Funktion beginnt von vorn.
 3. **Profil finden.** Suche unter **Patienten** nach `Mira` oder `#1`. Bei gleichen Namen unterscheidet die Nummer die Profile. Öffne das Profil und verändere die Fensterbreite. Wenn genügend Platz vorhanden ist, stehen Liste und Profil nebeneinander. Auswahl und Suchtext bleiben erhalten.
 4. **Direkt buchen.** Tippe im Profil auf **Termin planen**, wähle den Tag, einen fiktiven Titel und eine freie Uhrzeit. Nach dem Speichern erscheint die Buchung im Profil und im Kalender. Über **Termine** kannst du auch ohne Profil buchen. Pro Standort gibt es zwischen 08:00 und 18:00 Uhr jeweils einen Platz je halber Stunde.
-5. **Erinnerung ausprobieren.** Öffne unter **Termine** eine Buchung, die mehr als 15 Minuten in der Zukunft liegt. Über die Glocke lässt sich eine lokale Erinnerung aktivieren. Sie enthält weder Namen noch Termintitel. Eine Stornierung entfernt die geplante Erinnerung.
+5. **Erinnerung ausprobieren.** Öffne unter **Termine** eine Buchung, die mehr als 15 Minuten in der Zukunft liegt. Über die Glocke lässt sich eine lokale Erinnerung aktivieren. Sie enthält weder Namen noch Termintitel. Android stellt zukünftige Erinnerungen nach einem Geräte-Neustart wieder her; abgelaufene werden verworfen. Glockensymbol und Menü zeigen blockierte Berechtigungen sowie bekannte Planungs- oder Zustellprobleme an und aktualisieren sich beim Zurückkehren in die App. Android-Alarme können sich verzögern; eine tatsächliche Anzeige lässt sich nicht zuverlässig bestätigen. Eine Stornierung entfernt die geplante Erinnerung.
 6. **Aufgabe zuweisen.** Öffne **Aufgaben → Team**, lege ein fiktives Teammitglied an und weise ihm eine Aufgabe zu. Die Übersicht zeigt offene Aufgaben ohne Zuordnung, den Fortschritt im Team und die Termine der nächsten sieben Tage.
 7. **Standort und Rolle prüfen.** Wechsle über das Standort-Symbol der Übersicht zu **Nürnberg Nord**. Die Änderungen aus Mitte bleiben dort getrennt. Melde dich ab und öffne die Demo als **Gast**, um die Leseansicht zu prüfen.
 
 Über das Personensymbol mit Plus legst du ein Profil an. Im Profil findest du Bearbeiten und Löschen. Löschst du ein Profil oder ein Teammitglied, bleiben bestehende Termine beziehungsweise Aufgaben ohne Zuordnung erhalten. Das Löschen des App-Speichers entfernt die lokalen Demodaten und alle noch nicht übertragenen Änderungen.
 
+In der lokalen Demo kannst du im Buchungsdialog **wöchentliche Serien mit 2 bis 12 Terminen** anlegen; die Anzahl schließt den ersten Termin ein. Im Kalender lassen sich einzelne Termine oder eine Serie bearbeiten und absagen: nur die ausgewählte Wiederholung, diese und die folgenden oder alle zukünftigen Wiederholungen. Bei Änderungen dient der ausgewählte Termin als Wochenanker; vergangene Termine bleiben unverändert. Eine einzelne Wiederholung kann als Ausnahme auf einen anderen Tag verschoben werden. Konflikte verhindern die ganze Änderung, nicht nur einzelne Buchungen. Serverreservierungen bleiben Einzeltermine und unverändert.
+
+Über das Symbol **Termin-Warteliste** im lokalen Kalender kannst du eine fiktive Anfrage mit Profil, Datumsbereich, Zeitfenster, Dauer und optionalem Mitarbeitendenwunsch vormerken. Wird ein passender lokaler Termin abgesagt, erhält jeweils die älteste passende Anfrage ein Angebot; der freigewordene Platz bleibt bis zur Antwort reserviert. Erst **Annehmen** erstellt den lokalen Termin. Bei **Ablehnen** oder spätestens nach 24 Stunden beziehungsweise zum Terminbeginn geht das Angebot an die nächste passende Person. Die Warteliste und Angebote bleiben auf diesem Gerät; es gibt keine Server-, SMS- oder E-Mail-Benachrichtigungen. Das Löschen eines Demoprofils entfernt auch seine aktiven Anfragen.
+
+Für lokale Termine lässt sich zusätzlich der Ablaufstatus **Geplant**, **Angekommen**, **In Bearbeitung** oder **Abgeschlossen** setzen. Der Status ist unabhängig von **Nur lokal** oder **Bestätigt**. Der Kalender und die Terminhistorie im Profil zeigen den aktuellen Stand; der Statusverlauf hält frühere Änderungen mit Zeitpunkt und aktiver Demo-Rolle fest. Korrekturen sind möglich und werden als weitere Änderung protokolliert. Im Servermodus bleibt der Ablaufstatus unverändert; die lokale Demo-Rolle identifiziert keine einzelne Person.
+
 ### Installation
 
-Der Benchmark verwendet Flutter 3.50.3. Für Android brauchst du das Flutter-SDK und einen Emulator oder ein Smartphone. Für den iOS-Simulator benötigst du macOS und Xcode. Die nativen Projektdateien sind enthalten. Für ein physisches iPhone richtest du die Signierung in Xcode ein.
+Der Benchmark verwendet Flutter 3.50.3. Die Oberfläche nutzt Jonas Theme im hellen oder dunklen Systemmodus. Für Android brauchst du das Flutter-SDK und einen Emulator oder ein Smartphone. Für den iOS-Simulator benötigst du macOS und Xcode. Die nativen Projektdateien sind enthalten. Für ein physisches iPhone richtest du die Signierung in Xcode ein.
 
 Öffne in IntelliJ IDEA mit Flutter-Plugin den Ordner [app](app/) oder starte im Repository-Stamm mit folgenden Befehlen.
 
@@ -136,6 +143,8 @@ Die [Server-Demo](#anmeldung-und-rollen) gleicht Ticketcode, Standort, Status un
 4. Bei unterschiedlichen Änderungen am selben Ticket zeigt die App beide Stände. Mit **Server übernehmen** verwirfst du die lokale Änderung. **Lokal behalten** sendet deine Auswahl mit der zuletzt gesehenen Serverversion. Eine [Anleitung zum Nachstellen eines Konflikts](backend/README.md#conflict-demo) zeigt den Ablauf mit einem Gerät.
 
 Die [CI-Prüfung mit zwei Flutter-Clients](app/tool/server_sync_test.dart) nutzt eine eigene Testdatenbank.
+
+Über **Synchronisierung** in der Praxisübersicht siehst du den Abgleich der Warteliste für den aktiven Standort sowie offene Termin-Anfragen und Absagen für die freigegebenen Standorte. Die letzte erfolgreiche Übertragung wird lokal je Standort gespeichert. Termintitel und Profile werden in dieser Ansicht nicht angezeigt; Gäste haben keinen Zugriff.
 
 ### Termine reservieren
 
@@ -280,6 +289,80 @@ So kann es pro Standort und Zeitfenster nur eine Bestätigung geben. Eine Absage
 
 </details>
 
+### Jonas Theme einbinden
+
+Die App bezieht [`jonas_theme`](app/pubspec.yaml) aus `jonasermert/Blog-App`, festgepinnt auf den geprüften Commit [`2ce90f66`](https://github.com/jonasermert/Blog-App/tree/2ce90f66c9a9cb406c8fd1bdf929ad43785e3903/packages/jonas_theme). Der zentrale Adapter steht in [`app/lib/main.dart`](app/lib/main.dart#L11-L63): Er liest die Farb- und Texttokens aus `AppTheme.light` oder `AppTheme.dark` und bildet sie auf MediFlows bestehendes `material_ui`-Theme ab. Dazu gehören Farbschema, Hintergrund, AppBar, Eingabefelder, Trennlinien und Schriftfamilie. Die bisherige Kartenform mit 20-Pixel-Rundung bleibt erhalten.
+
+[`MaterialApp`](app/lib/main.dart#L125-L142) erhält beide Themevarianten und verwendet `ThemeMode.system`. Das Betriebssystem wählt daher die passende Palette. Server-, Gast-, Demo- und Fehleransichten verwenden dieselben Theme-Werte. Der [Widgettest](app/test/app_theme_test.dart) prüft beide Paletten, Schriftfamilie, Kartenstil und Systemmodus.
+
+Das Klassendiagramm zeigt, wie die Jonas-Tokens in das Theme der bestehenden Widgets gelangen. Das Sequenzdiagramm zeigt die Erstellung beider Varianten und die Auswahl zur Laufzeit.
+
+```mermaid
+classDiagram
+  direction LR
+  class JonasTheme {
+    +AppTheme.light
+    +AppTheme.dark
+    +TwColorExtension
+    +TwTextExtension
+    +TwTypography
+  }
+  class _appTheme {
+    +ThemeData create(Brightness)
+  }
+  class MaterialUiThemeData
+  class MaterialApp
+  class ExistingMaterialUiWidgets
+  class AppThemeWidgetTest
+  JonasTheme ..> _appTheme : liefert Tokens
+  _appTheme ..> MaterialUiThemeData : bildet ab
+  MaterialUiThemeData ..> MaterialApp : helles und dunkles Theme
+  MaterialApp ..> ExistingMaterialUiWidgets : vererbte Gestaltung
+  AppThemeWidgetTest ..> MaterialUiThemeData : prüft beide Modi
+```
+
+```mermaid
+sequenceDiagram
+  actor OS as Betriebssystem
+  participant Setup as MediFlow Theme-Setup
+  participant Jonas as Jonas Theme
+  participant App as MaterialApp
+  participant Widgets as material_ui-Widgets
+  loop Einmal je Helligkeit beim Start
+    Setup->>Jonas: AppTheme und Token-Extensions lesen
+    Jonas-->>Setup: Farb- und Texttokens
+    Setup->>Setup: _appTheme(brightness) erstellen
+    Setup->>App: Helles und dunkles Theme übergeben
+  end
+  OS->>App: Aktuelle Systemhelligkeit
+  App->>Widgets: ThemeMode.system wählt die Palette
+```
+
+Der Adapter übersetzt die beiden Jonas-Paletten und ihre Texttokens in Typen, die MediFlow bereits verwendet:
+
+[Der Theme-Adapter](app/lib/main.dart):
+
+```dart
+ThemeData _appTheme(Brightness brightness) {
+  final source = brightness == Brightness.light
+      ? jonas_theme.AppTheme.light
+      : jonas_theme.AppTheme.dark;
+  final colors = source.extension<jonas_theme.TwColorExtension>()!;
+  final text = source.extension<jonas_theme.TwTextExtension>()!;
+```
+
+Beide Varianten werden an die App übergeben; `ThemeMode.system` folgt der Geräteeinstellung:
+
+[Die Theme-Auswahl](app/lib/main.dart):
+
+```dart
+theme: _lightTheme,
+darkTheme: _darkTheme,
+themeMode: ThemeMode.system,
+```
+
+`jonas_theme` nutzt eigene Flutter-Material-Typen, während MediFlow `material_ui` verwendet. Deshalb können Jonas-ThemeExtensions sowie `TwButton` und `TwCard` nicht direkt eingesetzt werden; vorhandene Widgets erhalten stattdessen die angepassten globalen Theme-Daten. Das Paket nennt `Inter` als Schriftfamilie, enthält aber keine Schriftdatei. Ohne separat registrierte Schrift greift Flutter auf den Plattform-Fallback zurück.
+
 ### UML und Code
 
 **Was passiert nach dem Tipp auf „09:00 vormerken“?** Das Klassendiagramm zeigt, welche Implementierung die App aufruft. Die Sequenzdiagramme liest du von oben nach unten. Das Zustandsdiagramm zeigt, welche Antworten einen Termin noch ändern dürfen. Die Namen im Diagramm findest du im Dart-Code wieder.
@@ -396,29 +479,19 @@ sequenceDiagram
   end
 ```
 
-Gibt [Workspace.book](app/lib/data/workspace.dart) `true` zurück, hat SQLite die Vormerkung auf dem Gerät gespeichert. Die Zusage kommt später über `ReservationSync`.
+Der [Workspace-Controller](app/lib/data/workspace.dart) erneuert nach Änderungen die beobachteten Kalenderdaten und startet den Abgleich. Bei Änderungen an der lokalen Warteliste wird auch deren Provider invalidiert.
 
 ```dart
-void _refreshBookings() {
+void _refreshBookings({bool refreshWaitlist = false}) {
   if (!ref.mounted) return;
   ref.invalidate(appointmentsProvider);
   ref.invalidate(dayAvailabilityProvider);
+  if (refreshWaitlist) ref.invalidate(appointmentWaitlistProvider);
   ref.read(reservationSyncProvider.notifier).changed();
-}
-
-Future<bool> book(String title, DateTime start, {int? patientId}) async {
-  final saved = await _db.createAppointment(
-    _title(title),
-    start,
-    patientId: patientId,
-    sync: ref.read(reservationApiProvider) != null,
-  );
-  if (saved) _refreshBookings();
-  return saved;
 }
 ```
 
-Erst nach erfolgreichem Schreiben markiert `invalidate` die Terminliste und die freien Zeiten als veraltet. Riverpod lädt beobachtete Daten neu. `changed()` plant den Abgleich ein. Ist der Dienst schon beschäftigt, merkt er sich einen weiteren Durchlauf.
+Riverpod lädt beobachtete Daten neu. `changed()` plant den Abgleich ein. Ist der Dienst schon beschäftigt, merkt er sich einen weiteren Durchlauf.
 
 [Das SQL für die Ersatzzeit](app/lib/data/reservation_store.dart) zeigt, welche Felder sich beim zweiten Versuch ändern.
 
@@ -426,7 +499,11 @@ Erst nach erfolgreichem Schreiben markiert `invalidate` die Terminliste und die 
 UPDATE appointments SET start=?, booking_state='pending',
   request_id=lower(hex(randomblob(16))), requested_slot=?
 WHERE id=? AND booking_state=? AND start=?
-  AND NOT EXISTS(SELECT 1 FROM appointments WHERE start=? AND id<>?)
+  AND NOT EXISTS(
+    SELECT 1 FROM appointments
+    WHERE start < ? AND start + duration_minutes * 60000 > ?
+      AND id<>?$resourceFilter
+  )
 ```
 
 `id`, `title` und `patient_id` bleiben erhalten. Für die Ersatzzeit generiert SQLite eine neue Anfrage-ID aus 16 Zufallsbytes. Der Vergleich mit bisheriger Uhrzeit und Status verhindert, dass eine veraltete Ansicht einen inzwischen geänderten Termin verschiebt. `NOT EXISTS` prüft die Belegung auf diesem Gerät. Die Entscheidung zwischen zwei Geräten fällt am [eindeutigen Index auf dem Server](backend/db/002-reservations.sql).
@@ -466,18 +543,19 @@ if (request.cancel) {
     "DELETE FROM appointments WHERE request_id=? AND booking_state='cancelling'",
     [request.id],
   );
-  return;
+} else {
+  final status = switch (reply) {
+    ReservationReply.confirmed => BookingStatus.confirmed,
+    ReservationReply.expired => BookingStatus.expired,
+    ReservationReply.conflict ||
+    ReservationReply.cancelled => BookingStatus.conflict,
+  };
+  await customStatement(
+    "UPDATE appointments SET booking_state=? WHERE request_id=? AND booking_state='pending'",
+    [status.name, request.id],
+  );
 }
-final status = switch (reply) {
-  ReservationReply.confirmed => BookingStatus.confirmed,
-  ReservationReply.expired => BookingStatus.expired,
-  ReservationReply.conflict ||
-  ReservationReply.cancelled => BookingStatus.conflict,
-};
-await customStatement(
-  "UPDATE appointments SET booking_state=? WHERE request_id=? AND booking_state='pending'",
-  [status.name, request.id],
-);
+await recordSuccessfulSync('reservations', DateTime.now());
 ```
 
 Eine verspätete Zusage für A findet nach dem Wechsel zu B keine passende ID. Hat der Empfang A bereits abgesagt, findet das Update zwar die ID, aber keine Zeile mehr im Zustand `pending`. Erst eine bestätigte Absage entfernt den Eintrag. Der [Reservierungstest](app/test/reservations_test.dart) öffnet die Datenbank erneut und spielt diese Reihenfolge nach.
@@ -792,8 +870,8 @@ Run the app without the server flag for this walkthrough. The built-in fixtures 
 1. **Start a shift.** Choose **Nürnberg Mitte** and **Empfang** (reception), then tap **Demo starten**. A fresh database has two waiting tickets, one called ticket and three profiles.
 2. **Call a ticket.** Open **Zur Warteliste**, call A12 and mark it complete. Use **Rückgängig** to undo the last change. Restarting keeps ticket status and resets undo history.
 3. **Find a profile.** Open **Patienten** and search for `Mira` or `#1`. IDs distinguish people with identical names. Select the profile and resize the window. The list and profile appear side by side when space allows. The selection and search text survive resizing.
-4. **Book directly.** Tap **Termin planen** in the profile. Choose a day, a fictional title and an available time. The saved booking appears in both the profile and the calendar. **Termine** also allows bookings without a linked profile. Each site has one slot per half hour between 08:00 and 18:00.
-5. **Try reminders.** In **Termine**, find a booking more than 15 minutes away. Tap the bell to opt into a local reminder. The notification omits names and appointment titles. Cancelling a booking removes its scheduled reminder.
+4. **Book directly.** Tap **Termin planen** in the profile. Choose a day, a fictional title, a team member, a duration and an available start time. The saved booking appears in both the profile and the calendar. **Termine** also allows bookings without a linked profile. In the local demo choose 30 or 60 minutes, starting on a 30-minute grid between 08:00 and 18:00.
+5. **Try reminders.** In **Termine**, find a booking more than 15 minutes away. Tap the bell to opt into a local reminder. The notification omits names and appointment titles. Android restores future reminders after a device restart and discards expired ones. The bell and menu show blocked permissions and known scheduling or delivery problems, refreshing when you return to the app. Android alarms may be delayed, and the app cannot reliably confirm that a notification was displayed. Cancelling a booking removes its scheduled reminder.
 6. **Assign a task.** Open **Aufgaben → Team**, create a fictional team member and assign a task. The overview shows unassigned tasks, team progress and the next seven days of appointments.
 7. **Check sites and roles.** Use the dashboard location icon to switch to **Nürnberg Nord**. Changes made in Mitte stay there. Sign out and choose **Gast** to check read-only access.
 
@@ -801,7 +879,7 @@ Use the person-plus icon to add a profile. Open a profile to edit or delete it. 
 
 ### Getting started
 
-The benchmark uses Flutter 3.50.3. For Android, install the Flutter SDK and use an emulator or a phone. An iOS simulator requires macOS and Xcode. Android and iOS runners are included. Configure signing in Xcode for a physical iPhone.
+The benchmark uses Flutter 3.50.3. The UI uses Jonas Theme and follows the system light or dark mode. For Android, install the Flutter SDK and use an emulator or a phone. An iOS simulator requires macOS and Xcode. Android and iOS runners are included. Configure signing in Xcode for a physical iPhone.
 
 Open [app](app/) in IntelliJ IDEA with the Flutter plugin or run these commands from the repository root.
 
@@ -889,6 +967,12 @@ The [two-client CI test](app/tool/server_sync_test.dart) uses a disposable datab
 4. If the slot is taken (**Zeit bereits belegt**) or has passed (**Zeit verstrichen**), tap **Neue Zeit wählen**. The replacement keeps the title and profile. A pending cancellation releases its local slot once the server acknowledges it.
 
 Bookings made without sync remain **Nur lokal**. For future appointments retained in older server demo files, use **Bestätigung anfragen** to request confirmation. Enable reminders again after confirmation. The weekly chart counts local and confirmed bookings.
+
+The standalone local demo supports 30- or 60-minute appointments, starting on a 30-minute grid. Overlapping appointments are blocked for the same team member; different people can be booked in parallel. Existing appointments migrate as 30 minutes. Unassigned legacy appointments block all team members. These bookings stay on the device; connected/server reservations keep their existing site-wide 30-minute rules.
+
+Use **Termin-Warteliste** in the local calendar to save a fictional request with a profile, date range, time window, duration and optional staff preference. When a matching local appointment is cancelled, the oldest matching request receives an offer, and that slot stays held until the person responds. Only **Annehmen** creates the local booking. **Ablehnen** or expiry after at most 24 hours or at the appointment start advances the offer to the next matching request. The list and offers stay on this device; no server, SMS or email notifications are sent. Deleting a demo profile also removes its active requests.
+
+Local appointments also have an operational status: **Geplant**, **Angekommen**, **In Bearbeitung** or **Abgeschlossen**. It is separate from **Nur lokal** or **Bestätigt**. The calendar and profile history show the current status; the status history records each change with its timestamp and the active demo role. Corrections are allowed and appended as new events. Server-mode appointment behavior is unchanged, and the local demo role does not identify an individual person.
 
 The demo uses Nürnberg wall time. Set both test devices to **Europe/Berlin**. Reservation requests send the site, time slot, action and an opaque random ID. Other devices only see occupied slots. See the [two-desk booking demo](backend/README.md#appointment-demo).
 
@@ -1024,6 +1108,80 @@ Each site can confirm a slot once. Cancellation frees it. Keeping the original r
 
 </details>
 
+### Integrating Jonas Theme
+
+The app gets [`jonas_theme`](app/pubspec.yaml) from `jonasermert/Blog-App`, pinned to the reviewed commit [`2ce90f66`](https://github.com/jonasermert/Blog-App/tree/2ce90f66c9a9cb406c8fd1bdf929ad43785e3903/packages/jonas_theme). The central adapter is in [`app/lib/main.dart`](app/lib/main.dart#L11-L63): it reads the color and text tokens from `AppTheme.light` or `AppTheme.dark` and maps them to MediFlow's existing `material_ui` theme. This covers the color scheme, background, app bar, input fields, dividers and font family. The existing 20-pixel card rounding is preserved.
+
+[`MaterialApp`](app/lib/main.dart#L125-L142) receives both variants and uses `ThemeMode.system`, so the operating system selects the palette. The server, guest, tour and error screens use the same theme values. The [widget test](app/test/app_theme_test.dart) checks both palettes, the font family, card style and system mode.
+
+The class diagram shows how Jonas tokens reach the existing widgets. The sequence diagram shows how both variants are built and how the active one is selected at runtime.
+
+```mermaid
+classDiagram
+  direction LR
+  class JonasTheme {
+    +AppTheme.light
+    +AppTheme.dark
+    +TwColorExtension
+    +TwTextExtension
+    +TwTypography
+  }
+  class _appTheme {
+    +ThemeData create(Brightness)
+  }
+  class MaterialUiThemeData
+  class MaterialApp
+  class ExistingMaterialUiWidgets
+  class AppThemeWidgetTest
+  JonasTheme ..> _appTheme : supplies tokens
+  _appTheme ..> MaterialUiThemeData : adapts
+  MaterialUiThemeData ..> MaterialApp : theme and darkTheme
+  MaterialApp ..> ExistingMaterialUiWidgets : inherited styling
+  AppThemeWidgetTest ..> MaterialUiThemeData : checks both modes
+```
+
+```mermaid
+sequenceDiagram
+  actor OS as Operating system
+  participant Setup as MediFlow theme setup
+  participant Jonas as Jonas Theme
+  participant App as MaterialApp
+  participant Widgets as material_ui widgets
+  loop Once per brightness during startup
+    Setup->>Jonas: Read AppTheme and token extensions
+    Jonas-->>Setup: Color and text tokens
+    Setup->>Setup: Build _appTheme(brightness)
+    Setup->>App: Provide theme and darkTheme
+  end
+  OS->>App: Current system brightness
+  App->>Widgets: ThemeMode.system selects palette
+```
+
+The adapter translates both Jonas palettes and their text tokens into types already used by MediFlow:
+
+[The theme adapter](app/lib/main.dart):
+
+```dart
+ThemeData _appTheme(Brightness brightness) {
+  final source = brightness == Brightness.light
+      ? jonas_theme.AppTheme.light
+      : jonas_theme.AppTheme.dark;
+  final colors = source.extension<jonas_theme.TwColorExtension>()!;
+  final text = source.extension<jonas_theme.TwTextExtension>()!;
+```
+
+Both variants are passed to the app; `ThemeMode.system` follows the device setting:
+
+[Theme selection](app/lib/main.dart):
+
+```dart
+theme: _lightTheme,
+darkTheme: _darkTheme,
+themeMode: ThemeMode.system,
+```
+
+`jonas_theme` uses its own Flutter Material types, while MediFlow uses `material_ui`. Therefore the Jonas theme extensions and `TwButton`/`TwCard` cannot be used directly; existing widgets receive the adapted global theme instead. The package specifies `Inter` but does not include a font file. Unless the font is registered separately, Flutter uses the platform fallback.
+
 ### UML and code
 
 **What happens after a tap on “09:00 vormerken”?** The class diagram shows how the app selects an implementation. Read the sequence diagrams from top to bottom. The state diagram shows which responses can still change an appointment. The names match the Dart code.
@@ -1140,29 +1298,19 @@ sequenceDiagram
   end
 ```
 
-[Workspace.book](app/lib/data/workspace.dart) reports whether SQLite saved the request. A return value of `true` answers “Has my request been saved?” Confirmation comes through `ReservationSync`.
+[The Workspace controller](app/lib/data/workspace.dart) refreshes observed calendar data after changes and starts synchronization. Changes to the local waitlist also invalidate its provider.
 
 ```dart
-void _refreshBookings() {
+void _refreshBookings({bool refreshWaitlist = false}) {
   if (!ref.mounted) return;
   ref.invalidate(appointmentsProvider);
   ref.invalidate(dayAvailabilityProvider);
+  if (refreshWaitlist) ref.invalidate(appointmentWaitlistProvider);
   ref.read(reservationSyncProvider.notifier).changed();
-}
-
-Future<bool> book(String title, DateTime start, {int? patientId}) async {
-  final saved = await _db.createAppointment(
-    _title(title),
-    start,
-    patientId: patientId,
-    sync: ref.read(reservationApiProvider) != null,
-  );
-  if (saved) _refreshBookings();
-  return saved;
 }
 ```
 
-Only a successful write calls `invalidate` to mark the appointment list and availability as stale. Riverpod reloads the data being watched. `changed()` schedules synchronization. If the worker is already busy, it arranges another pass.
+Riverpod reloads the data being watched. `changed()` schedules synchronization. If the worker is already busy, it arranges another pass.
 
 [The SQL for a replacement slot](app/lib/data/reservation_store.dart) shows which columns change on the second attempt.
 
@@ -1170,7 +1318,11 @@ Only a successful write calls `invalidate` to mark the appointment list and avai
 UPDATE appointments SET start=?, booking_state='pending',
   request_id=lower(hex(randomblob(16))), requested_slot=?
 WHERE id=? AND booking_state=? AND start=?
-  AND NOT EXISTS(SELECT 1 FROM appointments WHERE start=? AND id<>?)
+  AND NOT EXISTS(
+    SELECT 1 FROM appointments
+    WHERE start < ? AND start + duration_minutes * 60000 > ?
+      AND id<>?$resourceFilter
+  )
 ```
 
 `id`, `title` and `patient_id` stay intact. SQLite generates a new request ID from 16 random bytes for the replacement slot. Checking the previous time and status prevents a stale view from moving an appointment that has since changed. `NOT EXISTS` checks availability on this device. The [unique index on the server](backend/db/002-reservations.sql) arbitrates between devices.
@@ -1210,18 +1362,19 @@ if (request.cancel) {
     "DELETE FROM appointments WHERE request_id=? AND booking_state='cancelling'",
     [request.id],
   );
-  return;
+} else {
+  final status = switch (reply) {
+    ReservationReply.confirmed => BookingStatus.confirmed,
+    ReservationReply.expired => BookingStatus.expired,
+    ReservationReply.conflict ||
+    ReservationReply.cancelled => BookingStatus.conflict,
+  };
+  await customStatement(
+    "UPDATE appointments SET booking_state=? WHERE request_id=? AND booking_state='pending'",
+    [status.name, request.id],
+  );
 }
-final status = switch (reply) {
-  ReservationReply.confirmed => BookingStatus.confirmed,
-  ReservationReply.expired => BookingStatus.expired,
-  ReservationReply.conflict ||
-  ReservationReply.cancelled => BookingStatus.conflict,
-};
-await customStatement(
-  "UPDATE appointments SET booking_state=? WHERE request_id=? AND booking_state='pending'",
-  [status.name, request.id],
-);
+await recordSuccessfulSync('reservations', DateTime.now());
 ```
 
 A late confirmation for A cannot find the ID after a move to B. If the receptionist has already cancelled A, its ID still matches but the row is no longer `pending`. Only an acknowledged cancellation removes the row. The [reservation test](app/test/reservations_test.dart) reopens the database and replays this sequence.
