@@ -19,6 +19,20 @@ enum BookingStatus {
   bool get scheduled => this == local || this == confirmed;
 }
 
+enum AppointmentProgress {
+  scheduled('Geplant', 'scheduled'),
+  arrived('Angekommen', 'arrived'),
+  inProgress('In Bearbeitung', 'in_progress'),
+  completed('Abgeschlossen', 'completed');
+
+  const AppointmentProgress(this.label, this.storageValue);
+  final String label;
+  final String storageValue;
+
+  static AppointmentProgress fromStorage(String value) =>
+      values.singleWhere((progress) => progress.storageValue == value);
+}
+
 enum AppointmentWaitlistState {
   waiting,
   offered,
@@ -54,9 +68,19 @@ typedef Appointment = ({
   int? staffId,
   int durationMinutes,
   BookingStatus status,
+  AppointmentProgress progress,
   String? seriesId,
   int? seriesIndex,
   int? seriesCount,
+});
+
+typedef AppointmentStatusChange = ({
+  int id,
+  int appointmentId,
+  AppointmentProgress previous,
+  AppointmentProgress next,
+  String actor,
+  DateTime changedAt,
 });
 
 class _AppointmentConflict implements Exception {
@@ -79,6 +103,7 @@ Appointment _appointmentFromRow(QueryRow row) => (
   start: DateTime.fromMillisecondsSinceEpoch(row.read<int>('start')),
   durationMinutes: row.read<int>('duration_minutes'),
   status: BookingStatus.values.byName(row.read<String>('booking_state')),
+  progress: AppointmentProgress.fromStorage(row.read<String>('progress_state')),
   seriesId: row.readNullable<String>('series_id'),
   seriesIndex: row.readNullable<int>('series_index'),
   seriesCount: row.readNullable<int>('series_count'),
@@ -440,6 +465,85 @@ extension ReservationStore on Practice {
     return [for (final row in rows) _appointmentFromRow(row)];
   }
 
+  Future<List<AppointmentStatusChange>> appointmentStatusHistory(
+    int appointmentId,
+  ) async {
+    final rows = await customSelect(
+      'SELECT * FROM appointment_status_history WHERE appointment_id=? ORDER BY changed_at DESC,id DESC',
+      variables: [Variable.withInt(appointmentId)],
+    ).get();
+    return [
+      for (final row in rows)
+        (
+          id: row.read<int>('id'),
+          appointmentId: row.read<int>('appointment_id'),
+          previous: AppointmentProgress.fromStorage(
+            row.read<String>('previous_state'),
+          ),
+          next: AppointmentProgress.fromStorage(row.read<String>('new_state')),
+          actor: row.read<String>('actor'),
+          changedAt: DateTime.fromMillisecondsSinceEpoch(
+            row.read<int>('changed_at'),
+          ),
+        ),
+    ];
+  }
+
+  Future<bool> updateAppointmentProgress(
+    int appointmentId,
+    AppointmentProgress next, {
+    required String actor,
+    DateTime? changedAt,
+  }) async {
+    final normalizedActor = actor.trim();
+    if (normalizedActor.isEmpty || normalizedActor.length > 80) {
+      throw const FormatException('A valid actor is required');
+    }
+
+    return transaction(() async {
+      final rows = await customSelect(
+        'SELECT booking_state,progress_state FROM appointments WHERE id=?',
+        variables: [Variable.withInt(appointmentId)],
+      ).get();
+      if (rows.isEmpty) return false;
+      final row = rows.single;
+      if (!{'local', 'confirmed'}.contains(row.read<String>('booking_state'))) {
+        return false;
+      }
+
+      final previous = AppointmentProgress.fromStorage(
+        row.read<String>('progress_state'),
+      );
+      if (previous == next) return false;
+
+      final updated = await customUpdate(
+        """
+        UPDATE appointments SET progress_state=?
+        WHERE id=? AND booking_state IN ('local','confirmed')
+          AND progress_state=?
+        """,
+        variables: [
+          Variable.withString(next.storageValue),
+          Variable.withInt(appointmentId),
+          Variable.withString(previous.storageValue),
+        ],
+      );
+      if (updated != 1) return false;
+
+      await customStatement(
+        'INSERT INTO appointment_status_history(appointment_id,previous_state,new_state,actor,changed_at) VALUES (?,?,?,?,?)',
+        [
+          appointmentId,
+          previous.storageValue,
+          next.storageValue,
+          normalizedActor,
+          (changedAt ?? DateTime.now()).millisecondsSinceEpoch,
+        ],
+      );
+      return true;
+    });
+  }
+
   Future<Set<String>> occupiedSlots(DateTime day) async {
     final from = DateTime(day.year, day.month, day.day);
     final until = DateTime(day.year, day.month, day.day + 1);
@@ -547,6 +651,7 @@ extension ReservationStore on Practice {
             seriesId: seriesId,
             seriesIndex: index + 1,
             seriesCount: count,
+            progress: AppointmentProgress.scheduled,
           );
         }
         return true;
@@ -566,13 +671,14 @@ extension ReservationStore on Practice {
     required String? seriesId,
     required int? seriesIndex,
     required int? seriesCount,
+    required AppointmentProgress progress,
   }) async {
     await customStatement(
       '''
       INSERT INTO appointments(
         id,title,start,patient_id,booking_state,request_id,requested_slot,
-        staff_id,duration_minutes,series_id,series_index,series_count
-      ) VALUES (?,?,?,?,'local',NULL,NULL,?,?,?,?,?)
+        staff_id,duration_minutes,series_id,series_index,series_count,progress_state
+      ) VALUES (?,?,?,?,'local',NULL,NULL,?,?,?,?,?,?)
       ''',
       [
         id,
@@ -584,6 +690,7 @@ extension ReservationStore on Practice {
         seriesId,
         seriesIndex,
         seriesCount,
+        progress.storageValue,
       ],
     );
     if ((await customSelect(
@@ -671,6 +778,7 @@ extension ReservationStore on Practice {
             staffId: staffId,
             durationMinutes: durationMinutes,
             status: target.status,
+            progress: target.progress,
             seriesId: target.seriesId,
             seriesIndex: target.seriesIndex,
             seriesCount: target.seriesCount,
@@ -695,6 +803,7 @@ extension ReservationStore on Practice {
             seriesId: update.seriesId,
             seriesIndex: update.seriesIndex,
             seriesCount: update.seriesCount,
+            progress: update.progress,
           );
         }
         return true;

@@ -200,7 +200,7 @@ void main() {
   );
 
   test(
-    'schema 10 preserves bookings and waitlist entries after reopening',
+    'schema 11 preserves bookings, waitlist and status history after reopening',
     () async {
       final folder = await Directory.systemTemp.createTemp();
       addTearDown(() => folder.delete(recursive: true));
@@ -228,17 +228,105 @@ void main() {
         durationMinutes: 30,
         staffId: null,
       );
-      await upgraded.close();
-
-      final reopened = Practice(NativeDatabase(file));
-      addTearDown(reopened.close);
-      expect((await reopened.appointments()).single, original);
-      final entry = (await reopened.activeWaitlistEntries()).single;
+      final entry = (await upgraded.activeWaitlistEntries()).single;
       expect(entry.id, entryId);
       expect(entry.state, AppointmentWaitlistState.waiting);
       expect(entry.title, 'Kontrolltermin');
+
+      final changedAt = DateTime(2026, 12, 12, 9);
+      expect(
+        await upgraded.updateAppointmentProgress(
+          original.id,
+          AppointmentProgress.arrived,
+          actor: 'Empfang',
+          changedAt: changedAt,
+        ),
+        isTrue,
+      );
+      await upgraded.close();
+
+      final restored = Practice(NativeDatabase(file));
+      addTearDown(restored.close);
+      final appointment = (await restored.appointments()).single;
+      expect(appointment.id, original.id);
+      expect(appointment.start, original.start);
+      expect(appointment.progress, AppointmentProgress.arrived);
+      final restoredEntry = (await restored.activeWaitlistEntries()).single;
+      expect(restoredEntry.id, entryId);
+      expect(restoredEntry.state, AppointmentWaitlistState.waiting);
+      final history = await restored.appointmentStatusHistory(original.id);
+      expect(history, hasLength(1));
+      expect(history.single.previous, AppointmentProgress.scheduled);
+      expect(history.single.next, AppointmentProgress.arrived);
+      expect(history.single.actor, 'Empfang');
+      expect(history.single.changedAt, changedAt);
     },
   );
+
+  test('appointment progress corrections append attributed history', () async {
+    final db = Practice(NativeDatabase.memory());
+    addTearDown(db.close);
+    final slot = _futureSlot(2);
+    expect(
+      await db.createAppointment('Fiktiver Termin', slot, sync: false),
+      isTrue,
+    );
+    final item = (await db.appointments()).single;
+    expect(item.progress, AppointmentProgress.scheduled);
+
+    for (final progress in [
+      AppointmentProgress.arrived,
+      AppointmentProgress.inProgress,
+      AppointmentProgress.completed,
+      AppointmentProgress.arrived,
+    ]) {
+      expect(
+        await db.updateAppointmentProgress(item.id, progress, actor: 'Empfang'),
+        isTrue,
+      );
+    }
+    expect(
+      await db.updateAppointmentProgress(
+        item.id,
+        AppointmentProgress.arrived,
+        actor: 'Empfang',
+      ),
+      isFalse,
+    );
+    await expectLater(
+      db.updateAppointmentProgress(
+        item.id,
+        AppointmentProgress.completed,
+        actor: '  ',
+      ),
+      throwsA(isA<FormatException>()),
+    );
+
+    final history = await db.appointmentStatusHistory(item.id);
+    expect(
+      history
+          .map((change) => (change.previous, change.next, change.actor))
+          .toList(),
+      [
+        (AppointmentProgress.completed, AppointmentProgress.arrived, 'Empfang'),
+        (
+          AppointmentProgress.inProgress,
+          AppointmentProgress.completed,
+          'Empfang',
+        ),
+        (
+          AppointmentProgress.arrived,
+          AppointmentProgress.inProgress,
+          'Empfang',
+        ),
+        (AppointmentProgress.scheduled, AppointmentProgress.arrived, 'Empfang'),
+      ],
+    );
+    expect(
+      (await db.appointments()).single.progress,
+      AppointmentProgress.arrived,
+    );
+  });
 
   test('cancellation offers the slot FIFO to matching waiters only', () async {
     final db = Practice(NativeDatabase.memory());
@@ -506,6 +594,57 @@ void main() {
     expect(appointment.status, BookingStatus.local);
     expect(await db.activeWaitlistEntries(), isEmpty);
     await _close(tester, c);
+  });
+
+  testWidgets('the local calendar tracks appointment progress and history', (
+    tester,
+  ) async {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    c.read(sessionProvider.notifier).login(Site.center, Role.reception);
+    final db = c.read(databaseProvider);
+    await _calendar(tester, c);
+    await c
+        .read(workspaceProvider)
+        .book('Fiktiver Kontrolltermin', _tomorrow(), patientId: 1);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Ablaufstatus ändern'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Angekommen'));
+    await tester.pumpAndSettle();
+    expect(
+      (await db.appointments()).single.progress,
+      AppointmentProgress.arrived,
+    );
+
+    await tester.tap(find.byTooltip('Statusverlauf anzeigen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Geplant → Angekommen'), findsOneWidget);
+    expect(find.textContaining('Empfang'), findsOneWidget);
+    await tester.tap(find.text('Schließen'));
+    await _close(tester, c);
+  });
+
+  test('server-backed appointments reject local progress changes', () async {
+    final api = _Api();
+    final c = _desk(api);
+    final db = c.read(databaseProvider);
+    await db.createAppointment('Fiktiver Termin', _tomorrow(), sync: true);
+    final item = (await db.appointments()).single;
+
+    await expectLater(
+      c
+          .read(workspaceProvider)
+          .updateAppointmentProgress(item.id, AppointmentProgress.arrived),
+      throwsA(isA<FormatException>()),
+    );
+    expect(
+      (await db.appointments()).single.progress,
+      AppointmentProgress.scheduled,
+    );
+    expect(await db.appointmentStatusHistory(item.id), isEmpty);
+    expect(api.sent, isEmpty);
   });
 
   test(
