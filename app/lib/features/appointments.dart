@@ -188,6 +188,19 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       children: [
                         if (editable) SiteAvailability(day),
+                        if (editable &&
+                            !network &&
+                            today.any(
+                              (item) =>
+                                  item.status == BookingStatus.pending ||
+                                  item.status == BookingStatus.cancelling,
+                            ))
+                          const Padding(
+                            padding: EdgeInsets.only(bottom: 12),
+                            child: Text(
+                              'Zum Übertragen der offenen Änderungen die Demo mit Serverabgleich starten.',
+                            ),
+                          ),
                         if (editable && other != null)
                           TextButton.icon(
                             onPressed: () => setState(
@@ -220,7 +233,7 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                         const SizedBox(height: 16),
                         if (today.isEmpty)
                           const Center(
-                            child: Text('Keine Termine an diesem Tag'),
+                            child: Text('Keine lokalen Termine an diesem Tag'),
                           ),
                         for (final item in today)
                           _AppointmentCard(

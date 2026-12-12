@@ -61,16 +61,18 @@ void main() {
   testWidgets('a booking requires a title and an unoccupied half-hour', (
     tester,
   ) async {
+    final now = DateTime.now();
+    final tomorrow = DateTime(now.year, now.month, now.day + 1);
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: BookingDialog(
-            day: DateTime(2027, 1, 5),
+            day: tomorrow,
             occupied: [
               (
                 id: 1,
                 title: 'Demo',
-                start: DateTime(2027, 1, 5, 8),
+                start: DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 8),
                 patientId: null,
                 status: BookingStatus.local,
               ),
