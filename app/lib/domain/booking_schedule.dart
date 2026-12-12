@@ -14,6 +14,9 @@ abstract final class PracticeTime {
   static DateTime inBerlin(DateTime instant) =>
       tz.TZDateTime.from(instant, _location);
 
+  static DateTime fromEpoch(int milliseconds) =>
+      tz.TZDateTime.fromMillisecondsSinceEpoch(_location, milliseconds);
+
   static DateTime now() => inBerlin(clock.now());
 
   static DateTime at(
@@ -51,11 +54,12 @@ class OpeningHours {
   final int endMinute;
 }
 
-/// One resource per site. Both sites currently share the same schedule.
-/// The server and its unique (site, slot) index enforce the same fixed grid.
+/// Server reservations use one slot per site. The local team calendar also
+/// offers a double slot per staff member. Both use the same practice clock.
 const appointmentSchedule = BookingSchedule(
   hours: OpeningHours(8 * 60, 18 * 60),
   slotLength: Duration(minutes: 30),
+  allowDoubleSlot: true,
 );
 
 class BookingSchedule {
@@ -63,11 +67,14 @@ class BookingSchedule {
     required this.hours,
     required this.slotLength,
     this.closedDates = const {},
+    this.allowDoubleSlot = false,
   });
 
   final OpeningHours hours;
   final Duration slotLength;
   final Set<String> closedDates;
+  final bool allowDoubleSlot;
+  List<int> get durations => [_step, if (allowDoubleSlot) 2 * _step];
 
   int get _step {
     final minutes = slotLength.inMinutes;
@@ -77,11 +84,13 @@ class BookingSchedule {
     return minutes;
   }
 
-  Iterable<DateTime> slots(DateTime instant) sync* {
+  Iterable<DateTime> slots(DateTime instant, {int? durationMinutes}) sync* {
     final day = PracticeTime.inBerlin(instant);
     if (closedDates.contains(dayKey(day))) return;
     final step = _step;
-    for (var m = hours.startMinute; m + step <= hours.endMinute; m += step) {
+    final length = durationMinutes ?? step;
+    if (!durations.contains(length)) return;
+    for (var m = hours.startMinute; m + length <= hours.endMinute; m += step) {
       yield PracticeTime.at(day.year, day.month, day.day, m ~/ 60, m % 60);
     }
   }
@@ -94,10 +103,8 @@ class BookingSchedule {
     day,
   ).where((slot) => slot.isAfter(now) && !occupied.contains(slotKey(slot)));
 
-  bool canBook(DateTime start, DateTime now) {
-    if (!slots(start).any((slot) => slot.isAtSameMomentAs(start))) {
-      throw const FormatException('Outside the appointment grid');
-    }
-    return start.isAfter(now);
-  }
+  bool fits(DateTime start, int durationMinutes) => slots(
+    start,
+    durationMinutes: durationMinutes,
+  ).any((slot) => slot.isAtSameMomentAs(start));
 }

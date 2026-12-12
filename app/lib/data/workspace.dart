@@ -5,26 +5,45 @@ import 'reservation_store.dart';
 import 'reservation_sync.dart';
 import 'session.dart';
 export 'session.dart';
-export 'reservation_store.dart' show Appointment, BookingStatus;
+export 'reservation_store.dart'
+    show
+        Appointment,
+        AppointmentProgress,
+        AppointmentSeriesScope,
+        AppointmentStatusChange,
+        AppointmentWaitlistEntry,
+        AppointmentWaitlistState,
+        BookingStatus;
 
 typedef PracticeTask = ({int id, String title, bool done, int? staffId});
 typedef StaffMember = ({int id, String name});
 
 final staffProvider = FutureProvider<List<StaffMember>>((ref) async {
-  final rows = await ref
-      .watch(databaseProvider)
-      .customSelect('SELECT * FROM staff ORDER BY name COLLATE NOCASE, id')
-      .get();
-  return [
-    for (final row in rows)
-      (id: row.read<int>('id'), name: row.read<String>('name')),
-  ];
+  return ref.watch(databaseProvider).staffMembers();
 });
 
 final appointmentsProvider = FutureProvider<List<Appointment>>((ref) {
   ref.watch(reservationSyncProvider.select((s) => s.revision));
   return ref.watch(databaseProvider).appointments();
 });
+
+final appointmentStatusHistoryProvider =
+    FutureProvider.family<List<AppointmentStatusChange>, int>((ref, id) {
+      if (ref.watch(reservationApiProvider) != null) return const [];
+      return ref.watch(databaseProvider).appointmentStatusHistory(id);
+    });
+
+final appointmentWaitlistProvider =
+    FutureProvider<List<AppointmentWaitlistEntry>>((ref) async {
+      if (!ref.watch(sessionProvider.select((session) => session.canEdit)) ||
+          ref.watch(reservationApiProvider) != null) {
+        return const [];
+      }
+      final workspace = ref.read(workspaceProvider);
+      final changed = await workspace._db.refreshAppointmentWaitlist();
+      if (changed) workspace._refreshBookings();
+      return workspace._db.activeWaitlistEntries();
+    });
 
 final tasksProvider = FutureProvider<List<PracticeTask>>((ref) async {
   final rows = await ref
@@ -65,6 +84,9 @@ class Workspace {
     await _db.customStatement('DELETE FROM staff WHERE id=?', [id]);
     ref.invalidate(staffProvider);
     ref.invalidate(tasksProvider);
+    ref.invalidate(appointmentsProvider);
+    ref.invalidate(appointmentWaitlistProvider);
+    ref.invalidate(dayAvailabilityProvider);
   }
 
   Future<void> assign(int taskId, int? staffId) async {
@@ -87,22 +109,166 @@ class Workspace {
     return value.trim();
   }
 
-  void _refreshBookings() {
+  void _refreshBookings({bool refreshWaitlist = false}) {
     if (!ref.mounted) return;
     ref.invalidate(appointmentsProvider);
     ref.invalidate(dayAvailabilityProvider);
+    if (refreshWaitlist) ref.invalidate(appointmentWaitlistProvider);
     ref.read(reservationSyncProvider.notifier).changed();
   }
 
-  Future<bool> book(String title, DateTime start, {int? patientId}) async {
-    final saved = await _db.createAppointment(
-      _title(title),
-      start,
+  void _ensureLocalWaitlist() {
+    if (ref.read(reservationApiProvider) != null) {
+      throw const FormatException(
+        'Die Termin-Warteliste ist nur in der lokalen Demo verfügbar',
+      );
+    }
+  }
+
+  void _ensureLocalAppointmentProgress() {
+    if (ref.read(reservationApiProvider) != null) {
+      throw const FormatException(
+        'Der Terminstatus-Verlauf ist nur in der lokalen Demo verfügbar',
+      );
+    }
+  }
+
+  Future<int> addAppointmentWaitlistEntry({
+    required int patientId,
+    required String title,
+    required DateTime firstDate,
+    required DateTime lastDate,
+    required int earliestMinute,
+    required int latestMinute,
+    required int durationMinutes,
+    required int? staffId,
+  }) async {
+    _ensureLocalWaitlist();
+    final id = await _db.addAppointmentWaitlistEntry(
       patientId: patientId,
-      sync: ref.read(reservationApiProvider) != null,
+      title: _title(title),
+      firstDate: firstDate,
+      lastDate: lastDate,
+      earliestMinute: earliestMinute,
+      latestMinute: latestMinute,
+      durationMinutes: durationMinutes,
+      staffId: staffId,
+    );
+    ref.invalidate(appointmentWaitlistProvider);
+    return id;
+  }
+
+  Future<bool> confirmAppointmentWaitlistOffer(int entryId) async {
+    _ensureLocalWaitlist();
+    final saved = await _db.confirmAppointmentWaitlistOffer(entryId);
+    if (saved) _refreshBookings(refreshWaitlist: true);
+    return saved;
+  }
+
+  Future<bool> declineAppointmentWaitlistOffer(int entryId) async {
+    _ensureLocalWaitlist();
+    final saved = await _db.declineAppointmentWaitlistOffer(entryId);
+    if (saved) _refreshBookings(refreshWaitlist: true);
+    return saved;
+  }
+
+  Future<bool> removeAppointmentWaitlistEntry(int entryId) async {
+    _ensureLocalWaitlist();
+    final removed = await _db.removeAppointmentWaitlistEntry(entryId);
+    if (removed) _refreshBookings(refreshWaitlist: true);
+    return removed;
+  }
+
+  Future<void> removePatientFromAppointmentWaitlist(int patientId) async {
+    if (ref.read(reservationApiProvider) != null) return;
+    await _db.removePatientFromAppointmentWaitlist(patientId);
+    _refreshBookings(refreshWaitlist: true);
+  }
+
+  Future<bool> book(
+    String title,
+    DateTime start, {
+    int? patientId,
+    int? staffId,
+    int durationMinutes = 30,
+    int seriesCount = 1,
+  }) async {
+    final db = _db;
+    final sync = ref.read(reservationApiProvider) != null;
+    if (seriesCount < 1 || seriesCount > 12 || (sync && seriesCount > 1)) {
+      throw const FormatException('Terminserien sind nur lokal verfügbar');
+    }
+    final saved = seriesCount == 1
+        ? await db.createAppointment(
+            _title(title),
+            start,
+            patientId: patientId,
+            staffId: staffId,
+            sync: sync,
+            durationMinutes: durationMinutes,
+          )
+        : await db.createAppointmentSeries(
+            _title(title),
+            start,
+            count: seriesCount,
+            patientId: patientId,
+            staffId: staffId,
+            durationMinutes: durationMinutes,
+          );
+    if (saved) _refreshBookings();
+    return saved;
+  }
+
+  Future<bool> updateAppointment(
+    Appointment item, {
+    required String title,
+    required DateTime start,
+    required int? patientId,
+    required int? staffId,
+    required int durationMinutes,
+    required AppointmentSeriesScope scope,
+  }) async {
+    if (ref.read(reservationApiProvider) != null) return false;
+    final saved = await _db.updateLocalAppointment(
+      item,
+      title: _title(title),
+      start: start,
+      patientId: patientId,
+      staffId: staffId,
+      durationMinutes: durationMinutes,
+      scope: scope,
     );
     if (saved) _refreshBookings();
     return saved;
+  }
+
+  Future<bool> updateAppointmentProgress(
+    int appointmentId,
+    AppointmentProgress progress,
+  ) async {
+    _ensureLocalAppointmentProgress();
+    final actor = ref.read(sessionProvider).role?.label;
+    if (actor == null) throw StateError('Keine aktive Demo-Rolle');
+    final saved = await _db.updateAppointmentProgress(
+      appointmentId,
+      progress,
+      actor: actor,
+    );
+    if (saved) {
+      _refreshBookings();
+      ref.invalidate(appointmentStatusHistoryProvider(appointmentId));
+    }
+    return saved;
+  }
+
+  Future<bool> cancelAppointmentSeries(
+    Appointment item,
+    AppointmentSeriesScope scope,
+  ) async {
+    if (ref.read(reservationApiProvider) != null) return false;
+    final removed = await _db.cancelAppointmentSeries(item, scope);
+    if (removed) _refreshBookings(refreshWaitlist: true);
+    return removed;
   }
 
   Future<bool> retryBooking(Appointment item, DateTime start) async {
@@ -114,7 +280,7 @@ class Workspace {
 
   Future<bool> cancel(int id) async {
     final queued = await _db.cancelAppointment(id);
-    _refreshBookings();
+    _refreshBookings(refreshWaitlist: true);
     return queued;
   }
 

@@ -51,6 +51,11 @@ class ReservationSync extends Notifier<ReservationSyncState> {
 
   void changed() {
     if (_api == null) return;
+    state = (
+      revision: state.revision + 1,
+      busy: state.busy,
+      retrySeconds: state.retrySeconds,
+    );
     if (state.busy) {
       _again = true;
     } else {
@@ -85,12 +90,14 @@ class ReservationSync extends Notifier<ReservationSyncState> {
       const delays = [2, 4, 8, 16, 32, 60];
       final retry = delays[_failures];
       if (_failures < delays.length - 1) _failures++;
+      if (state.revision > revision) revision = state.revision;
       state = (revision: revision, busy: false, retrySeconds: retry);
       _schedule(Duration(seconds: retry));
       return;
     }
     if (!_active(epoch)) return;
     _failures = 0;
+    if (state.revision > revision) revision = state.revision;
     state = (revision: revision, busy: false, retrySeconds: null);
     if (_again) _schedule(Duration.zero);
   }

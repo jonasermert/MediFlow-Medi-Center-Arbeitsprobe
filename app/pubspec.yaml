@@ -12,6 +12,11 @@ dependencies:
   drift: ^2.28.0
   flutter_riverpod: ^3.0.0
   go_router: ^16.0.0
+  jonas_theme:
+    git:
+      url: https://github.com/jonasermert/Blog-App.git
+      ref: 2ce90f66c9a9cb406c8fd1bdf929ad43785e3903
+      path: packages/jonas_theme
   material_ui: ^1.13.0
   path_provider: ^2.1.5
 dev_dependencies:

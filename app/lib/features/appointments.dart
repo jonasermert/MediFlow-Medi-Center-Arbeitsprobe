@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +11,8 @@ import '../domain/booking_schedule.dart';
 import 'booking.dart';
 import 'reminders.dart';
 import 'site_availability.dart';
+import 'appointments/status_history.dart';
+import 'appointments/waitlist.dart';
 
 class AppointmentsScreen extends ConsumerStatefulWidget {
   const AppointmentsScreen({super.key});
@@ -18,9 +22,29 @@ class AppointmentsScreen extends ConsumerStatefulWidget {
 }
 
 class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
-  DateTime day = PracticeTime.midnight(PracticeTime.now());
+  // Follow the Berlin date until the user selects a specific day.
+  DateTime? _selectedDay;
+  Timer? waitlistRefresh;
 
-  Future<void> selectDay() async {
+  @override
+  void initState() {
+    super.initState();
+    waitlistRefresh = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted &&
+          ref.read(sessionProvider).canEdit &&
+          ref.read(reservationApiProvider) == null) {
+        ref.invalidate(appointmentWaitlistProvider);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    waitlistRefresh?.cancel();
+    super.dispose();
+  }
+
+  Future<void> selectDay(DateTime day) async {
     final date = await showDatePicker(
       context: context,
       currentDate: PracticeTime.now(),
@@ -32,7 +56,7 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
       confirmText: 'Auswählen',
     );
     if (date != null && mounted) {
-      setState(() => day = PracticeTime.fromPicker(date));
+      setState(() => _selectedDay = PracticeTime.fromPicker(date));
     }
   }
 
@@ -45,6 +69,64 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
 
   Future<void> cancel(Appointment item) async {
     final session = ref.read(sessionProvider);
+    if (item.seriesId != null) {
+      final scope = await chooseAppointmentSeriesScope(
+        context,
+        item,
+        cancelling: true,
+      );
+      if (scope == null || !mounted || session != ref.read(sessionProvider)) {
+        return;
+      }
+      final items = ref.read(appointmentsProvider).asData?.value ?? [];
+      final affected = switch (scope) {
+        AppointmentSeriesScope.single => [item],
+        AppointmentSeriesScope.fromOccurrence =>
+          items
+              .where(
+                (appointment) =>
+                    appointment.seriesId == item.seriesId &&
+                    appointment.seriesIndex! >= item.seriesIndex! &&
+                    !appointment.start.isBefore(PracticeTime.now()),
+              )
+              .toList(),
+        AppointmentSeriesScope.allFuture =>
+          items
+              .where(
+                (appointment) =>
+                    appointment.seriesId == item.seriesId &&
+                    appointment.start.isAfter(PracticeTime.now()),
+              )
+              .toList(),
+      };
+      try {
+        final removed = await ref
+            .read(workspaceProvider)
+            .cancelAppointmentSeries(item, scope);
+        if (!removed) {
+          notify('Die Serie hat sich geändert. Bitte erneut prüfen.');
+          return;
+        }
+        final site = ref.read(sessionProvider).site;
+        var reminderError = false;
+        for (final appointment in affected) {
+          try {
+            await cancelReminder(site, appointment.id);
+          } catch (_) {
+            reminderError = true;
+          }
+        }
+        notify(
+          reminderError
+              ? 'Terminabsage gespeichert. Mindestens eine Erinnerung konnte nicht entfernt werden.'
+              : 'Terminabsage gespeichert.',
+        );
+      } catch (_) {
+        notify('Absage fehlgeschlagen. Bitte erneut versuchen.');
+      }
+      return;
+    }
+
     final discard = item.status.needsNewTime;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -110,22 +192,56 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
     }
   }
 
+  Future<void> updateProgress(
+    Appointment item,
+    AppointmentProgress progress,
+  ) async {
+    try {
+      final saved = await ref
+          .read(workspaceProvider)
+          .updateAppointmentProgress(item.id, progress);
+      if (!mounted) return;
+      notify(
+        saved
+            ? 'Terminstatus geändert: ${progress.label}'
+            : 'Der Terminstatus hat sich geändert. Bitte erneut laden.',
+      );
+    } catch (_) {
+      notify('Terminstatus konnte nicht geändert werden.');
+    }
+  }
+
+  Future<void> showProgressHistory(Appointment item) => showDialog<void>(
+    context: context,
+    builder: (_) => AppointmentStatusHistoryDialog(item: item),
+  );
+
   @override
   Widget build(BuildContext context) {
     final now = ref.watch(bookingNowProvider);
+    final day = _selectedDay ?? PracticeTime.midnight(now);
     final editable = ref.watch(sessionProvider).canEdit;
     final network = ref.watch(reservationApiProvider) != null;
     final result = ref.watch(appointmentsProvider);
+    final waitlist = ref.watch(appointmentWaitlistProvider);
     final profiles = ref.watch(patientsProvider);
+    final staff =
+        ref.watch(staffProvider).asData?.value ?? const <StaffMember>[];
     final patients = profiles.asData?.value ?? const <Patient>[];
     final aliases = {for (final p in patients) p.id: '${p.name} · #${p.id}'};
+    final staffNames = {for (final person in staff) person.id: person.name};
     return Scaffold(
       appBar: AppBar(
         title: const Text('Termine'),
         actions: [
+          if (editable && !network)
+            IconButton(
+              tooltip: 'Termin-Warteliste',
+              onPressed: () => showAppointmentWaitlistDialog(context, ref),
+              icon: const Icon(Icons.playlist_add_check),
+            ),
           TextButton(
-            onPressed: () =>
-                setState(() => day = PracticeTime.midnight(PracticeTime.now())),
+            onPressed: () => setState(() => _selectedDay = null),
             child: const Text('Heute'),
           ),
         ],
@@ -145,13 +261,16 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                     IconButton(
                       tooltip: 'Vorheriger Tag',
                       onPressed: () => setState(
-                        () => day = PracticeTime.midnight(day, offset: -1),
+                        () => _selectedDay = PracticeTime.midnight(
+                          day,
+                          offset: -1,
+                        ),
                       ),
                       icon: const Icon(Icons.chevron_left),
                     ),
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: selectDay,
+                        onPressed: () => selectDay(day),
                         icon: const Icon(Icons.calendar_today_outlined),
                         label: Text(bookingDate(day)),
                       ),
@@ -159,7 +278,10 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                     IconButton(
                       tooltip: 'Nächster Tag',
                       onPressed: () => setState(
-                        () => day = PracticeTime.midnight(day, offset: 1),
+                        () => _selectedDay = PracticeTime.midnight(
+                          day,
+                          offset: 1,
+                        ),
                       ),
                       icon: const Icon(Icons.chevron_right),
                     ),
@@ -177,10 +299,13 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                     ),
                   ),
                   data: (items) {
+                    final occupiedToday = items
+                        .where((item) => DateUtils.isSameDay(item.start, day))
+                        .toList();
                     final today =
-                        items
+                        occupiedToday
                             .where(
-                              (item) => DateUtils.isSameDay(item.start, day),
+                              (item) => item.status != BookingStatus.offered,
                             )
                             .toList()
                           ..sort((a, b) => a.start.compareTo(b.start));
@@ -194,6 +319,35 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                     return ListView(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       children: [
+                        if (editable && !network)
+                          ...?waitlist.asData?.value
+                              .where(
+                                (entry) =>
+                                    entry.state ==
+                                        AppointmentWaitlistState.offered &&
+                                    entry.offeredStart != null,
+                              )
+                              .map(
+                                (entry) => Card(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.tertiaryContainer,
+                                  child: ListTile(
+                                    leading: const Icon(
+                                      Icons.mark_email_unread_outlined,
+                                    ),
+                                    title: const Text('Neues Terminangebot'),
+                                    subtitle: Text(
+                                      '${bookingDate(entry.offeredStart!)} · ${bookingTime(entry.offeredStart!)} Uhr · ${entry.durationMinutes} Minuten',
+                                    ),
+                                    trailing: const Icon(Icons.chevron_right),
+                                    onTap: () => showAppointmentWaitlistDialog(
+                                      context,
+                                      ref,
+                                    ),
+                                  ),
+                                ),
+                              ),
                         if (editable) SiteAvailability(day),
                         if (editable &&
                             !network &&
@@ -211,7 +365,9 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                         if (editable && other != null)
                           TextButton.icon(
                             onPressed: () => setState(
-                              () => day = PracticeTime.midnight(other.start),
+                              () => _selectedDay = PracticeTime.midnight(
+                                other.start,
+                              ),
                             ),
                             icon: const Icon(Icons.event_busy_outlined),
                             label: Text(
@@ -235,7 +391,7 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                                     context,
                                     ref,
                                     day: day,
-                                    appointments: today,
+                                    appointments: occupiedToday,
                                     patients: patients,
                                   ),
                             icon: const Icon(Icons.add),
@@ -250,9 +406,29 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                           _AppointmentCard(
                             item: item,
                             alias: aliases[item.patientId],
+                            staffName: staffNames[item.staffId],
+                            onEdit:
+                                editable &&
+                                    !network &&
+                                    item.status == BookingStatus.local &&
+                                    item.start.isAfter(now)
+                                ? () => showEditAppointmentForm(
+                                    context,
+                                    ref,
+                                    item,
+                                    appointments: items,
+                                    patients: patients,
+                                    onSaved: (date) => setState(
+                                      () => _selectedDay =
+                                          PracticeTime.midnight(date),
+                                    ),
+                                  )
+                                : null,
                             onCancel:
                                 editable &&
-                                    item.status != BookingStatus.cancelling
+                                    item.status != BookingStatus.cancelling &&
+                                    (item.seriesId == null ||
+                                        item.start.isAfter(now))
                                 ? () => cancel(item)
                                 : null,
                             onRetry: !editable || !network
@@ -263,12 +439,21 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                                     ref,
                                     item,
                                     onSaved: (date) => setState(
-                                      () => day = PracticeTime.midnight(date),
+                                      () => _selectedDay =
+                                          PracticeTime.midnight(date),
                                     ),
                                   )
                                 : item.status == BookingStatus.local &&
                                       item.start.isAfter(now)
                                 ? () => requestConfirmation(item)
+                                : null,
+                            onProgressChange:
+                                editable && !network && item.status.scheduled
+                                ? (progress) => updateProgress(item, progress)
+                                : null,
+                            onShowProgressHistory:
+                                !network && item.status.scheduled
+                                ? () => showProgressHistory(item)
                                 : null,
                           ),
                       ],
@@ -288,19 +473,28 @@ class _AppointmentCard extends StatelessWidget {
   const _AppointmentCard({
     required this.item,
     required this.alias,
+    required this.staffName,
+    required this.onEdit,
     required this.onCancel,
     required this.onRetry,
+    required this.onProgressChange,
+    required this.onShowProgressHistory,
   });
 
   final Appointment item;
   final String? alias;
+  final String? staffName;
+  final VoidCallback? onEdit;
   final VoidCallback? onCancel;
   final VoidCallback? onRetry;
+  final ValueChanged<AppointmentProgress>? onProgressChange;
+  final VoidCallback? onShowProgressHistory;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final status = item.status;
+    final end = item.start.add(Duration(minutes: item.durationMinutes));
     final color = status.needsNewTime
         ? theme.colorScheme.error
         : theme.colorScheme.primary;
@@ -309,6 +503,7 @@ class _AppointmentCard extends StatelessWidget {
       BookingStatus.local => Icons.phone_android,
       BookingStatus.conflict || BookingStatus.expired => Icons.error_outline,
       BookingStatus.pending || BookingStatus.cancelling => Icons.schedule,
+      BookingStatus.offered => Icons.mark_email_unread_outlined,
     };
     return Card.filled(
       child: Padding(
@@ -320,16 +515,24 @@ class _AppointmentCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    '${bookingTime(item.start)} Uhr · ${appointmentSchedule.slotLength.inMinutes} Minuten',
+                    '${bookingTime(item.start)}–${bookingTime(end)} Uhr · ${item.durationMinutes} Minuten',
                     style: theme.textTheme.labelLarge,
                   ),
                 ),
                 if (onCancel != null && status.scheduled)
                   ReminderButton(appointment: item),
+                if (onEdit != null)
+                  IconButton(
+                    tooltip: 'Termin bearbeiten',
+                    onPressed: onEdit,
+                    icon: const Icon(Icons.edit_outlined),
+                  ),
                 if (onCancel != null)
                   IconButton(
                     tooltip: status.needsNewTime
                         ? 'Vormerkung entfernen'
+                        : item.seriesId != null
+                        ? 'Termin oder Serie absagen'
                         : 'Termin absagen',
                     onPressed: onCancel,
                     icon: const Icon(Icons.event_busy_outlined),
@@ -337,7 +540,41 @@ class _AppointmentCard extends StatelessWidget {
               ],
             ),
             Text(item.title, style: theme.textTheme.titleMedium),
+            if (item.seriesId != null &&
+                item.seriesIndex != null &&
+                item.seriesCount != null)
+              Text(
+                'Wöchentliche Serie · ${item.seriesIndex}/${item.seriesCount}',
+                style: theme.textTheme.bodySmall,
+              ),
+            if (onShowProgressHistory != null)
+              Row(
+                children: [
+                  if (onProgressChange == null)
+                    Chip(label: Text(item.progress.label))
+                  else
+                    PopupMenuButton<AppointmentProgress>(
+                      tooltip: 'Ablaufstatus ändern',
+                      onSelected: onProgressChange,
+                      itemBuilder: (_) => [
+                        for (final progress in AppointmentProgress.values)
+                          PopupMenuItem(
+                            value: progress,
+                            enabled: progress != item.progress,
+                            child: Text(progress.label),
+                          ),
+                      ],
+                      child: Chip(label: Text(item.progress.label)),
+                    ),
+                  IconButton(
+                    tooltip: 'Statusverlauf anzeigen',
+                    onPressed: onShowProgressHistory,
+                    icon: const Icon(Icons.history),
+                  ),
+                ],
+              ),
             if (alias != null) Text(alias!),
+            if (staffName != null) Text('Mitarbeitende: $staffName'),
             const SizedBox(height: 8),
             Row(
               children: [

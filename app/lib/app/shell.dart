@@ -5,6 +5,7 @@ import '../features/appointments.dart';
 import '../features/assistant/screen.dart';
 import '../features/dashboard.dart';
 import '../features/patients/screen.dart';
+import '../features/sync_overview.dart';
 import '../features/tasks.dart';
 import '../features/waiting_room/screen.dart';
 
@@ -19,6 +20,7 @@ const destinations = [
 final router = GoRouter(
   routes: [
     GoRoute(path: '/assistant', builder: (_, _) => const AssistantScreen()),
+    GoRoute(path: '/sync', builder: (_, _) => const SyncOverviewScreen()),
     ShellRoute(
       builder: (context, state, child) {
         final index = destinations.indexWhere((d) => d.$1 == state.uri.path);

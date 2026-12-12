@@ -20,21 +20,39 @@ void main() {
                 title: 'Früher',
                 start: now.subtract(const Duration(days: 1)),
                 patientId: 2,
+                staffId: null,
+                durationMinutes: 30,
                 status: BookingStatus.local,
+                progress: AppointmentProgress.scheduled,
+                seriesId: null,
+                seriesIndex: null,
+                seriesCount: null,
               ),
               (
                 id: 2,
                 title: 'Später',
                 start: now.add(const Duration(days: 1)),
                 patientId: 2,
+                staffId: null,
+                durationMinutes: 30,
                 status: BookingStatus.local,
+                progress: AppointmentProgress.scheduled,
+                seriesId: null,
+                seriesIndex: null,
+                seriesCount: null,
               ),
               (
                 id: 3,
                 title: 'Anderes Profil',
                 start: now,
                 patientId: 3,
+                staffId: null,
+                durationMinutes: 30,
                 status: BookingStatus.local,
+                progress: AppointmentProgress.scheduled,
+                seriesId: null,
+                seriesIndex: null,
+                seriesCount: null,
               ),
             ],
           ),
@@ -79,7 +97,13 @@ void main() {
                   8,
                 ),
                 patientId: null,
+                staffId: null,
+                durationMinutes: 30,
                 status: BookingStatus.local,
+                progress: AppointmentProgress.scheduled,
+                seriesId: null,
+                seriesIndex: null,
+                seriesCount: null,
               ),
             ],
           ),
@@ -96,4 +120,55 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
   });
+
+  testWidgets(
+    'Buchung bleibt bei schmalem Fenster, großer Schrift und Tastatur erreichbar',
+    (tester) async {
+      final tomorrow = PracticeTime.midnight(PracticeTime.now(), offset: 1);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => FilledButton(
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => BookingDialog(day: tomorrow, occupied: []),
+                ),
+                child: const Text('Termin anlegen'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Termin anlegen'));
+      await tester.pumpAndSettle();
+
+      final slot = find.text('08:30');
+      await tester.ensureVisible(slot);
+      await tester.tap(slot);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Fiktiver Termin');
+      await tester.pumpAndSettle();
+
+      final save = find.widgetWithText(FilledButton, 'Speichern');
+      expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BookingDialog), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
