@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/practice.dart';
 import '../../data/session.dart';
+import '../../data/sync_retry.dart';
 import '../../data/ticket_api.dart';
 import '../../data/ticket_store.dart';
 
@@ -45,7 +46,7 @@ class QueueSync extends Notifier<QueueSyncState> {
   Timer? _timer;
   int _epoch = 0;
   bool _again = false;
-  int _failures = 0;
+  final _retry = SyncRetry();
   late Session _session;
   late Practice _db;
   TicketApi? _api;
@@ -55,7 +56,7 @@ class QueueSync extends Notifier<QueueSyncState> {
     _session = ref.watch(sessionProvider);
     _api = _session.canEdit ? ref.watch(ticketApiProvider) : null;
     if (_api != null) _db = ref.watch(databaseProvider);
-    _failures = 0;
+    _retry.reset();
     _again = false;
     ref.onDispose(() {
       _epoch++;
@@ -160,14 +161,12 @@ class QueueSync extends Notifier<QueueSyncState> {
     }
     if (!_active(epoch)) return;
     if (phase != SyncPhase.online) {
-      const seconds = [2, 4, 8, 16, 32, 60];
-      final retry = Duration(seconds: seconds[_failures]);
-      if (_failures < seconds.length - 1) _failures++;
+      final retry = _retry.next();
       _publish(phase, pending: pending, refresh: refresh, retry: retry);
       _schedule(retry);
       return;
     }
-    _failures = 0;
+    _retry.reset();
     _publish(phase, pending: pending, refresh: refresh);
     _schedule(_again ? Duration.zero : const Duration(seconds: 20));
   }

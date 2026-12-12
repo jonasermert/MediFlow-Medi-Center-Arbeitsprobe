@@ -6,6 +6,7 @@ import 'practice.dart';
 import 'reservation_api.dart';
 import 'reservation_store.dart';
 import 'session.dart';
+import 'sync_retry.dart';
 
 final reservationApiProvider = Provider<ReservationApi?>((ref) {
   final connection = ref.watch(connectionProvider);
@@ -24,14 +25,14 @@ class ReservationSync extends Notifier<ReservationSyncState> {
   Timer? _timer;
   int _epoch = 0;
   bool _again = false;
-  int _failures = 0;
+  final _retry = SyncRetry();
   ReservationApi? _api;
 
   @override
   ReservationSyncState build() {
     final editing = ref.watch(sessionProvider.select((s) => s.canEdit));
     _api = editing ? ref.watch(reservationApiProvider) : null;
-    _failures = 0;
+    _retry.reset();
     _again = false;
     ref.onDispose(() {
       _epoch++;
@@ -87,16 +88,14 @@ class ReservationSync extends Notifier<ReservationSyncState> {
       }
     } catch (_) {
       if (!_active(epoch)) return;
-      const delays = [2, 4, 8, 16, 32, 60];
-      final retry = delays[_failures];
-      if (_failures < delays.length - 1) _failures++;
+      final retry = _retry.next().inSeconds;
       if (state.revision > revision) revision = state.revision;
       state = (revision: revision, busy: false, retrySeconds: retry);
       _schedule(Duration(seconds: retry));
       return;
     }
     if (!_active(epoch)) return;
-    _failures = 0;
+    _retry.reset();
     if (state.revision > revision) revision = state.revision;
     state = (revision: revision, busy: false, retrySeconds: null);
     if (_again) _schedule(Duration.zero);
