@@ -17,9 +17,9 @@ session_request -fsS "$service/queue?site=center" | jq
 end_session
 ```
 
-Setup generates two ignored files. Keep `.env` with the PostgreSQL volume. Its `DEMO_READER_PASSWORD` authenticates the restricted database role `queue_sync`. The app uses the four accounts in `.env.accounts`. Setup generates a random password per account on first use and reuses the file on subsequent runs. Do not copy passwords or bearer tokens into logs. The [shell helper](tool/session.sh) reads a selected password from the file and keeps the token in the current shell until `end_session`.
+Setup generates two ignored files. Keep `.env` with the PostgreSQL volume. Its `DEMO_READER_PASSWORD` authenticates the restricted database role `queue_sync`. The app starts with the four accounts in `.env.accounts`. Setup generates a random password per account on first use and reuses the file on subsequent runs. Do not copy passwords or bearer tokens into logs. The [shell helper](tool/session.sh) reads a selected password from the file and keeps the token in the current shell until `end_session`.
 
-The script applies the [reservation migration](db/002-reservations.sql) and [account migration](db/003-accounts.sql) to new and existing volumes. Passwords enter PostgreSQL through a temporary table. The account table stores bcrypt hashes. Reapplying setup retains sessions for unchanged accounts and revokes sessions for changed ones. The Docker build runs Dart analysis.
+The script applies the [reservation migration](db/002-reservations.sql) and [account migration](db/003-accounts.sql) to new and existing volumes. Passwords enter PostgreSQL through a temporary table. The account table stores bcrypt hashes. The [management migration](db/004-account-management.sql) adds active state and a revision. Setup seeds missing accounts only. It never resets edited roles, sites, passwords or deactivations. Keep the original credentials file for the lifetime of the database. The Docker build runs Dart analysis.
 
 - `docker compose stop server` simulates an outage while PostgreSQL stays up. Use `docker compose start server` to reconnect.
 - `docker compose --profile ai down` stops the server, database and optional model service. The named PostgreSQL volume retains the demo state across restarts.
@@ -30,10 +30,16 @@ The script applies the [reservation migration](db/002-reservations.sql) and [acc
 | Request | Behaviour |
 |---|---|
 | `POST /api/login` | Accepts a JSON object with exactly `username` and `password`. Returns a token, username, role, allowed sites and `expiresAt` in Unix milliseconds. |
+| `GET /api/accounts` | Managers only. Returns up to 20 public account records. Pass `after` with the last username when `more` is true. |
+| `POST /api/accounts` | Managers only. Supply `username`, `role`, `scope` plus either `password` for creation or `active` and `revision` for an update. Conflicts return 409. |
 | `GET /api/session` | Returns the current profile and deadline without the token. |
 | `POST /api/logout` | Deletes the calling session. Other sessions of the same account remain usable. |
 
 All application routes except login require an `Authorization: Bearer` header with the session token. The [Serverpod handler](bin/access.dart) looks up its SHA-256 hash and checks expiry on every request. Tokens contain 32 random bytes. The fixed lifetime is 30 minutes. A missing, revoked or expired session returns 401. A disallowed role or site returns 403.
+
+A manager has scope `both`. Reception and guests have `center` or `north`. Account edits revoke the affected sessions in the same transaction. The current manager cannot edit their own account. Login checks active state under a row lock. To exercise the migration and reopening, run `bash tool/check_accounts.sh` on a disposable stack with unmodified seed accounts. The [request checks](tool/check_account_change.dart) also run without Docker.
+
+Initial roles are as follows.
 
 - `mitte` and `nord` may read and edit tickets and reservations at their own site.
 - `leitung` may access both sites. Each write still specifies one site.
