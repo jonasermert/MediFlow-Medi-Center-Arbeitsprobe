@@ -8,7 +8,18 @@ class WaitingRoom extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tickets = ref.watch(queueProvider);
+    final result = ref.watch(queueProvider);
+    if (result.hasError) {
+      return Center(
+        child: FilledButton(
+          onPressed: () => ref.invalidate(queueProvider),
+          child: const Text('Erneut laden'),
+        ),
+      );
+    }
+    if (!result.hasValue)
+      return const Center(child: CircularProgressIndicator());
+    final tickets = result.requireValue;
     final controller = ref.read(queueProvider.notifier);
     final theme = Theme.of(context);
     return Scaffold(
@@ -37,7 +48,9 @@ class WaitingRoom extends ConsumerWidget {
                   children: [
                     for (final stage in Stage.values)
                       Chip(
-                        label: Text('${stage.label} · ${tickets.values.where((s) => s == stage).length}'),
+                        label: Text(
+                          '${stage.label} · ${tickets.values.where((s) => s == stage).length}',
+                        ),
                       ),
                   ],
                 ),
@@ -55,7 +68,10 @@ class WaitingRoom extends ConsumerWidget {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(entry.key, style: theme.textTheme.titleLarge),
+                              Text(
+                                entry.key,
+                                style: theme.textTheme.titleLarge,
+                              ),
                               Text(entry.value.label),
                             ],
                           ),
