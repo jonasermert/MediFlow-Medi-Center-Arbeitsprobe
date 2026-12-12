@@ -2,7 +2,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mediflow/data/practice.dart';
-import 'package:mediflow/data/reservation_api.dart';
 import 'package:mediflow/data/reservation_store.dart';
 import 'package:mediflow/data/reservation_sync.dart';
 import 'package:mediflow/data/workspace.dart';
