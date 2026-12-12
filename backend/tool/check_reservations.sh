@@ -72,7 +72,18 @@ expect_result replaycancel 200 cancelled
 availability | jq -e '.occupied | length == 2'
 send_request "$(printf '%032x' 6)" reserve center 2001-02-01T10:00 past
 expect_result past 409 expired
-for invalid in 2098-02-30T09:00 2098-04-04T08:15 2098-04-04T18:00; do
+# Both historical clock changes are valid dates. A stale claim must expire.
+send_request "$(printf '%032x' 7)" reserve center 2001-03-25T08:00 spring
+expect_result spring 409 expired
+send_request "$(printf '%032x' 8)" reserve center 2001-10-28T17:30 autumn
+expect_result autumn 409 expired
+send_request "$(printf '%032x' 9)" reserve center 2098-04-04T17:30 finalslot
+expect_result finalslot 200 confirmed
+send_request "$(printf '%032x' 9)" cancel center 2098-04-04T17:30 release
+expect_result release 200 cancelled
+for invalid in 2098-02-30T09:00 2098-04-04T07:30 2098-04-04T08:15 \
+  2098-04-04T18:00 2098-04-04T08:00Z 2098-04-04T08:00+02:00 \
+  2001-03-25T02:30 2001-10-28T02:30; do
   send_request "$one" reserve center "$invalid" invalid
   test "$(cat "$work/invalid.status")" = 400
 done
