@@ -14,3 +14,11 @@ Profile changes use bound SQL parameters and invalidate the list provider. Ticke
 - Try a whitespace-only alias, duplicate names, search with mixed case, cancel deletion, then confirm it. IDs distinguish duplicates.
 - Verify navigation on a narrow phone and a wide foldable in light and dark mode. Check large text and keyboard overlap on hardware.
 - Before any future schema change, add an upgrade path and test against an existing database. Never import real patient data.
+
+## Version 2 · site workspaces
+
+Mitte retains the original database filename. Nord opens a separate database. A migration adds tasks and appointments to existing files. The session selects one database. Logout clears the role. Roles are local UI demonstrations, not identity verification.
+
+All appointments are fixed half-hour slots in device-local time. A unique start timestamp per database prevents concurrent duplicates. The demo has a single bookable resource per site. It does not handle different device time zones or recurring reservations.
+
+Review the demo in both roles. Create a booking and a task, switch sites, then return to verify isolation. Reopen the app to verify that the role must be selected again.

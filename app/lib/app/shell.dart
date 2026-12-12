@@ -1,14 +1,18 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/appointments.dart';
 import '../features/dashboard.dart';
 import '../features/patients/screen.dart';
+import '../features/tasks.dart';
 import '../features/waiting_room/screen.dart';
 
 const destinations = [
   ('/', 'Übersicht', Icons.dashboard_outlined),
   ('/patients', 'Patienten', Icons.people_outline),
   ('/queue', 'Wartezimmer', Icons.schedule),
+  ('/appointments', 'Termine', Icons.calendar_month_outlined),
+  ('/tasks', 'Aufgaben', Icons.checklist),
 ];
 
 final router = GoRouter(
@@ -22,6 +26,8 @@ final router = GoRouter(
           bottomNavigationBar: wide
               ? null
               : NavigationBar(
+                  labelBehavior:
+                      NavigationDestinationLabelBehavior.onlyShowSelected,
                   selectedIndex: index,
                   onDestinationSelected: select,
                   destinations: [
@@ -55,6 +61,11 @@ final router = GoRouter(
         GoRoute(path: '/', builder: (_, _) => const Dashboard()),
         GoRoute(path: '/patients', builder: (_, _) => const PatientsScreen()),
         GoRoute(path: '/queue', builder: (_, _) => const WaitingRoom()),
+        GoRoute(
+          path: '/appointments',
+          builder: (_, _) => const AppointmentsScreen(),
+        ),
+        GoRoute(path: '/tasks', builder: (_, _) => const TasksScreen()),
       ],
     ),
   ],
