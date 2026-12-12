@@ -58,7 +58,7 @@ Review the demo in both roles. Create a booking and a task, switch sites, then r
 
 Each local database now owns a staff directory. Optional foreign keys link tasks to staff and bookings to profiles. Deleting a linked person clears the reference without removing a task or booking. The history contains bookings whose 30-minute slots ended. Cancelled bookings are removed.
 
-A local reminder is opt-in. The platform channel receives a site and appointment identifier plus a timestamp. Notifications omit titles and aliases. The device may delay delivery. Android inexact alarms are not restored after reboot. Logging out does not clear scheduled reminders. Test permission denial, cancellation and delivery on a physical device.
+A local reminder is opt-in. The platform channel receives a site and appointment identifier plus a timestamp. Notifications omit titles and aliases. The device may delay delivery. At this release, Android inexact alarms were not restored after reboot; see Version 12 for current recovery behavior. Logging out does not clear scheduled reminders. Test permission denial, cancellation and delivery on a physical device.
 
 The separate Docker stack originally served read-only totals. Version 4 adds the optional queue protocol described below.
 
@@ -162,3 +162,9 @@ Die Reservierungstests prüfen Migration und Wiederöffnung einer v9-Datei, FIFO
 Der operative Ablaufstatus ist unabhängig vom Buchungsstatus. Lokale Termine erhalten standardmäßig `scheduled` und können auf `arrived`, `in_progress` und `completed` gesetzt werden. Auch Korrekturen auf einen vorherigen Stand sind möglich; jeder tatsächliche Wechsel wird als eigener Datensatz mit vorherigem und neuem Status, Zeitpunkt und aktiver Demo-Rolle gespeichert. Eine Auswahl des bereits aktiven Status erzeugt keinen zusätzlichen Verlaufseintrag.
 
 Die Flutter-Oberfläche bietet Statusänderung und Verlauf im lokalen Kalender; die Profilansicht zeigt den aktuellen Ablaufstatus und öffnet denselben Verlauf. Der Servermodus erhält keine neuen Statusoperationen oder Synchronisierung. Die Demo-Rolle (`Empfang` oder `Praxisleitung`) ist kein eindeutiger Benutzer und darf nicht als personenbezogener Auditnachweis verstanden werden. Drift-Schema 11 ergänzt den Status mit einem sicheren Migrationsstandard für vorhandene Termine sowie eine separate Verlaufstabelle. Der Migrationstest öffnet und liest eine bestehende Datenbank nach dem Upgrade erneut.
+
+## Version 12 · Wiederherstellung lokaler Erinnerungen
+
+Android speichert für geplante Erinnerungen ausschließlich den geräteinternen Schlüssel und den Zeitpunkt, nicht Titel oder Profil. Ein Boot-Empfänger plant nach `BOOT_COMPLETED` noch zukünftige Erinnerungen erneut; abgelaufene Einträge werden entfernt. Absagen löschen Alarm und gespeicherten Zeitpunkt. Berechtigungs- und bekannte Planungs- oder Zustellfehler bleiben lokal sichtbar. Android verwendet weiterhin ungenaue Alarme, die sich verzögern können.
+
+Der native Kanal fragt Berechtigung und Planungsstatus ab. iOS liest Berechtigung und ausstehende Requests aus `UNUserNotificationCenter`. Die Flutter-Glocke zeigt den Status und aktualisiert ihn, wenn die App wieder aktiv wird. Die Plattform meldet keinen verlässlichen Zustellbeleg, wenn die Systembenachrichtigung tatsächlich angezeigt wurde. Der fokussierte Widgettest prüft blockierte Berechtigungen und die Statusaktualisierung bei App-Rückkehr; eine Geräteprüfung nach echtem Neustart sowie die Zustellung auf Android und iOS bleiben manuell zu prüfen. Drift-Schema und Serververhalten ändern sich nicht.

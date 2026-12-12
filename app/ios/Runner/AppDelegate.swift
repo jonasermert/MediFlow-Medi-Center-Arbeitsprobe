@@ -36,6 +36,24 @@ private final class ReminderDelegate: NSObject, UNUserNotificationCenterDelegate
         return
       }
       let center = UNUserNotificationCenter.current()
+      if call.method == "status" {
+        center.getNotificationSettings { settings in
+          center.getPendingNotificationRequests { requests in
+            let authorized =
+              settings.authorizationStatus == .authorized ||
+              settings.authorizationStatus == .provisional
+            DispatchQueue.main.async {
+              result([
+                "available": true,
+                "permissionGranted": authorized,
+                "scheduled": requests.contains { $0.identifier == key },
+                "problem": authorized ? NSNull() as Any : "permission" as Any,
+              ])
+            }
+          }
+        }
+        return
+      }
       if call.method == "cancel" {
         center.removePendingNotificationRequests(withIdentifiers: [key])
         center.removeDeliveredNotifications(withIdentifiers: [key])
