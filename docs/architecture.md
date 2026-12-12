@@ -59,4 +59,31 @@ Each site has its own file. Both sites start with the same mobile seed at versio
 
 ### Review
 
-The [widget and storage tests](../app/test/queue_sync_test.dart) cover an upgrade, reopening, stale replies, undo, retries, guest access and conflict decisions. The [two-client check](../app/tool/server_sync_test.dart) reopens a second device database and uses the same debug flag as the mobile app against a disposable Serverpod stack. See the [local demonstration](../backend/README.md#conflict-demo) for manual verification. The notification and booking flows are still device-local.
+The [widget and storage tests](../app/test/queue_sync_test.dart) cover an upgrade, reopening, stale replies, undo, retries, guest access and conflict decisions. The [two-client check](../app/tool/server_sync_test.dart) reopens a second device database and uses the same debug flag as the mobile app against a disposable Serverpod stack. See the [local demonstration](../backend/README.md#conflict-demo) for manual verification. Notification delivery remains device-local. Version 5 adds server arbitration for reservations.
+
+## Version 5 · reserving appointments
+
+The calendar compares the free half-hours at both sites. Choosing a site changes the active session before a booking is created. The profile entry point always uses its current site. Titles and patient IDs stay in the site's SQLite file. The server sees a request ID, the site, the local start time and a reserve or cancel action. Other devices receive only occupied times by site when they request the selected day.
+
+### Storage and transfer
+
+- The [migration](../app/lib/data/practice.dart) adds a state, a unique request ID and the original requested time. Existing bookings keep their IDs, titles and profile links. They stay local until the user explicitly requests confirmation.
+- The [local store](../app/lib/data/reservation_store.dart) saves a new pending request with a 128-bit random ID in the booking insert. The local unique start constraint still protects each file. The wire time is fixed when the request is created and reused for cancellation. Both sites use Europe/Berlin wall time. The demo assumes that the device uses the same zone.
+- The [worker](../app/lib/data/reservation_sync.dart) scans both files for the reception role on startup and after edits. It retries failures after 2, 4, 8, 16, 32 and then 60 seconds. Guest access and logout stop the worker. Requests already sent can still complete on the server. Retrying the same ID recovers the result.
+- The calendar merges locally occupied starts with the [server availability](../backend/bin/reservations_route.dart) for each day, refreshing every 30 seconds while the view is active. The server can become unavailable between reading and booking. Until the write succeeds a request is provisional.
+
+### Booking states
+
+| Local state | Effect |
+|---|---|
+| Local | A device-only appointment. Future appointments can request server confirmation. |
+| Pending | The latest request survives an app restart. Reminders stay disabled. |
+| Confirmed | The server has reserved the slot. The local device can schedule a reminder. |
+| Conflict or expired | The desk can remove the request or choose a replacement time. The local title and profile remain attached. A replacement gets a fresh request ID. |
+| Cancelling | The local reminder is removed. The client keeps the slot until the cancellation is acknowledged. |
+
+The dashboard chart counts only local and confirmed appointments. The [PostgreSQL migration](../backend/db/002-reservations.sql) adds a partial unique index on site and slot for confirmed requests. It also runs against existing volumes. A cancelled request stays recorded even when the cancellation arrived before the original write. A delayed response can only modify a local row with its original request ID and expected state.
+
+### Verification
+
+The [Dart tests](../app/test/reservations_test.dart) cover migration, reopening, guest permissions, reconnecting, moving a conflicting appointment and cancellation. The [HTTP checks](../backend/tool/check_reservations.sh) race two writes and exercise cancellations before and after a claim. A [two-client Flutter test](../app/tool/server_reservations_test.dart) checks the real Serverpod response, replacement and release of the original slot. Use the [manual scenario](../backend/README.md#appointment-demo) to repeat the workflow on mobile devices.
