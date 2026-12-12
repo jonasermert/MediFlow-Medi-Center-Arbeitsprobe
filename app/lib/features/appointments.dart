@@ -3,12 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/practice.dart';
 import '../data/workspace.dart';
+import 'booking.dart';
 import 'reminders.dart';
-
-String _digits(int number) => number.toString().padLeft(2, '0');
-String _date(DateTime day) =>
-    '${_digits(day.day)}.${_digits(day.month)}.${day.year}';
-String _clock(DateTime slot) => '${_digits(slot.hour)}:${_digits(slot.minute)}';
 
 class AppointmentsScreen extends ConsumerStatefulWidget {
   const AppointmentsScreen({super.key});
@@ -40,32 +36,13 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> create(List<Appointment> items, List<Patient> patients) async {
-    final draft = await showDialog<BookingDraft>(
-      context: context,
-      builder: (_) =>
-          BookingDialog(day: day, occupied: items, patients: patients),
-    );
-    if (draft == null || !mounted) return;
-    try {
-      final saved = await ref
-          .read(workspaceProvider)
-          .book(draft.title, draft.start, patientId: draft.patientId);
-      notify(
-        saved ? 'Termin gespeichert' : 'Diese Uhrzeit ist bereits belegt.',
-      );
-    } catch (_) {
-      notify('Speichern fehlgeschlagen. Bitte erneut versuchen.');
-    }
-  }
-
   Future<void> cancel(Appointment item) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
         title: const Text('Termin absagen?'),
         content: Text(
-          '${item.title}\n${_date(item.start)} · ${_clock(item.start)} Uhr',
+          '${item.title}\n${bookingDate(item.start)} · ${bookingTime(item.start)} Uhr',
         ),
         actions: [
           TextButton(
@@ -135,7 +112,7 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                       child: OutlinedButton.icon(
                         onPressed: selectDay,
                         icon: const Icon(Icons.calendar_today_outlined),
-                        label: Text(_date(day)),
+                        label: Text(bookingDate(day)),
                       ),
                     ),
                     IconButton(
@@ -177,7 +154,13 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                           FilledButton.icon(
                             onPressed: profiles.isLoading
                                 ? null
-                                : () => create(today, patients),
+                                : () => showBookingForm(
+                                    context,
+                                    ref,
+                                    day: day,
+                                    appointments: today,
+                                    patients: patients,
+                                  ),
                             icon: const Icon(Icons.add),
                             label: const Text('Termin anlegen'),
                           ),
@@ -190,7 +173,7 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
                           Card.filled(
                             child: ListTile(
                               leading: Text(
-                                _clock(item.start),
+                                bookingTime(item.start),
                                 style: Theme.of(context).textTheme.titleMedium,
                               ),
                               title: Text(item.title),
@@ -223,121 +206,6 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
           ),
         ),
       ),
-    );
-  }
-}
-
-typedef BookingDraft = ({String title, DateTime start, int? patientId});
-
-class BookingDialog extends StatefulWidget {
-  const BookingDialog({
-    super.key,
-    required this.day,
-    required this.occupied,
-    this.patients = const [],
-  });
-  final DateTime day;
-  final List<Appointment> occupied;
-  final List<Patient> patients;
-
-  @override
-  State<BookingDialog> createState() => _BookingDialogState();
-}
-
-class _BookingDialogState extends State<BookingDialog> {
-  String title = '';
-  DateTime? selected;
-  int? patientId;
-
-  @override
-  Widget build(BuildContext context) {
-    final day = widget.day;
-    final slots =
-        List.generate(
-              20,
-              (index) => DateTime(
-                day.year,
-                day.month,
-                day.day,
-                8 + index ~/ 2,
-                index.isEven ? 0 : 30,
-              ),
-            )
-            .where((slot) => !widget.occupied.any((item) => item.start == slot))
-            .toList();
-    return AlertDialog(
-      scrollable: true,
-      title: Text('Termin am ${_date(day)}'),
-      content: slots.isEmpty
-          ? const Text('Alle Zeiten belegt.')
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TextField(
-                  maxLength: 60,
-                  decoration: const InputDecoration(
-                    labelText: 'Fiktiver Titel',
-                  ),
-                  onChanged: (value) => setState(() => title = value.trim()),
-                ),
-                if (widget.patients.isNotEmpty) ...[
-                  DropdownButtonFormField<int>(
-                    isExpanded: true,
-                    initialValue: 0,
-                    decoration: const InputDecoration(
-                      labelText: 'Demoprofil (optional)',
-                    ),
-                    items: [
-                      const DropdownMenuItem(
-                        value: 0,
-                        child: Text('Ohne Zuordnung'),
-                      ),
-                      for (final patient in widget.patients)
-                        DropdownMenuItem(
-                          value: patient.id,
-                          child: Text(
-                            '#${patient.id} · ${patient.name}',
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                    ],
-                    onChanged: (id) => patientId = id == 0 ? null : id,
-                  ),
-                  const SizedBox(height: 16),
-                ],
-                const Text('Freie Zeiten · je 30 Minuten'),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final slot in slots)
-                      ChoiceChip(
-                        label: Text(_clock(slot)),
-                        selected: selected == slot,
-                        onSelected: (_) => setState(() => selected = slot),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Abbrechen'),
-        ),
-        if (slots.isNotEmpty)
-          FilledButton(
-            onPressed: title.isEmpty || selected == null
-                ? null
-                : () => Navigator.pop(context, (
-                    title: title,
-                    start: selected!,
-                    patientId: patientId,
-                  )),
-            child: const Text('Speichern'),
-          ),
-      ],
     );
   }
 }
