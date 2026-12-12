@@ -1,3 +1,5 @@
+import '../../data/session.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/practice.dart';
@@ -48,7 +50,7 @@ class QueueController extends AsyncNotifier<Tickets> {
   }
 
   Future<void> _write(String id, Stage next, (String, Stage)? history) async {
-    if (_busy) return;
+    if (_busy || !ref.read(sessionProvider).canEdit) return;
     _busy = true;
     try {
       await ref.read(databaseProvider).setStage(id, next.name);

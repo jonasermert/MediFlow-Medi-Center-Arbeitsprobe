@@ -1,3 +1,5 @@
+import '../../data/session.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -21,6 +23,7 @@ class WaitingRoom extends ConsumerWidget {
       return const Center(child: CircularProgressIndicator());
     }
     final tickets = result.requireValue;
+    final session = ref.watch(sessionProvider);
     final controller = ref.read(queueProvider.notifier);
     final theme = Theme.of(context);
     return Scaffold(
@@ -29,7 +32,9 @@ class WaitingRoom extends ConsumerWidget {
         actions: [
           IconButton(
             tooltip: 'Rückgängig',
-            onPressed: controller.canUndo ? controller.undo : null,
+            onPressed: session.canEdit && controller.canUndo
+                ? controller.undo
+                : null,
             icon: const Icon(Icons.undo),
           ),
         ],
@@ -42,7 +47,7 @@ class WaitingRoom extends ConsumerWidget {
               padding: const EdgeInsets.all(16),
               children: [
                 Text('Wartezimmer', style: theme.textTheme.headlineMedium),
-                const Text('Nürnberg · Demodaten'),
+                Text('${session.site.label} · Demodaten'),
                 const SizedBox(height: 16),
                 Wrap(
                   spacing: 8,
@@ -76,12 +81,13 @@ class WaitingRoom extends ConsumerWidget {
                               Text(entry.value.label),
                             ],
                           ),
-                          if (entry.value.action case final String action)
-                            FilledButton.tonal(
-                              key: ValueKey(entry.key),
-                              onPressed: () => controller.advance(entry.key),
-                              child: Text(action),
-                            ),
+                          if (session.canEdit)
+                            if (entry.value.action case final String action)
+                              FilledButton.tonal(
+                                key: ValueKey(entry.key),
+                                onPressed: () => controller.advance(entry.key),
+                                child: Text(action),
+                              ),
                         ],
                       ),
                     ),
