@@ -325,7 +325,10 @@ void main() {
       expect(
         tester
             .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Termin anlegen'),
+              find.ancestor(
+                of: find.text('Termin anlegen'),
+                matching: find.byWidgetPredicate((w) => w is FilledButton),
+              ),
             )
             .onPressed,
         isNull,
@@ -337,7 +340,10 @@ void main() {
       expect(
         tester
             .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Termin anlegen'),
+              find.ancestor(
+                of: find.text('Termin anlegen'),
+                matching: find.byWidgetPredicate((w) => w is FilledButton),
+              ),
             )
             .onPressed,
         isNotNull,

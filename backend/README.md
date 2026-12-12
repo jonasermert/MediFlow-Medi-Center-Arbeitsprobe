@@ -122,7 +122,7 @@ A partial unique index on site and slot admits one confirmed row. Cancelled and 
 
 ## Appointment demo
 
-Use two separate app installations with sync enabled and a shared local server. An iOS simulator and a USB-connected Android device work with the same host. Set both devices to Europe/Berlin. Follow the [mobile setup](../README.md#sign-in-and-roles).
+Use two separate app installations with sync enabled and a shared local server. An iOS simulator and a USB-connected Android device work with the same host. The devices can use different time zones. Read both calendars in Europe/Berlin. Follow the [mobile setup](../README.md#sign-in-and-roles).
 
 1. Sign in with `mitte` on both devices. Select tomorrow in **Termine**.
 2. Run `docker compose stop server` from `backend/`. Choose **Termin anlegen** and save the same free time on both devices. Each device should show **Vorgemerkt**.

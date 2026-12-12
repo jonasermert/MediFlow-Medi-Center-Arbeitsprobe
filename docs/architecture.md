@@ -50,7 +50,7 @@ Profile changes use bound SQL parameters and invalidate the list provider. Ticke
 
 Mitte retains the original database filename. Nord opens a separate database. A migration adds tasks and appointments to existing files. The session selects one database. Logout clears the role. The standalone demo uses a role picker. The connected build requires a server session.
 
-All appointments are fixed half-hour slots in device-local time. A unique start timestamp per database prevents concurrent duplicates. The demo has a single bookable resource per site. It does not handle different device time zones or recurring reservations.
+The original half-hour calendar has evolved. [Practice time](booking-time.md) controls all date boundaries in Europe/Berlin. Local bookings support staff resources, double slots and series. Server reservations retain a single resource per site and 30-minute slots.
 
 Review the demo in both roles. Create a booking and a task, switch sites, then return to verify isolation. Reopen the app to verify that the role must be selected again.
 
@@ -99,7 +99,7 @@ The calendar shows available half-hours for the sites granted to the signed-in a
 ### Storage and transfer
 
 - The [migration](../app/lib/data/practice.dart) adds a state, a unique request ID and the original requested time. Existing bookings keep their IDs, titles and profile links. They stay local until the user explicitly requests confirmation.
-- The [local store](../app/lib/data/reservation_store.dart) saves a new pending request with a 128-bit random ID in the booking insert. The local unique start constraint still protects each file. The wire time is fixed when the request is created and reused for cancellation. Both sites use Europe/Berlin wall time. The demo assumes that the device uses the same zone.
+- The [local store](../app/lib/data/reservation_store.dart) saves a new pending request with a 128-bit random ID in the booking insert. Local conflict checks account for staff and duration. The wire time is fixed when the request is created and reused for cancellation. Both sites use Europe/Berlin wall time. Calendar fields from the date picker are interpreted in that zone regardless of the device zone.
 - The [worker](../app/lib/data/reservation_sync.dart) scans the authorized files on startup and after edits. Only the manager may scan both sites in server mode. It retries failures after 2, 4, 8, 16, 32 and then 60 seconds. Guest access and logout stop the worker. Requests already sent can still complete on the server. Retrying the same ID recovers the result.
 - The calendar merges locally occupied starts with the [server availability](../backend/bin/reservations_route.dart) for each day, refreshing every 30 seconds while the view is active. The server can become unavailable between reading and booking. Until the write succeeds a request is provisional.
 

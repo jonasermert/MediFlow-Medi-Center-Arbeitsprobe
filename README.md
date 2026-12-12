@@ -11,6 +11,7 @@
 | [Praxisassistent mit Quellen](#praxisassistent-mit-quellen) | [Practice assistant with sources](#practice-assistant-with-sources) |
 | [Wartezimmer abgleichen](#wartezimmer-abgleichen) | [Queue synchronization](#queue-synchronization) |
 | [Termine reservieren](#termine-reservieren) | [Appointment reservations](#appointment-reservations) |
+| [Praxiszeit und Testmatrix](#praxiszeit-und-testmatrix) | [Practice time and test matrix](#practice-time-and-test-matrix) |
 | [Wichtige Codefragmente](#wichtige-codefragmente) | [Key code excerpts](#key-code-excerpts) |
 | [Jonas Theme einbinden](#jonas-theme-einbinden) | [Integrating Jonas Theme](#integrating-jonas-theme) |
 | [UML und Code](#uml-und-code) | [UML and code](#uml-and-code) |
@@ -155,13 +156,52 @@ Die [CI-Prüfung mit zwei Flutter-Clients](app/tool/server_sync_test.dart) nutzt
 
 Ohne Serveroption bleiben Buchungen **Nur lokal**. Für ältere lokale Einträge in den Standortdateien der Server-Demo kannst du bei zukünftigen Terminen **Bestätigung anfragen** wählen. Aktiviere Erinnerungen nach der Bestätigung erneut. Die Wochenübersicht zählt lokale und bestätigte Termine.
 
-Die Demo verwendet Nürnberger Ortszeit. Verwende auf beiden Testgeräten die Zeitzone **Europe/Berlin**. Der Server verarbeitet Standort, Zeitfenster, Aktion und eine zufällige Kennung. Andere Geräte sehen ausschließlich belegte Zeiten. Die [Anleitung zum Doppelbuchungstest](backend/README.md#appointment-demo) zeigt den Ablauf an zwei Empfangsplätzen.
+Der Server verarbeitet Standort, Zeitfenster, Aktion und eine zufällige Kennung. Andere Geräte sehen ausschließlich belegte Zeiten. Die [Anleitung zum Doppelbuchungstest](backend/README.md#appointment-demo) zeigt den Ablauf an zwei Empfangsplätzen.
+
+### Praxiszeit und Testmatrix
+
+**Alle Termine beziehen sich auf Nürnberg (`Europe/Berlin`).** Ein Termin am 1. Juli um 08:00 Uhr bleibt in der App auch dann bei 08:00 Uhr, wenn das Handy auf Los Angeles eingestellt ist. Dort ist es zu diesem Zeitpunkt noch 23:00 Uhr am Vortag. Der Kalender folgt in der Ansicht **Heute** dem Tageswechsel in Nürnberg. Ein ausdrücklich ausgewähltes Datum bleibt geöffnet.
+
+Lokal sind je Mitarbeitendem 30 oder 60 Minuten möglich, auch als Serie. Bei Serverbuchungen ist jeder Standort eine eigene buchbare Ressource. Pro Standort gibt es täglich **20 Termine mit je 30 Minuten**, beginnend um 08:00 Uhr. Der letzte Termin beginnt um 17:30 Uhr und endet um 18:00 Uhr. Die Demo kennt keine Feiertagssperren. Diese Annahmen dienen dem Beispiel und beschreiben keine tatsächlichen Öffnungszeiten des Medic-Centers.
+
+| Fall | Erwartetes Ergebnis |
+|---|---|
+| 29. März 2026 · Beginn der Sommerzeit | Der Tag dauert 23 Stunden. 08:00 Uhr in Nürnberg entspricht 06:00 UTC. |
+| 25. Oktober 2026 · Ende der Sommerzeit | Der Tag dauert 25 Stunden. 08:00 Uhr in Nürnberg entspricht 07:00 UTC. |
+| Tagesgrenze | Der erste Zeitpunkt des Tages gehört dazu. Die nächste Mitternacht zählt zum Folgetag. |
+| Offener Buchungsdialog | Punkt 08:00 Uhr fällt die Auswahl 08:00 weg. Die Datenbank prüft neue und verschobene Termine erneut. |
+| Gerät im Ausland | Kalenderdatum, Zeitfenster und übertragener Buchungsschlüssel bleiben unabhängig von der Gerätezeitzone gleich. |
+
+Die [vollständige Testmatrix](docs/booking-time.md) enthält konkrete UTC-Zeitpunkte, Grenzfälle und den lokalen Testbefehl. Die [CI](.github/workflows/flutter.yml) führt die Tests in UTC, Berlin, Los Angeles und Tokio aus.
 
 ### Wichtige Codefragmente
 
 **Programmieren ist meine Leidenschaft.** An MediFlow reizt mich besonders die Frage, was passiert, wenn zwei Dinge fast gleichzeitig geschehen. Der Empfang sagt einen Termin ab, während die Zusage noch unterwegs ist. Welche Zeile in der Datenbank darf sich jetzt ändern? Beim Entwickeln mit KI nutze ich solche Gegenbeispiele, um Entwürfe zu hinterfragen und aus einer Annahme einen überprüfbaren Test zu machen. Unter [UML und Code](#uml-und-code) lässt sich dieser Fall bis zur entscheidenden SQL-Bedingung verfolgen.
 
 Der Empfang in Nord öffnet ein Profil, bucht einen Termin und ruft ein Ticket auf. Was passiert auf dem Gerät, und welche Entscheidungen trifft der Server? Die folgenden Ausschnitte stammen direkt aus dem verlinkten Quellcode. [Ein Dart-Skript](tool/check_readme.dart) gleicht beide Sprachfassungen bei jedem Pull Request mit den Quelldateien ab.
+
+#### Warum beginnt der nächste Tag manchmal schon nach 23 Stunden?
+
+Die [Terminregeln](app/lib/domain/booking_schedule.dart) legen Öffnungszeiten und Dauer einmal fest. Die Standortkarten zählen dieselben Zeiten, die der Dialog zur Auswahl anbietet. Ein alternativer Plan mit einem Schließtag und 45-Minuten-Terminen dient ausschließlich als Testfall.
+
+```dart
+const appointmentSchedule = BookingSchedule(
+  hours: OpeningHours(8 * 60, 18 * 60),
+  slotLength: Duration(minutes: 30),
+  allowDoubleSlot: true,
+);
+```
+
+Am 29. März 2026 würde die Rechnung „Mitternacht plus 24 Stunden“ in Nürnberg um 01:00 Uhr am Folgetag landen. Am 25. Oktober würde sie die letzte Stunde auslassen. [PracticeTime.midnight](app/lib/domain/booking_schedule.dart) erhöht deshalb den Kalendertag in der Praxiszeitzone.
+
+```dart
+static DateTime midnight(DateTime instant, {int offset = 0}) {
+  final day = inBerlin(instant);
+  return at(day.year, day.month, day.day + offset);
+}
+```
+
+Die [Datenbankabfrage](app/lib/data/reservation_store.dart) verwendet beide Mitternächte als Grenzen und bindet die Zeitpunkte als Millisekunden. Mit `start >= ? AND start < ?` kann eine Buchung nur einem Kalendertag zugeordnet sein. Der [Test](app/test/booking_time_test.dart) prüft beide Grenzen bis auf eine Millisekunde.
 
 #### Wie belegt die KI ihre Antwort?
 
@@ -810,7 +850,7 @@ flowchart TD
 
 ### Agenten und Dokumentation
 
-Die [Session-Logs](session-logs/) dokumentieren Aufträge, Entscheidungen und offene Prüfungen als bereinigte Zusammenfassungen. [Sitzung 11](session-logs/2026-12-12-11.md) beschreibt den Präsentationsmodus und die Prüfung der UML-Diagramme. [Sitzung 10](session-logs/2026-12-12-10.md) zeigt den automatisierten Test mit lokalem Sprachmodell und die Prüfung der Quellen. [Sitzung 09](session-logs/2026-12-12-09.md) dokumentiert die Anmeldung, die Zugriffsprüfung und den Abgleich der Codeausschnitte. [Sitzung 07](session-logs/2026-12-12-07.md) beschreibt den Offline-Abgleich der Tickets. [Sitzung 08](session-logs/2026-12-12-08.md) zeigt, wie die konkurrierenden Buchungen getestet wurden. Ein Beispiel für parallele Arbeit ist [Sitzung 04](session-logs/2026-12-12-04.md) mit einem koordinierenden Agenten und fünf spezialisierten Agenten. Die ursprüngliche Planung beschreibt 25 mögliche Rollen. Die tatsächliche Besetzung steht im jeweiligen Protokoll.
+Die [Session-Logs](session-logs/) dokumentieren Aufträge, Entscheidungen und offene Prüfungen als bereinigte Zusammenfassungen. [Sitzung 25](session-logs/2026-12-12-25.md) beschreibt die Integration der Terminregeln nach PR #28. [Sitzung 11](session-logs/2026-12-12-11.md) beschreibt den Präsentationsmodus und die Prüfung der UML-Diagramme. [Sitzung 10](session-logs/2026-12-12-10.md) zeigt den automatisierten Test mit lokalem Sprachmodell und die Prüfung der Quellen. [Sitzung 09](session-logs/2026-12-12-09.md) dokumentiert die Anmeldung, die Zugriffsprüfung und den Abgleich der Codeausschnitte. [Sitzung 07](session-logs/2026-12-12-07.md) beschreibt den Offline-Abgleich der Tickets. [Sitzung 08](session-logs/2026-12-12-08.md) zeigt, wie die konkurrierenden Buchungen getestet wurden. Ein Beispiel für parallele Arbeit ist [Sitzung 04](session-logs/2026-12-12-04.md) mit einem koordinierenden Agenten und fünf spezialisierten Agenten. Die ursprüngliche Planung beschreibt 25 mögliche Rollen. Die tatsächliche Besetzung steht im jeweiligen Protokoll.
 
 <details>
 <summary>Ursprünglicher Plan · 25 Rollen und gemeinsame Prüfung</summary>
@@ -974,13 +1014,52 @@ Use **Termin-Warteliste** in the local calendar to save a fictional request with
 
 Local appointments also have an operational status: **Geplant**, **Angekommen**, **In Bearbeitung** or **Abgeschlossen**. It is separate from **Nur lokal** or **Bestätigt**. The calendar and profile history show the current status; the status history records each change with its timestamp and the active demo role. Corrections are allowed and appended as new events. Server-mode appointment behavior is unchanged, and the local demo role does not identify an individual person.
 
-The demo uses Nürnberg wall time. Set both test devices to **Europe/Berlin**. Reservation requests send the site, time slot, action and an opaque random ID. Other devices only see occupied slots. See the [two-desk booking demo](backend/README.md#appointment-demo).
+Reservation requests send the site, time slot, action and an opaque random ID. Other devices only see occupied slots. See the [two-desk booking demo](backend/README.md#appointment-demo).
+
+### Practice time and test matrix
+
+**All appointments use Nürnberg time (`Europe/Berlin`).** The app displays an 08:00 appointment on 1 July at 08:00 even on a phone set to Los Angeles, where it is still 23:00 on the previous day. **Heute** follows the change of date in Nürnberg. An explicitly selected date stays open.
+
+Local staff calendars support 30 and 60 minutes and weekly series. The server has one bookable resource per site. The demo offers **20 appointments of 30 minutes per day** at each site. The first starts at 08:00 and the last runs from 17:30 to 18:00. No holidays are blocked. These are sample rules for the demo. Actual Medic-Center opening hours may differ.
+
+| Case | Expected result |
+|---|---|
+| 29 March 2026 · clocks move forward | The day lasts 23 hours. 08:00 in Nürnberg is 06:00 UTC. |
+| 25 October 2026 · clocks move back | The day lasts 25 hours. 08:00 in Nürnberg is 07:00 UTC. |
+| Day boundary | Include the first instant of the day and exclude the following midnight. |
+| Open booking dialog | At exactly 08:00 the 08:00 choice disappears. The store rechecks new bookings and retries. |
+| Device abroad | The calendar date, slots and wire key stay the same across device zones. |
+
+The [full test matrix](docs/booking-time.md) lists UTC fixtures, edge cases and the local test command. [CI](.github/workflows/flutter.yml) runs the suite in UTC, Berlin, Los Angeles and Tokyo.
 
 ### Key code excerpts
 
 **Programming is my passion.** What I enjoy most about MediFlow is working out what happens when two things happen almost simultaneously. A receptionist cancels an appointment while its confirmation is still in flight. Which database row may change now? When developing with AI, I use counterexamples like this to challenge designs and turn assumptions into tests. [UML and code](#uml-and-code) follows this case down to the SQL condition that decides the outcome.
 
 A receptionist in Nord opens a profile, books a slot and calls a ticket. What happens on the device, and which decisions belong to the server? Each excerpt below comes from the linked source. [A Dart script](tool/check_readme.dart) checks both translations against the source files on every pull request.
+
+#### Why can the next day start after only 23 hours?
+
+The [booking policy](app/lib/domain/booking_schedule.dart) defines opening hours and duration once. Site cards count the same slots the dialog offers. A second schedule with a closed date and 45-minute slots exists only as a test case.
+
+```dart
+const appointmentSchedule = BookingSchedule(
+  hours: OpeningHours(8 * 60, 18 * 60),
+  slotLength: Duration(minutes: 30),
+  allowDoubleSlot: true,
+);
+```
+
+Adding 24 hours to midnight on 29 March 2026 would land at 01:00 the following day in Nürnberg. On 25 October it would miss the last hour. [PracticeTime.midnight](app/lib/domain/booking_schedule.dart) advances the calendar date in the practice zone instead.
+
+```dart
+static DateTime midnight(DateTime instant, {int offset = 0}) {
+  final day = inBerlin(instant);
+  return at(day.year, day.month, day.day + offset);
+}
+```
+
+The [database query](app/lib/data/reservation_store.dart) binds both midnights as epoch milliseconds. The predicate `start >= ? AND start < ?` assigns each appointment to exactly one calendar day. The [test](app/test/booking_time_test.dart) probes both boundaries at millisecond precision.
 
 #### How does the assistant support its answer?
 
@@ -1629,7 +1708,7 @@ flowchart TD
 
 ### Agents and documentation
 
-The [session logs](session-logs/) contain sanitized summaries of assignments, decisions and outstanding checks. [Session 11](session-logs/2026-12-12-11.md) covers the presentation and UML checks. [Session 10](session-logs/2026-12-12-10.md) covers the local model test and source verification. [Session 09](session-logs/2026-12-12-09.md) documents sign-in, access checks and verification of code excerpts. [Session 07](session-logs/2026-12-12-07.md) covers offline ticket sync. [Session 08](session-logs/2026-12-12-08.md) documents the concurrent booking tests. [Session 04](session-logs/2026-12-12-04.md) illustrates parallel work with one coordinator and five specialist agents. The original plan describes 25 possible roles. Each session record identifies the actual participants.
+The [session logs](session-logs/) contain sanitized summaries of assignments, decisions and outstanding checks. [Session 25](session-logs/2026-12-12-25.md) covers the calendar integration after PR #28. [Session 11](session-logs/2026-12-12-11.md) covers the presentation and UML checks. [Session 10](session-logs/2026-12-12-10.md) covers the local model test and source verification. [Session 09](session-logs/2026-12-12-09.md) documents sign-in, access checks and verification of code excerpts. [Session 07](session-logs/2026-12-12-07.md) covers offline ticket sync. [Session 08](session-logs/2026-12-12-08.md) documents the concurrent booking tests. [Session 04](session-logs/2026-12-12-04.md) illustrates parallel work with one coordinator and five specialist agents. The original plan describes 25 possible roles. Each session record identifies the actual participants.
 
 <details>
 <summary>Original plan · 25 roles and shared review</summary>
