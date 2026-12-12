@@ -35,3 +35,94 @@ The analysis and tests run without generating runners. GitHub Actions checks pul
 - [Session records](session-logs/) — sanitized summaries, not complete transcripts
 
 Next candidates are appointment planning and location switching. No distribution license has been granted.
+
+## Planning diagrams
+
+These sketches preserve the original product plan. The walkthrough above describes the shipped scope. Dashed paths mark proposed extensions.
+
+### Mobile navigation
+
+```mermaid
+flowchart TD
+  Login["Demo login · role & site"] --> Home["Practice dashboard"]
+  Home --> Patients["Profiles"]
+  Home --> Calendar["Appointments"]
+  Home --> Queue["Waiting room"]
+  Home --> Tasks["Tasks"]
+  Patients --> Edit["Edit alias"]
+  Calendar --> Slots["Day agenda & booking"]
+  Queue --> Call["Call & complete"]
+  Tasks --> Filter["Open & completed"]
+  Home -.-> Assistant["Planned assistant"]
+  Assistant -.-> Docs["Document search"]
+```
+
+### Application architecture
+
+```mermaid
+flowchart TD
+  UI["Flutter · Material UI"] --> Routes["GoRouter shell"]
+  Routes --> State["Riverpod state"]
+  State --> Logic["Feature controllers & services"]
+  Logic --> Local["Drift"]
+  Local --> DB["SQLite on device"]
+  Logic -.-> Client["Planned Serverpod client"]
+  Client -.-> Server["Dart backend"]
+  Server -.-> PG["PostgreSQL"]
+  Server -.-> Cache["Redis"]
+  Server -.-> AI["AI service"]
+```
+
+### Offline synchronization · future work
+
+The current prototype writes locally. Proposed server-side bookings require confirmation before they become final.
+
+```mermaid
+flowchart TD
+  Edit["Local edit"] --> Store["Save locally"]
+  Store --> UI["Refresh screen"]
+  Store --> Queue["Pending changes"]
+  Queue --> Online{"Server reachable?"}
+  Online -->|No| Retry["Retry later"]
+  Retry --> Queue
+  Online -->|Yes| Send["Submit versioned change"]
+  Send --> Conflict{"Conflict?"}
+  Conflict -->|Yes| Review["Human review"]
+  Review --> Queue
+  Conflict -->|No| Confirm["Mark synchronized"]
+```
+
+### Retrieval assistant · future work
+
+```mermaid
+flowchart TD
+  Chat["Flutter chat"] --> API["Dart backend"]
+  API --> Access{"Authorized?"}
+  Access -->|No| Deny["Reject"]
+  Access -->|Yes| Search["Embed question"]
+  Search --> Index["Search permitted documents"]
+  Index --> Match{"Evidence available?"}
+  Match -->|No| Stop["Report missing evidence"]
+  Match -->|Yes| Model["Generate grounded answer"]
+  Model --> Cite["Show sources for review"]
+```
+
+### Coordination model · original 25-role plan
+
+The figures are proposed responsibilities, not a count of active agents. See [session records](session-logs/) for actual participation.
+
+```mermaid
+flowchart TD
+  Lead["Jonas · technical lead"] --> Coordinator["Coordinator · 1"]
+  Coordinator --> Design["Domain & architecture · 4"]
+  Coordinator --> Mobile["Flutter & adaptive UI · 6"]
+  Coordinator --> Data["Data & services · 6"]
+  Coordinator --> QA["Quality & security · 5"]
+  Coordinator --> Ops["Delivery & documentation · 3"]
+  Design --> Integration["Integration & review"]
+  Mobile --> Integration
+  Data --> Integration
+  QA --> Integration
+  Ops --> Integration
+  Integration --> Decision["Human merge decision"]
+```
