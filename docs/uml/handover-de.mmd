@@ -1,0 +1,14 @@
+flowchart TD
+    A["Vorschau öffnen"] --> B["Notiz ergänzen"]
+    B --> C{"Stand unverändert?"}
+    C -->|Nein| D["Vorschau neu laden"]
+    D --> B
+    C -->|Ja| E["Übergabe speichern"]
+    E --> F["Verlauf prüfen"]
+    F --> G["Übernahme bestätigen"]
+
+  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
+  classDef success fill:#066448,stroke:#30A67C,color:#FFFFFF
+  class E,G success
+  classDef failure fill:#A1293A,stroke:#EC6B7E,color:#FFFFFF
+  class D failure

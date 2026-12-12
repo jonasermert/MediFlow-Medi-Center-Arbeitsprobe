@@ -1,0 +1,28 @@
+classDiagram
+  direction TB
+  class JonasTheme {
+    +AppTheme.light
+    +AppTheme.dark
+    +TwColorExtension
+    +TwTextExtension
+    +TwTypography
+  }
+  class _appTheme {
+    +ThemeData create(Brightness)
+  }
+  class MaterialUiThemeData
+  class MaterialApp
+  class ExistingMaterialUiWidgets
+  class AppThemeWidgetTest
+  JonasTheme ..> _appTheme : supplies tokens
+  _appTheme ..> MaterialUiThemeData : adapts
+  MaterialUiThemeData ..> MaterialApp : theme and darkTheme
+  MaterialApp ..> ExistingMaterialUiWidgets : inherited styling
+  AppThemeWidgetTest ..> MaterialUiThemeData : checks both modes
+
+  style JonasTheme fill:#155BA6,stroke:#4798E6,color:#FFFFFF
+  style _appTheme fill:#155BA6,stroke:#4798E6,color:#FFFFFF
+  style MaterialUiThemeData fill:#155BA6,stroke:#4798E6,color:#FFFFFF
+  style MaterialApp fill:#155BA6,stroke:#4798E6,color:#FFFFFF
+  style ExistingMaterialUiWidgets fill:#155BA6,stroke:#4798E6,color:#FFFFFF
+  style AppThemeWidgetTest fill:#155BA6,stroke:#4798E6,color:#FFFFFF

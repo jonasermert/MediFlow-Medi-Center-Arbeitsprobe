@@ -1,0 +1,15 @@
+flowchart TD
+  UI["Flutter and Material UI"] --> Routes["GoRouter"]
+  Routes --> State["Riverpod"]
+  State --> Logic["Controllers and services"]
+  Logic --> Local["Drift"]
+  Local --> DB["SQLite per site"]
+  Logic <--> Client["Tickets, reservations and questions"]
+  Client <--> Server["Serverpod"]
+  Server --> Auth["Check session and site"]
+  Auth --> PG["PostgreSQL"]
+  Server -.-> Cache["Redis"]
+  Auth --> KB["Authorized passages"]
+  KB --> AI["Optional local model"]
+
+  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF

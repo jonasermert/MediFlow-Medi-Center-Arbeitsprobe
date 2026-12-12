@@ -1,0 +1,19 @@
+flowchart TD
+  Pick["Standort und Zeit wählen"] --> Save["Lokal vormerken"]
+  Save --> Send{"Server erreichbar?"}
+  Send -->|Nein| Retry["Später erneut senden"]
+  Retry --> Send
+  Send -->|Ja| Claim{"Zeit noch frei?"}
+  Claim -->|Ja| Confirm["Bestätigt"]
+  Claim -->|Nein| Conflict["Belegt oder verstrichen"]
+  Conflict -->|Ersatzzeit| Pick
+  Conflict -->|Verwerfen| Remove["Vormerkung entfernen"]
+  Save -->|Absagen| Cancel["Absage vormerken"]
+  Confirm -->|Absagen| Cancel
+  Cancel -->|Bestätigt| Released["Zeit freigeben"]
+
+  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
+  classDef success fill:#066448,stroke:#30A67C,color:#FFFFFF
+  class Confirm,Released success
+  classDef failure fill:#A1293A,stroke:#EC6B7E,color:#FFFFFF
+  class Conflict,Retry failure

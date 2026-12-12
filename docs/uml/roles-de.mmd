@@ -1,0 +1,15 @@
+flowchart TD
+  Lead["Jonas · technische Leitung"] --> Coordinator["Koordination · 1"]
+  Coordinator --> Design["Fachprozesse und Architektur · 4"]
+  Coordinator --> Mobile["Flutter und Oberfläche · 6"]
+  Coordinator --> Data["Daten und Dienste · 6"]
+  Coordinator --> QA["Qualität und Sicherheit · 5"]
+  Coordinator --> Ops["Auslieferung und Dokumentation · 3"]
+  Design --> Review["Integration und Prüfung"]
+  Mobile --> Review
+  Data --> Review
+  QA --> Review
+  Ops --> Review
+  Review --> Decision["Merge-Entscheidung durch Jonas"]
+
+  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF

@@ -4,28 +4,29 @@
   "deterministicIDSeed": "mediflow",
   "fontFamily": "Arial, sans-serif",
   "themeVariables": {
-    "darkMode": true,
-    "background": "#0E2D51",
+    "darkMode": false,
+    "background": "#FFFFFF",
     "primaryColor": "#155BA6",
-    "primaryBorderColor": "#5DABF5",
+    "primaryBorderColor": "#155BA6",
     "primaryTextColor": "#FFFFFF",
-    "secondaryColor": "#164978",
-    "tertiaryColor": "#164978",
+    "secondaryColor": "#FFFFFF",
+    "tertiaryColor": "#FFFFFF",
     "actorBkg": "#155BA6",
-    "actorBorder": "#68B5FF",
+    "actorBorder": "#155BA6",
     "actorTextColor": "#FFFFFF",
-    "actorLineColor": "#81B7E5",
-    "signalColor": "#C6E6FF",
-    "signalTextColor": "#FFFFFF",
-    "textColor": "#FFFFFF",
-    "lineColor": "#C6E6FF",
+    "actorLineColor": "#8595A7",
+    "signalColor": "#334155",
+    "signalTextColor": "#172B44",
+    "textColor": "#172B44",
+    "lineColor": "#334155",
     "labelBoxBkgColor": "#155BA6",
-    "labelBoxBorderColor": "#68B5FF",
+    "labelBoxBorderColor": "#155BA6",
     "labelTextColor": "#FFFFFF",
-    "loopTextColor": "#FFFFFF",
+    "loopTextColor": "#172B44",
     "noteBkgColor": "#155BA6",
     "noteTextColor": "#FFFFFF",
-    "noteBorderColor": "#68B5FF"
+    "noteBorderColor": "#155BA6",
+    "edgeLabelBackground": "#FFFFFF"
   },
   "sequence": {
     "showSequenceNumbers": false,
@@ -38,5 +39,9 @@
     "messageFontSize": 16,
     "noteFontSize": 16
   },
-  "themeCSS": ".actor-line{stroke-dasharray:5 5}.actor text,text.actor{font-weight:600}.messageText,.noteText,.labelText,.loopText,.loopText tspan{fill:#fff!important}"
+  "themeCSS": ".actor-line{stroke-dasharray:5 5}.messageText,.loopText,.loopText tspan,.edgeLabel text,.edgeLabel tspan{fill:#172B44!important}.noteText,.noteText tspan,.labelText,.labelText tspan,.node text,.node tspan,text.actor-box,text.actor-box tspan{fill:#fff!important}.edgeLabel rect,.labelBkg{fill:#fff!important;opacity:1!important}.loopLine{stroke:#8595a7!important}text.actor-man,text.actor-man tspan{fill:#172B44!important}.actor-man circle,.actor-man line{stroke:#334155!important}.actor-man circle{fill:white!important}",
+  "htmlLabels": false,
+  "flowchart": {
+    "htmlLabels": false
+  }
 }
