@@ -1,3 +1,8 @@
+import 'package:flutter_localizations/flutter_localizations.dart';
+
+import 'data/session.dart';
+import 'features/login.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,10 +12,12 @@ import 'data/practice.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
-    final db = await Practice.open();
+    final db = {
+      for (final site in Site.values) site: await Practice.open(site),
+    };
     runApp(
       ProviderScope(
-        overrides: [databaseProvider.overrideWithValue(db)],
+        overrides: [databasesProvider.overrideWithValue(db)],
         child: const MediFlow(),
       ),
     );
@@ -29,12 +36,12 @@ Future<void> main() async {
   }
 }
 
-class MediFlow extends StatelessWidget {
+class MediFlow extends ConsumerWidget {
   const MediFlow({super.key});
 
   ThemeData theme(Brightness brightness) {
     final colors = ColorScheme.fromSeed(
-      seedColor: const Color(0xff4248bd),
+      seedColor: const Color(0xff006b65),
       brightness: brightness,
     );
     return ThemeData(
@@ -51,11 +58,22 @@ class MediFlow extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp.router(
-    title: 'MediFlow',
-    debugShowCheckedModeBanner: false,
-    theme: theme(Brightness.light),
-    darkTheme: theme(Brightness.dark),
-    routerConfig: router,
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(sessionProvider).role == null)
+      return MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: theme(Brightness.light),
+        darkTheme: theme(Brightness.dark),
+        home: const LoginScreen(),
+      );
+    return MaterialApp.router(
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: const [Locale('de')],
+      title: 'MediFlow',
+      debugShowCheckedModeBanner: false,
+      theme: theme(Brightness.light),
+      darkTheme: theme(Brightness.dark),
+      routerConfig: router,
+    );
+  }
 }

@@ -1,3 +1,5 @@
+import 'package:mediflow/data/session.dart';
+
 import 'dart:io';
 
 import 'package:drift/native.dart';
@@ -36,6 +38,7 @@ void main() {
   test('completed tickets stay closed and undo restores one step', () async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
+    container.read(sessionProvider.notifier).login(Site.center, Role.reception);
     final controller = container.read(queueProvider.notifier);
     await container.read(queueProvider.future);
     await controller.advance('A12');
@@ -56,6 +59,8 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const ProviderScope(child: MediFlow()));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Demo starten'));
+    await tester.pumpAndSettle();
     expect(find.text('2 wartend'), findsOneWidget);
     await tester.tap(find.text('Zur Warteliste'));
     await tester.pumpAndSettle();
@@ -69,7 +74,7 @@ void main() {
     await tester.tap(find.byTooltip('Rückgängig'));
     await tester.pumpAndSettle();
     expect(find.text('Aufgerufen · 2'), findsOneWidget);
-    await tester.tap(find.text('Patienten'));
+    await tester.tap(find.byIcon(Icons.people_outline).last);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'mira');
     await tester.pumpAndSettle();
