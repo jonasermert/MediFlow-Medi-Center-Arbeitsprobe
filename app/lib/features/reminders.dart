@@ -6,7 +6,9 @@ import '../data/workspace.dart';
 
 const _channel = MethodChannel('dev.ermert.mediflow/reminders');
 
-String _key(Site site, int id) => '${site.name}-$id';
+// Preserve existing server-mode identifiers and isolate the local sandbox.
+String _key(Site site, int id) =>
+    '${serverDemo ? '' : 'demo-'}${site.name}-$id';
 
 Future<void> cancelReminder(Site site, int id) async {
   try {

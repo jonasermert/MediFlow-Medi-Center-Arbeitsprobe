@@ -53,7 +53,8 @@ class _ServerLoginState extends ConsumerState<ServerLogin> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final message = _error ?? ref.watch(sessionProvider).notice;
+    final notice = ref.watch(sessionProvider).notice;
+    final message = _error ?? notice;
     return Scaffold(
       body: SafeArea(
         child: Center(
