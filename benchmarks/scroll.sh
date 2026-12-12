@@ -42,7 +42,9 @@ trap 'rm -rf "$scratch"' EXIT
 git -C "$root" archive "$baseline" app | tar -x -C "$scratch"
 previous="$scratch/app"
 cp -R "$RUNNER_TEMP/runner/linux" "$previous/linux"
-cp pubspec.lock "$previous/"
+# Both builds use the same test harness and resolved dependencies. The PR 8
+# sources stay untouched. Its old manifest cannot enforce today's lockfile.
+cp pubspec.yaml pubspec.lock "$previous/"
 cp integration_test/scroll_test.dart "$previous/integration_test/"
 cp test_driver/bench.dart "$previous/test_driver/"
 (cd "$previous" && flutter pub get --offline --enforce-lockfile)

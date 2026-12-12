@@ -31,8 +31,9 @@ class _AppointmentsState extends ConsumerState<AppointmentsScreen> {
       cancelText: 'Abbrechen',
       confirmText: 'Auswählen',
     );
-    if (date != null && mounted)
+    if (date != null && mounted) {
       setState(() => day = PracticeTime.fromPicker(date));
+    }
   }
 
   void notify(String message) {
