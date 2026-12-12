@@ -1,8 +1,7 @@
+import '../domain/booking_schedule.dart';
 import 'demo_http.dart';
 
-/// Both sites use the same local wall clock. No device offset goes on the wire.
-String dayKey(DateTime day) => day.toIso8601String().substring(0, 10);
-String slotKey(DateTime slot) => slot.toIso8601String().substring(0, 16);
+export '../domain/booking_schedule.dart' show dayKey, slotKey;
 
 enum ReservationReply { confirmed, conflict, expired, cancelled }
 
@@ -31,15 +30,17 @@ class ServerpodReservations implements ReservationApi {
       query: {'day': key},
     );
     final rows = json['occupied'];
-    if (json['day'] != key || rows is! List || rows.length > 40) {
+    final allowed = appointmentSchedule.slots(day).map(slotKey).toSet();
+    final result = {'center': <String>{}, 'north': <String>{}};
+    if (json['day'] != key ||
+        rows is! List ||
+        rows.length > allowed.length * result.length) {
       throw const FormatException('Invalid availability');
     }
-    final result = {'center': <String>{}, 'north': <String>{}};
     for (final row in rows) {
       if (row case {'site': String site, 'slot': String slot}) {
         if (result.containsKey(site) &&
-            slot.startsWith('${key}T') &&
-            RegExp(r'^.{11}(0[89]|1[0-7]):(00|30)$').hasMatch(slot) &&
+            allowed.contains(slot) &&
             result[site]!.add(slot)) {
           continue;
         }
