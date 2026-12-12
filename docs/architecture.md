@@ -2,6 +2,14 @@
 
 The dashboard and both lists read the same Riverpod providers. GoRouter owns the active route. The shell switches between bottom navigation and a rail at 720 logical pixels. The selected route survives a width change.
 
+## Guided presentation
+
+The [presentation](../app/lib/features/presentation/screen.dart) opens from either sign-in page as a temporary Flutter route. It has no credentials, server grant or route into the signed-in workspace. At 740 logical pixels of available width the instructions and interaction sit side by side. On narrow screens they scroll together above the navigation controls.
+
+- [Each run](../app/lib/features/presentation/run.dart) owns an independent Riverpod container. The initial session is a local reception role in Mitte. A parentless container uses the default per-site in-memory Drift stores, including their disposal callbacks. The application’s file overrides stay outside this scope. Changing stations preserves the stores. A confirmed reset replaces the keyed tour subtree, disposes the old container and returns to the first station. Leaving the route also disposes the container.
+- [Queue, bookings and assignments](../app/lib/features/presentation/cases.dart) reuse the regular controllers and database writes. Ticket synchronization is disabled. A local implementation of `ReservationApi` returns a conflict at 09:00 tomorrow and confirms the 09:30 retry. The normal worker consumes the requests. Cross-device contention is tested separately against PostgreSQL.
+- [The handbook and measurements](../app/lib/features/presentation/evidence.dart) use two prepared synthetic passages and historical benchmark samples. Neither a model nor a benchmark starts during the presentation. The [widget tests](../app/test/presentation_test.dart) compare both passages with the reviewed handbook, check that the host data survives a reset and exercise compact and wide layouts. The [integration test](../app/integration_test/reception_test.dart) takes a booking from conflict to confirmation, resets the run and returns to sign-in.
+
 ## Account and site boundaries
 
 In the default standalone build the role picker is a UI demonstration. The server build requires debug mode and `MEDIFLOW_SYNC=true`. These modes use different SQLite files and reminder keys. The connected build keeps the original files from the previous release, including outstanding reservations and their cancellation IDs. The standalone demo starts with a fresh dataset. Local data belongs to a site and is shared by staff with access to that site on the same device. The SQLite files are unencrypted.

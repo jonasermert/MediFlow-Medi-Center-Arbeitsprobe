@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/demo_http.dart';
 import '../data/session.dart';
+import 'presentation/screen.dart';
 
 class ServerLogin extends ConsumerStatefulWidget {
   const ServerLogin({super.key});
@@ -136,6 +137,8 @@ class _ServerLoginState extends ConsumerState<ServerLogin> {
                           )
                         : const Text('Anmelden'),
                   ),
+                  const SizedBox(height: 8),
+                  PresentationButton(enabled: !_busy),
                   const SizedBox(height: 12),
                   const Text(
                     'Dein Demokonto bestimmt Rolle und Standort. Die Sitzung endet nach 30 Minuten.',

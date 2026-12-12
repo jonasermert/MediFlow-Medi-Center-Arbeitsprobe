@@ -4,6 +4,7 @@
 
 | [Deutsch](#deutsch) | [English](#english) |
 |---|---|
+| [Präsentationsmodus](#präsentationsmodus) | [Presentation mode](#presentation-mode) |
 | [Rundgang durch die App](#rundgang) | [App walkthrough](#walkthrough) |
 | [Installation](#installation) | [Getting started](#getting-started) |
 | [Anmeldung und Rollen](#anmeldung-und-rollen) | [Sign-in and roles](#sign-in-and-roles) |
@@ -11,6 +12,7 @@
 | [Wartezimmer abgleichen](#wartezimmer-abgleichen) | [Queue synchronization](#queue-synchronization) |
 | [Termine reservieren](#termine-reservieren) | [Appointment reservations](#appointment-reservations) |
 | [Wichtige Codefragmente](#wichtige-codefragmente) | [Key code excerpts](#key-code-excerpts) |
+| [UML und Code](#uml-und-code) | [UML and code](#uml-and-code) |
 | [Tests und Messwerte](#tests-und-messwerte) | [Tests and benchmarks](#tests-and-benchmarks) |
 | [Architektur und Planung](#architektur-und-planung) | [Architecture and roadmap](#architecture-and-roadmap) |
 | [Agenten und Dokumentation](#agenten-und-dokumentation) | [Agents and documentation](#agents-and-documentation) |
@@ -24,6 +26,20 @@
 Für einen ersten Eindruck genügt die [lokale Flutter-App](#installation). Die [Server-Demo](#anmeldung-und-rollen) ergänzt Anmeldung, Standortrechte und den Abgleich über Serverpod und PostgreSQL. Der [Praxisassistent](#praxisassistent-mit-quellen) beantwortet Fragen aus dem fiktiven Handbuch des gewählten Standorts. Die [Codebeispiele](#wichtige-codefragmente) zeigen, wie Flutter, Riverpod und Drift zusammenspielen.
 
 Die Demo ist ein eigenständiges Bewerbungsprojekt. Sie bildet keine bestätigten internen Abläufe des Medic-Centers ab. **Bitte ausschließlich erfundene Daten verwenden.** Die SQLite-Dateien sind unverschlüsselt. In der lokalen Demo wird die Rolle frei gewählt. Die App ist für den klinischen Einsatz ungeeignet.
+
+### Präsentationsmodus
+
+Wähle auf dem Anmeldebildschirm **Präsentation starten**. Der Rundgang funktioniert auch ohne Konto, Server oder Sprachmodell. Über **Station wählen** kannst du direkt zu einer der fünf Stationen springen. Für einen kurzen Einstieg empfehle ich **Termin** und das dazugehörige [UML-Sequenzdiagramm](#ein-termin-mit-zwei-anfrage-ids).
+
+| Station | Zum Ausprobieren | Was passiert dabei? |
+|---|---|---|
+| Warteliste | A12 aufrufen und den Aufruf zurücknehmen | Die Zahl der Wartenden wechselt von zwei auf eins und wieder zurück. |
+| Termin | **09:00 vormerken**, dann **09:30 anfragen** | Die simulierte Gegenstelle meldet den ersten Platz als belegt. Der Ersatztermin bleibt mit Profil #1 verknüpft. |
+| Team | „Tagesplan prüfen“ an Nora Demo übergeben und abschließen | Beim Zurückblättern sind Zuständigkeit und Status noch sichtbar. |
+| Handbuch | Die Quelle in Mitte aufklappen und zu Nord wechseln | Zwei vorbereitete [Handbuchauszüge](backend/knowledge/handbook.json) zeigen unterschiedliche Abholzeiten. Hier läuft keine KI-Anfrage. |
+| Messwerte | Die Entwicklungsschritte und Datenbankzeiten aufklappen | Die Ansicht zeigt die [Zeit bis PR 7](benchmarks/HISTORY.md), den [Scrollvergleich](session-logs/2026-12-12-06.md#erster-scrollvergleich) und [Messungen aus PR 13](https://github.com/jonasermert/medi-center-arbeitsprobe/actions/runs/48969632385/job/150617245209). |
+
+**Rundgang zurücksetzen** beginnt nach Bestätigung mit frischen Beispieldaten. **Beenden** oder das Schließen der Präsentation führt zur Anmeldung. Die ersten drei Stationen nutzen die reguläre App-Logik mit eigenen Datenbanken im Arbeitsspeicher. Gespeicherte Daten der [freien Demo](#rundgang) bleiben erhalten.
 
 ### Rundgang
 
@@ -133,6 +149,8 @@ Ohne Serveroption bleiben Buchungen **Nur lokal**. Für ältere lokale Einträge
 Die Demo verwendet Nürnberger Ortszeit. Verwende auf beiden Testgeräten die Zeitzone **Europe/Berlin**. Der Server verarbeitet Standort, Zeitfenster, Aktion und eine zufällige Kennung. Andere Geräte sehen ausschließlich belegte Zeiten. Die [Anleitung zum Doppelbuchungstest](backend/README.md#appointment-demo) zeigt den Ablauf an zwei Empfangsplätzen.
 
 ### Wichtige Codefragmente
+
+**Programmieren ist meine Leidenschaft.** An MediFlow reizt mich besonders die Frage, was passiert, wenn zwei Dinge fast gleichzeitig geschehen. Der Empfang sagt einen Termin ab, während die Zusage noch unterwegs ist. Welche Zeile in der Datenbank darf sich jetzt ändern? Beim Entwickeln mit KI nutze ich solche Gegenbeispiele, um Entwürfe zu hinterfragen und aus einer Annahme einen überprüfbaren Test zu machen. Unter [UML und Code](#uml-und-code) lässt sich dieser Fall bis zur entscheidenden SQL-Bedingung verfolgen.
 
 Der Empfang in Nord öffnet ein Profil, bucht einen Termin und ruft ein Ticket auf. Was passiert auf dem Gerät, und welche Entscheidungen trifft der Server? Die folgenden Ausschnitte stammen direkt aus dem verlinkten Quellcode. [Ein Dart-Skript](tool/check_readme.dart) gleicht beide Sprachfassungen bei jedem Pull Request mit den Quelldateien ab.
 
@@ -262,7 +280,327 @@ So kann es pro Standort und Zeitfenster nur eine Bestätigung geben. Eine Absage
 
 </details>
 
+### UML und Code
+
+**Was passiert nach dem Tipp auf „09:00 vormerken“?** Das Klassendiagramm zeigt, welche Implementierung die App aufruft. Die Sequenzdiagramme liest du von oben nach unten. Das Zustandsdiagramm zeigt, welche Antworten einen Termin noch ändern dürfen. Die Namen im Diagramm findest du im Dart-Code wieder.
+
+| Frage | UML |
+|---|---|
+| [Welche Teile der App laufen in der Präsentation?](#eine-schnittstelle-für-präsentation-und-serverbetrieb) | Klassendiagramm |
+| [Was bleibt beim Wechsel von 09:00 auf 09:30 Uhr erhalten?](#ein-termin-mit-zwei-anfrage-ids) | Sequenzdiagramm |
+| [Kann eine späte Zusage eine Absage rückgängig machen?](#absage-und-verspätete-zusage) | Zustandsdiagramm |
+| [Welchen Status übernimmt die Warteliste?](#rückgängig-während-des-uploads) | Sequenzdiagramm |
+| [Wem darf der Assistent eine verspätete Antwort zeigen?](#antwort-nach-einem-standortwechsel) | Sequenzdiagramm |
+
+#### Eine Schnittstelle für Präsentation und Serverbetrieb
+
+Für die Präsentation möchte ich den Konflikt jedes Mal vorführen können. Dazu tausche ich die Implementierung von [`ReservationApi`](app/lib/data/reservation_api.dart) aus. Im Serverbetrieb spricht `ServerpodReservations` per HTTP mit dem Backend. Im Rundgang antwortet `TourReservations` direkt auf dem Gerät.
+
+```mermaid
+classDiagram
+  class ReservationApi {
+    <<interface>>
+    +occupied(DateTime day)
+    +submit(ReservationRequest request)
+  }
+  class TourReservations {
+    +DateTime first
+    +DateTime replacement
+    +submit(ReservationRequest request)
+  }
+  class ServerpodReservations {
+    +submit(ReservationRequest request)
+  }
+  class ReservationSync {
+    +changed()
+    +run()
+  }
+  class Practice
+  ReservationApi <|.. TourReservations
+  ReservationApi <|.. ServerpodReservations
+  ReservationSync ..> ReservationApi : submit
+  ReservationSync ..> Practice : applyReservation
+```
+
+Die gestrichelten Pfeile mit Dreieck kennzeichnen die Implementierungen des Interfaces. [`ReservationSync`](app/lib/data/reservation_sync.dart) hängt nur von diesem Vertrag ab. Der Dienst liest offene Anfragen aus `Practice` und trägt das Ergebnis über die Dart-Extension `ReservationStore` ein.
+
+[Der Rundgang](app/lib/features/presentation/run.dart) bekommt einen eigenen Riverpod-Container.
+
+```dart
+ProviderContainer createTourDesk(TourReservations reservations) {
+  return ProviderContainer(
+    overrides: [
+      sessionProvider.overrideWith(_TourSession.new),
+      serverModeProvider.overrideWithValue(false),
+      ticketApiProvider.overrideWithValue(null),
+      reservationApiProvider.overrideWithValue(reservations),
+    ],
+  );
+}
+```
+
+Der entscheidende Punkt ist der fehlende Elterncontainer. Im [normalen App-Start](app/lib/main.dart) ersetzt eine Konfiguration die [Datenbanken im Arbeitsspeicher](app/lib/data/practice.dart) durch lokale Dateien. Der Rundgang erbt diese Einstellung nicht. Seine Empfangsrolle steht beim ersten Lesen fest. Beim [Zurücksetzen](app/lib/features/presentation/screen.dart) wechselt der Widget-Schlüssel. Flutter entfernt den alten Zustand und `dispose()` gibt den Container samt Datenbanken frei.
+
+<details>
+<summary>Wie lässt sich genau ein Terminkonflikt reproduzieren?</summary>
+
+[TourReservations.submit](app/lib/features/presentation/run.dart) erkennt zwei Zeitfenster. Beide liegen am Folgetag. Eine unerwartete Anfrage fällt als Fehler auf.
+
+```dart
+@override
+Future<ReservationReply> submit(ReservationRequest request) async {
+  if (request.site != 'center' || request.cancel) {
+    throw StateError('Unerwartete Aktion im Rundgang');
+  }
+  _taken.add(request.slot);
+  if (request.slot == slotKey(first)) return ReservationReply.conflict;
+  if (request.slot == slotKey(replacement)) return ReservationReply.confirmed;
+  throw StateError('Unbekannte Zeit im Rundgang');
+}
+```
+
+Die erste Anfrage meldet eine belegte Uhrzeit, die zweite eine Zusage. So lässt sich der Ablauf auch ohne Netz vorführen. Ob zwei echte Clients gleichzeitig denselben Termin bekommen können, prüft separat der [Paralleltest gegen PostgreSQL](backend/tool/check_reservations.sh).
+
+</details>
+
+#### Ein Termin mit zwei Anfrage-IDs
+
+**A und B sind unterschiedliche Anfragen für dieselbe lokale Zeile.** Die [Terminansicht](app/lib/features/presentation/cases.dart) übergibt das Profil beim ersten Speichern. Bei der zweiten Anfrage wählt sie nur noch den vorhandenen Eintrag und die Ersatzzeit. Das Diagramm lässt die Aktualisierungen der Widgets aus.
+
+```mermaid
+sequenceDiagram
+  participant UI as BookingCase
+  participant W as Workspace
+  participant D as Practice
+  participant S as ReservationSync
+  participant A as ReservationApi
+  UI->>W: book(09:00)
+  W->>D: createAppointment()
+  D-->>W: gespeichert (pending)
+  W->>S: changed()
+  S->>D: reservationRequests()
+  D-->>S: A · 09:00
+  S->>A: submit(A)
+  A-->>S: conflict
+  S->>D: applyReservation(A, conflict)
+  opt Ersatzzeit gewählt
+    UI->>W: retryBooking(09:30)
+    W->>D: retryAppointment()
+    D-->>W: gespeichert (pending)
+    W->>S: changed()
+    S->>D: reservationRequests()
+    D-->>S: B · 09:30
+    S->>A: submit(B)
+    A-->>S: confirmed
+    S->>D: applyReservation(B, confirmed)
+  end
+```
+
+Gibt [Workspace.book](app/lib/data/workspace.dart) `true` zurück, hat SQLite die Vormerkung auf dem Gerät gespeichert. Die Zusage kommt später über `ReservationSync`.
+
+```dart
+void _refreshBookings() {
+  if (!ref.mounted) return;
+  ref.invalidate(appointmentsProvider);
+  ref.invalidate(dayAvailabilityProvider);
+  ref.read(reservationSyncProvider.notifier).changed();
+}
+
+Future<bool> book(String title, DateTime start, {int? patientId}) async {
+  final saved = await _db.createAppointment(
+    _title(title),
+    start,
+    patientId: patientId,
+    sync: ref.read(reservationApiProvider) != null,
+  );
+  if (saved) _refreshBookings();
+  return saved;
+}
+```
+
+Erst nach erfolgreichem Schreiben markiert `invalidate` die Terminliste und die freien Zeiten als veraltet. Riverpod lädt beobachtete Daten neu. `changed()` plant den Abgleich ein. Ist der Dienst schon beschäftigt, merkt er sich einen weiteren Durchlauf.
+
+[Das SQL für die Ersatzzeit](app/lib/data/reservation_store.dart) zeigt, welche Felder sich beim zweiten Versuch ändern.
+
+```sql
+UPDATE appointments SET start=?, booking_state='pending',
+  request_id=lower(hex(randomblob(16))), requested_slot=?
+WHERE id=? AND booking_state=? AND start=?
+  AND NOT EXISTS(SELECT 1 FROM appointments WHERE start=? AND id<>?)
+```
+
+`id`, `title` und `patient_id` bleiben erhalten. Für die Ersatzzeit generiert SQLite eine neue Anfrage-ID aus 16 Zufallsbytes. Der Vergleich mit bisheriger Uhrzeit und Status verhindert, dass eine veraltete Ansicht einen inzwischen geänderten Termin verschiebt. `NOT EXISTS` prüft die Belegung auf diesem Gerät. Die Entscheidung zwischen zwei Geräten fällt am [eindeutigen Index auf dem Server](backend/db/002-reservations.sql).
+
+#### Absage und verspätete Zusage
+
+<details>
+<summary>Diagramm und Code anzeigen</summary>
+
+Im Serverbetrieb bleibt der Platz während `cancelling` lokal belegt. Die Startpfeile stehen für das Anlegen, die Endpunkte für das Entfernen der Zeile. Für `local`, `conflict` und `expired` genügt lokales Löschen.
+
+```mermaid
+stateDiagram-v2
+  [*] --> local : ohne API
+  [*] --> pending : mit API
+  local --> pending : einreichen
+  pending --> confirmed : Zusage
+  pending --> conflict : belegt oder storniert
+  pending --> expired : Zeit verstrichen
+  conflict --> pending : neue Zeit
+  expired --> pending : neue Zeit
+  pending --> cancelling : absagen
+  confirmed --> cancelling : absagen
+  cancelling --> cancelling : späte Zusage ignoriert
+  cancelling --> [*] : Absage bestätigt
+  local --> [*] : löschen
+  conflict --> [*] : verwerfen
+  expired --> [*] : verwerfen
+```
+
+Die Antwort auf den Buchungsversuch kann erst nach dem Tipp auf **Absagen** eintreffen. [`applyReservation`](app/lib/data/reservation_store.dart) prüft deshalb die Anfrage-ID und den aktuellen Status direkt beim Schreiben.
+
+```dart
+if (request.cancel) {
+  if (reply != ReservationReply.cancelled) throw const FormatException();
+  await customStatement(
+    "DELETE FROM appointments WHERE request_id=? AND booking_state='cancelling'",
+    [request.id],
+  );
+  return;
+}
+final status = switch (reply) {
+  ReservationReply.confirmed => BookingStatus.confirmed,
+  ReservationReply.expired => BookingStatus.expired,
+  ReservationReply.conflict ||
+  ReservationReply.cancelled => BookingStatus.conflict,
+};
+await customStatement(
+  "UPDATE appointments SET booking_state=? WHERE request_id=? AND booking_state='pending'",
+  [status.name, request.id],
+);
+```
+
+Eine verspätete Zusage für A findet nach dem Wechsel zu B keine passende ID. Hat der Empfang A bereits abgesagt, findet das Update zwar die ID, aber keine Zeile mehr im Zustand `pending`. Erst eine bestätigte Absage entfernt den Eintrag. Der [Reservierungstest](app/test/reservations_test.dart) öffnet die Datenbank erneut und spielt diese Reihenfolge nach.
+
+</details>
+
+#### Rückgängig während des Uploads
+
+<details>
+<summary>Diagramm und Code anzeigen</summary>
+
+Beim Serverabgleich ist A12 gerade als **aufgerufen** unterwegs, als der Empfang den Aufruf zurücknimmt. Die Bestätigung gilt noch dem ersten Tipp. Der [QueueController](app/lib/features/waiting_room/queue.dart) hält dafür die Ticketnummer und den vorigen Status als Dart-Record fest.
+
+```dart
+Future<void> undo() async {
+  final previous = _previous;
+  if (previous != null) await _write(previous.$1, previous.$2, null);
+}
+```
+
+`previous.$1` ist die Nummer, `previous.$2` der vorherige Status. Beide gehen durch denselben Schreibweg wie der erste Aufruf. Mit `null` verbraucht die Aktion den gespeicherten Schritt. Im Diagramm steht v0 für die Version vor dem ersten Upload.
+
+```mermaid
+sequenceDiagram
+  participant C as QueueController
+  participant D as Practice
+  participant S as QueueSync
+  participant A as TicketApi
+  C->>D: setStage(A12, called)
+  C->>S: changed()
+  S->>A: fetch(center)
+  A-->>S: waiting · v0
+  S->>D: mergeTickets(snapshot)
+  S->>D: ticketRecords()
+  D-->>S: called · v0
+  S->>A: write(called, v0)
+  C->>D: Rückgängig · setStage(A12, waiting)
+  C->>S: changed()
+  A-->>S: called · v1
+  S->>D: mergeTickets(reply, sent)
+  D->>D: waiting behalten · v1 · pending
+  Note over S,A: Nächster Abgleich nach erneutem Lesen
+  S->>A: write(waiting, v1)
+  A-->>S: waiting · v2
+  S->>D: mergeTickets(reply, sent)
+```
+
+[`QueueSync`](app/lib/features/waiting_room/sync.dart) übergibt die gesendete Fassung zusammen mit der Antwort an [`mergeTickets`](app/lib/data/ticket_store.dart). Wenn der Server genau den gesendeten Zustand bestätigt und lokal inzwischen ein anderer steht, greift dieser Zweig.
+
+```dart
+// A newer local edit (including undo) still needs its own upload.
+await _saveTicket((
+  code: local.code,
+  stage: local.stage,
+  version: remote.version,
+), pending: true);
+```
+
+Der lokale Zustand bleibt `waiting`. Die Versionsnummer steigt auf 1. Mit `pending: true` wird die Korrektur beim nächsten Abgleich gesendet. Würde der Code die Antwort unverändert übernehmen, wäre A12 wieder aufgerufen. Der [Test zum Rückgängigmachen](app/test/queue_sync_test.dart) deckt auch den Verlust einer Bestätigung ab.
+
+</details>
+
+#### Antwort nach einem Standortwechsel
+
+<details>
+<summary>Diagramm und Code anzeigen</summary>
+
+Eine Mitarbeiterin fragt in Mitte nach der Postabholung und wechselt während der Suche nach Nord. Auf dem Server darf die Sitzung weiterhin gültig sein. Trotzdem gehört die Antwort aus Mitte nicht in die Ansicht von Nord. Das folgende Diagramm zeigt die [Server-Demo](#praxisassistent-mit-quellen). [`AskHandbook`](app/lib/data/assistant_api.dart) ist der Funktionstyp des Flutter-Aufrufs.
+
+```mermaid
+sequenceDiagram
+  participant C as AssistantController
+  participant A as AskHandbook
+  participant R as AssistantRoute
+  participant H as PracticeAssistant
+  participant P as PostgreSQL
+  C->>A: Standort und Frage
+  A->>R: POST /api/assistant
+  R->>H: ask(text, site, manager)
+  H-->>R: Ergebnis
+  R->>P: Sitzung, Rolle und Standorte prüfen
+  P-->>R: Treffer oder leeres Ergebnis
+  alt Freigabe erloschen
+    R-->>A: 401
+    A-->>C: Fehler
+  else Freigabe gültig
+    R-->>A: 200
+    A-->>C: AssistantReply
+    alt Verlauf oder Sitzung gewechselt
+      C->>C: Antwort verwerfen
+    else Anfrage noch aktuell
+      C->>C: Verlauf aktualisieren
+    end
+  end
+```
+
+Nach dem Aufruf von `PracticeAssistant.ask` prüft die [Serverroute](backend/bin/assistant_route.dart) die Sitzung erneut. Die Parameter stammen aus der ursprünglichen Kontoabfrage.
+
+```sql
+SELECT 1 FROM demo_sessions s JOIN demo_accounts a USING(username)
+WHERE s.session_id=CAST(@id AS uuid) AND s.expires_at > now()
+  AND a.role=@role AND coalesce(a.site, 'both')=@scope
+```
+
+Eine abgelaufene oder gelöschte Sitzung, ein Rollenwechsel oder eine geänderte Standortfreigabe ergeben keinen Treffer. Die Route antwortet dann mit HTTP 401. Auch eine erfolgreiche Antwort passiert in Flutter noch die Prüfung des [AssistantController](app/lib/features/assistant/controller.dart).
+
+```dart
+if (!ref.mounted ||
+    run != _generation ||
+    !session.canAsk ||
+    !identical(session, ref.read(sessionProvider))) {
+  return;
+}
+state = [...history, (question: question, busy: false, reply: reply)];
+```
+
+`ref.mounted` prüft die Lebensdauer des Providers. Die Laufnummer verwirft Antworten nach dem Leeren des Verlaufs. `canAsk` berücksichtigt den Ablauf der Freigabe. `identical` verlangt genau das ursprüngliche Sitzungsobjekt. Selbst ein Wechsel von Mitte nach Nord und zurück erzeugt neue Objekte. Der [Test mit verzögerter Antwort](app/test/assistant_test.dart) prüft Standortwechsel, Leeren und Doppeltippen.
+
+</details>
+
 ### Tests und Messwerte
+
+Die [Präsentationstests](app/test/presentation_test.dart) durchlaufen alle fünf Stationen, vergleichen die Auszüge mit dem Handbuch und kontrollieren, dass der Reset die vorhandene Demo unverändert lässt. Der [Integrationstest](app/integration_test/reception_test.dart) wiederholt die Umbuchung und den Neustart in der Flutter-Engine. Ein [eigener Workflow](.github/workflows/diagrams.yml) rendert alle Mermaid-Diagramme dieser README als SVG.
 
 | Frage | Ergebnis oder Prüfmöglichkeit |
 |---|---|
@@ -283,6 +621,8 @@ Ab 720 logischen Pixeln Fensterbreite wechselt die Navigation an den linken Rand
 ```mermaid
 flowchart TD
   Login["Lokale Demo oder Anmeldung"] --> Access{"Zugang"}
+  Login --> Tour["Präsentation starten"]
+  Tour --> Memory["Fünf Stationen mit eigenen Demodaten"]
   Access -->|Servergast| Counts["Anonyme Ticketzahlen"]
   Access -->|Praxiskonto oder lokale Demo| Home["Praxisübersicht"]
   Home --> Patients["Kartei"]
@@ -392,7 +732,7 @@ flowchart TD
 
 ### Agenten und Dokumentation
 
-Die [Session-Logs](session-logs/) dokumentieren Aufträge, Entscheidungen und offene Prüfungen als bereinigte Zusammenfassungen. [Sitzung 10](session-logs/2026-12-12-10.md) zeigt den automatisierten Test mit lokalem Sprachmodell und die Prüfung der Quellen. [Sitzung 09](session-logs/2026-12-12-09.md) dokumentiert die Anmeldung, die Zugriffsprüfung und den Abgleich der Codeausschnitte. [Sitzung 07](session-logs/2026-12-12-07.md) beschreibt den Offline-Abgleich der Tickets. [Sitzung 08](session-logs/2026-12-12-08.md) zeigt, wie die konkurrierenden Buchungen getestet wurden. Ein Beispiel für parallele Arbeit ist [Sitzung 04](session-logs/2026-12-12-04.md) mit einem koordinierenden Agenten und fünf spezialisierten Agenten. Die ursprüngliche Planung beschreibt 25 mögliche Rollen. Die tatsächliche Besetzung steht im jeweiligen Protokoll.
+Die [Session-Logs](session-logs/) dokumentieren Aufträge, Entscheidungen und offene Prüfungen als bereinigte Zusammenfassungen. [Sitzung 11](session-logs/2026-12-12-11.md) beschreibt den Präsentationsmodus und die Prüfung der UML-Diagramme. [Sitzung 10](session-logs/2026-12-12-10.md) zeigt den automatisierten Test mit lokalem Sprachmodell und die Prüfung der Quellen. [Sitzung 09](session-logs/2026-12-12-09.md) dokumentiert die Anmeldung, die Zugriffsprüfung und den Abgleich der Codeausschnitte. [Sitzung 07](session-logs/2026-12-12-07.md) beschreibt den Offline-Abgleich der Tickets. [Sitzung 08](session-logs/2026-12-12-08.md) zeigt, wie die konkurrierenden Buchungen getestet wurden. Ein Beispiel für parallele Arbeit ist [Sitzung 04](session-logs/2026-12-12-04.md) mit einem koordinierenden Agenten und fünf spezialisierten Agenten. Die ursprüngliche Planung beschreibt 25 mögliche Rollen. Die tatsächliche Besetzung steht im jeweiligen Protokoll.
 
 <details>
 <summary>Ursprünglicher Plan · 25 Rollen und gemeinsame Prüfung</summary>
@@ -430,6 +770,20 @@ Für den Projektcode wurde keine Weiterverbreitungslizenz erteilt. Das App-Icon 
 Start with the [local Flutter app](#getting-started). The [server demo](#sign-in-and-roles) adds sign-in, site permissions and synchronization through Serverpod and PostgreSQL. The [practice assistant](#practice-assistant-with-sources) answers questions using the selected site’s fictional handbook. The [code excerpts](#key-code-excerpts) show how Flutter, Riverpod and Drift work together.
 
 This independent application project does not describe verified internal procedures at Medic-Center. **Use fictional data only.** SQLite files are unencrypted. The local demo lets you choose a role freely. The app is unsuitable for clinical use. The walkthrough keeps the German labels shown in the app.
+
+### Presentation mode
+
+Select **Präsentation starten** on the sign-in screen. The tour works without an account, server or language model. **Station wählen** takes you straight to any of the five stops. For a quick introduction, try **Termin** alongside the [UML sequence diagram](#one-appointment-with-two-request-ids).
+
+| Station | Try it | What to look for |
+|---|---|---|
+| Warteliste | Call A12 and undo the call | The waiting count drops from two to one and returns to two. |
+| Termin | Tap **09:00 vormerken**, then **09:30 anfragen** | The simulated service reports the first slot as taken. The replacement stays linked to profile #1. |
+| Team | Assign “Tagesplan prüfen” to Nora Demo and complete it | Both the assignment and status remain visible when you return. |
+| Handbuch | Expand the source for Mitte and switch to Nord | Two prepared [handbook excerpts](backend/knowledge/handbook.json) show different collection times. This step makes no model call. |
+| Messwerte | Expand the development history and database timings | The screen shows [elapsed time to PR 7](benchmarks/HISTORY.md), the [scroll comparison](session-logs/2026-12-12-06.md#erster-scrollvergleich) and [PR 13 measurements](https://github.com/jonasermert/medi-center-arbeitsprobe/actions/runs/48969632385/job/150617245209). |
+
+Confirm **Rundgang zurücksetzen** to start with fresh sample data. **Beenden** or closing the tour returns you to sign-in. The first three stations run the usual application logic with their own in-memory databases. The [standalone demo](#walkthrough) keeps its saved data.
 
 ### Walkthrough
 
@@ -539,6 +893,8 @@ Bookings made without sync remain **Nur lokal**. For future appointments retaine
 The demo uses Nürnberg wall time. Set both test devices to **Europe/Berlin**. Reservation requests send the site, time slot, action and an opaque random ID. Other devices only see occupied slots. See the [two-desk booking demo](backend/README.md#appointment-demo).
 
 ### Key code excerpts
+
+**Programming is my passion.** What I enjoy most about MediFlow is working out what happens when two things happen almost simultaneously. A receptionist cancels an appointment while its confirmation is still in flight. Which database row may change now? When developing with AI, I use counterexamples like this to challenge designs and turn assumptions into tests. [UML and code](#uml-and-code) follows this case down to the SQL condition that decides the outcome.
 
 A receptionist in Nord opens a profile, books a slot and calls a ticket. What happens on the device, and which decisions belong to the server? Each excerpt below comes from the linked source. [A Dart script](tool/check_readme.dart) checks both translations against the source files on every pull request.
 
@@ -668,7 +1024,327 @@ Each site can confirm a slot once. Cancellation frees it. Keeping the original r
 
 </details>
 
+### UML and code
+
+**What happens after a tap on “09:00 vormerken”?** The class diagram shows how the app selects an implementation. Read the sequence diagrams from top to bottom. The state diagram shows which responses can still change an appointment. The names match the Dart code.
+
+| Question | UML |
+|---|---|
+| [Which parts of the app run in the presentation?](#one-interface-for-the-tour-and-the-server-demo) | Class diagram |
+| [What stays the same when moving from 09:00 to 09:30?](#one-appointment-with-two-request-ids) | Sequence diagram |
+| [Can a late confirmation undo a cancellation?](#cancellation-and-late-confirmation) | State diagram |
+| [Which status does the queue keep?](#undo-during-an-upload) | Sequence diagram |
+| [Who should see a delayed assistant reply?](#reply-after-a-site-change) | Sequence diagram |
+
+#### One interface for the tour and the server demo
+
+I want the booking conflict to be reproducible every time I give the tour. Switching implementations of [`ReservationApi`](app/lib/data/reservation_api.dart) makes that possible. In the server demo, `ServerpodReservations` talks to the backend over HTTP. In the tour, `TourReservations` replies on the device.
+
+```mermaid
+classDiagram
+  class ReservationApi {
+    <<interface>>
+    +occupied(DateTime day)
+    +submit(ReservationRequest request)
+  }
+  class TourReservations {
+    +DateTime first
+    +DateTime replacement
+    +submit(ReservationRequest request)
+  }
+  class ServerpodReservations {
+    +submit(ReservationRequest request)
+  }
+  class ReservationSync {
+    +changed()
+    +run()
+  }
+  class Practice
+  ReservationApi <|.. TourReservations
+  ReservationApi <|.. ServerpodReservations
+  ReservationSync ..> ReservationApi : submit
+  ReservationSync ..> Practice : applyReservation
+```
+
+Dashed arrows with hollow triangles point from the implementations to their interface. [`ReservationSync`](app/lib/data/reservation_sync.dart) depends on that interface. It reads outstanding requests from `Practice` and writes the result using the `ReservationStore` Dart extension.
+
+[The tour](app/lib/features/presentation/run.dart) gets its own Riverpod container.
+
+```dart
+ProviderContainer createTourDesk(TourReservations reservations) {
+  return ProviderContainer(
+    overrides: [
+      sessionProvider.overrideWith(_TourSession.new),
+      serverModeProvider.overrideWithValue(false),
+      ticketApiProvider.overrideWithValue(null),
+      reservationApiProvider.overrideWithValue(reservations),
+    ],
+  );
+}
+```
+
+The key detail is the absence of a parent container. [App startup](app/lib/main.dart) replaces the [in-memory databases](app/lib/data/practice.dart) with local files. The tour inherits none of those overrides. It starts with the reception role on the first read. A [reset](app/lib/features/presentation/screen.dart) changes the widget key. Flutter removes the old state and `dispose()` releases the container and its databases.
+
+<details>
+<summary>How can I reproduce one specific conflict?</summary>
+
+[TourReservations.submit](app/lib/features/presentation/run.dart) recognizes two slots on the following day. An unexpected request raises an error.
+
+```dart
+@override
+Future<ReservationReply> submit(ReservationRequest request) async {
+  if (request.site != 'center' || request.cancel) {
+    throw StateError('Unerwartete Aktion im Rundgang');
+  }
+  _taken.add(request.slot);
+  if (request.slot == slotKey(first)) return ReservationReply.conflict;
+  if (request.slot == slotKey(replacement)) return ReservationReply.confirmed;
+  throw StateError('Unbekannte Zeit im Rundgang');
+}
+```
+
+The first request returns a conflict and the second one receives confirmation. This keeps the scenario available offline. The separate [PostgreSQL concurrency test](backend/tool/check_reservations.sh) checks whether two real clients can secure the same slot.
+
+</details>
+
+#### One appointment with two request IDs
+
+**A and B are separate requests for the same local row.** The [booking widget](app/lib/features/presentation/cases.dart) passes the profile ID when saving the first request. The second call only needs the existing appointment and its replacement time. The diagram omits widget updates.
+
+```mermaid
+sequenceDiagram
+  participant UI as BookingCase
+  participant W as Workspace
+  participant D as Practice
+  participant S as ReservationSync
+  participant A as ReservationApi
+  UI->>W: book(09:00)
+  W->>D: createAppointment()
+  D-->>W: saved (pending)
+  W->>S: changed()
+  S->>D: reservationRequests()
+  D-->>S: A · 09:00
+  S->>A: submit(A)
+  A-->>S: conflict
+  S->>D: applyReservation(A, conflict)
+  opt Alternative selected
+    UI->>W: retryBooking(09:30)
+    W->>D: retryAppointment()
+    D-->>W: saved (pending)
+    W->>S: changed()
+    S->>D: reservationRequests()
+    D-->>S: B · 09:30
+    S->>A: submit(B)
+    A-->>S: confirmed
+    S->>D: applyReservation(B, confirmed)
+  end
+```
+
+[Workspace.book](app/lib/data/workspace.dart) reports whether SQLite saved the request. A return value of `true` answers “Has my request been saved?” Confirmation comes through `ReservationSync`.
+
+```dart
+void _refreshBookings() {
+  if (!ref.mounted) return;
+  ref.invalidate(appointmentsProvider);
+  ref.invalidate(dayAvailabilityProvider);
+  ref.read(reservationSyncProvider.notifier).changed();
+}
+
+Future<bool> book(String title, DateTime start, {int? patientId}) async {
+  final saved = await _db.createAppointment(
+    _title(title),
+    start,
+    patientId: patientId,
+    sync: ref.read(reservationApiProvider) != null,
+  );
+  if (saved) _refreshBookings();
+  return saved;
+}
+```
+
+Only a successful write calls `invalidate` to mark the appointment list and availability as stale. Riverpod reloads the data being watched. `changed()` schedules synchronization. If the worker is already busy, it arranges another pass.
+
+[The SQL for a replacement slot](app/lib/data/reservation_store.dart) shows which columns change on the second attempt.
+
+```sql
+UPDATE appointments SET start=?, booking_state='pending',
+  request_id=lower(hex(randomblob(16))), requested_slot=?
+WHERE id=? AND booking_state=? AND start=?
+  AND NOT EXISTS(SELECT 1 FROM appointments WHERE start=? AND id<>?)
+```
+
+`id`, `title` and `patient_id` stay intact. SQLite generates a new request ID from 16 random bytes for the replacement slot. Checking the previous time and status prevents a stale view from moving an appointment that has since changed. `NOT EXISTS` checks availability on this device. The [unique index on the server](backend/db/002-reservations.sql) arbitrates between devices.
+
+#### Cancellation and late confirmation
+
+<details>
+<summary>Show diagram and code</summary>
+
+During server sync the device keeps the slot occupied while its status is `cancelling`. The initial arrows represent row creation and the end points represent deletion. Appointments in `local`, `conflict` or `expired` can be removed locally.
+
+```mermaid
+stateDiagram-v2
+  [*] --> local : no API
+  [*] --> pending : API available
+  local --> pending : submit
+  pending --> confirmed : accepted
+  pending --> conflict : taken or cancelled
+  pending --> expired : time elapsed
+  conflict --> pending : new slot
+  expired --> pending : new slot
+  pending --> cancelling : cancel
+  confirmed --> cancelling : cancel
+  cancelling --> cancelling : late reply ignored
+  cancelling --> [*] : cancellation acknowledged
+  local --> [*] : delete
+  conflict --> [*] : discard
+  expired --> [*] : discard
+```
+
+The booking response can arrive after the receptionist has tapped **Absagen**. [`applyReservation`](app/lib/data/reservation_store.dart) therefore checks both the request ID and the current state at write time.
+
+```dart
+if (request.cancel) {
+  if (reply != ReservationReply.cancelled) throw const FormatException();
+  await customStatement(
+    "DELETE FROM appointments WHERE request_id=? AND booking_state='cancelling'",
+    [request.id],
+  );
+  return;
+}
+final status = switch (reply) {
+  ReservationReply.confirmed => BookingStatus.confirmed,
+  ReservationReply.expired => BookingStatus.expired,
+  ReservationReply.conflict ||
+  ReservationReply.cancelled => BookingStatus.conflict,
+};
+await customStatement(
+  "UPDATE appointments SET booking_state=? WHERE request_id=? AND booking_state='pending'",
+  [status.name, request.id],
+);
+```
+
+A late confirmation for A cannot find the ID after a move to B. If the receptionist has already cancelled A, its ID still matches but the row is no longer `pending`. Only an acknowledged cancellation removes the row. The [reservation test](app/test/reservations_test.dart) reopens the database and replays this sequence.
+
+</details>
+
+#### Undo during an upload
+
+<details>
+<summary>Show diagram and code</summary>
+
+In the server demo, the call for A12 is in flight when the receptionist undoes it. The acknowledgement still refers to the first tap. [QueueController](app/lib/features/waiting_room/queue.dart) stores the ticket code and previous state in a Dart record.
+
+```dart
+Future<void> undo() async {
+  final previous = _previous;
+  if (previous != null) await _write(previous.$1, previous.$2, null);
+}
+```
+
+`previous.$1` is the code and `previous.$2` is the previous state. Both follow the same write path as the initial call. Passing `null` consumes the single undo step. In the diagram, v0 is the version before the first upload.
+
+```mermaid
+sequenceDiagram
+  participant C as QueueController
+  participant D as Practice
+  participant S as QueueSync
+  participant A as TicketApi
+  C->>D: setStage(A12, called)
+  C->>S: changed()
+  S->>A: fetch(center)
+  A-->>S: waiting · v0
+  S->>D: mergeTickets(snapshot)
+  S->>D: ticketRecords()
+  D-->>S: called · v0
+  S->>A: write(called, v0)
+  C->>D: Undo · setStage(A12, waiting)
+  C->>S: changed()
+  A-->>S: called · v1
+  S->>D: mergeTickets(reply, sent)
+  D->>D: keep waiting · v1 · pending
+  Note over S,A: Next sync after a fresh read
+  S->>A: write(waiting, v1)
+  A-->>S: waiting · v2
+  S->>D: mergeTickets(reply, sent)
+```
+
+[`QueueSync`](app/lib/features/waiting_room/sync.dart) passes both the sent value and the response to [`mergeTickets`](app/lib/data/ticket_store.dart). This branch runs when the server confirms the exact state that was sent and the local state has since changed.
+
+```dart
+// A newer local edit (including undo) still needs its own upload.
+await _saveTicket((
+  code: local.code,
+  stage: local.stage,
+  version: remote.version,
+), pending: true);
+```
+
+The local state stays `waiting`. Its version advances to 1. Setting `pending: true` sends the correction on the next pass. Copying the whole response would put A12 back in the called state. The [undo test](app/test/queue_sync_test.dart) also covers a lost acknowledgement.
+
+</details>
+
+#### Reply after a site change
+
+<details>
+<summary>Show diagram and code</summary>
+
+A staff member asks about mail collection in Mitte and switches to Nord during the lookup. The server session can still be valid. The answer for Mitte still belongs to the old view. This diagram covers the [server demo](#practice-assistant-with-sources). [`AskHandbook`](app/lib/data/assistant_api.dart) is the function type used by Flutter.
+
+```mermaid
+sequenceDiagram
+  participant C as AssistantController
+  participant A as AskHandbook
+  participant R as AssistantRoute
+  participant H as PracticeAssistant
+  participant P as PostgreSQL
+  C->>A: Site and question
+  A->>R: POST /api/assistant
+  R->>H: ask(text, site, manager)
+  H-->>R: Result
+  R->>P: Check session, role and sites
+  P-->>R: Match or empty result
+  alt Access expired
+    R-->>A: 401
+    A-->>C: Error
+  else Access valid
+    R-->>A: 200
+    A-->>C: AssistantReply
+    alt History or session changed
+      C->>C: Discard reply
+    else Request still current
+      C->>C: Update history
+    end
+  end
+```
+
+After `PracticeAssistant.ask` returns, the [server route](backend/bin/assistant_route.dart) checks the session again. The parameters come from the original account lookup.
+
+```sql
+SELECT 1 FROM demo_sessions s JOIN demo_accounts a USING(username)
+WHERE s.session_id=CAST(@id AS uuid) AND s.expires_at > now()
+  AND a.role=@role AND coalesce(a.site, 'both')=@scope
+```
+
+An expired or deleted session, a role change or a change of site permissions yields no match. The route then returns HTTP 401. Even a successful response goes through one more check in Flutter’s [AssistantController](app/lib/features/assistant/controller.dart).
+
+```dart
+if (!ref.mounted ||
+    run != _generation ||
+    !session.canAsk ||
+    !identical(session, ref.read(sessionProvider))) {
+  return;
+}
+state = [...history, (question: question, busy: false, reply: reply)];
+```
+
+`ref.mounted` checks whether the provider is still alive. The generation counter discards replies after the user clears the conversation. `canAsk` accounts for access expiry. `identical` requires the original session object. Even switching from Mitte to Nord and back creates new objects. The [delayed response test](app/test/assistant_test.dart) covers site changes, clearing and double taps.
+
+</details>
+
 ### Tests and benchmarks
+
+The [presentation tests](app/test/presentation_test.dart) cover all five stations, compare the excerpts with the handbook and verify that a reset leaves existing demo data intact. The [integration test](app/integration_test/reception_test.dart) repeats the booking change and reset in the Flutter engine. A [dedicated workflow](.github/workflows/diagrams.yml) renders every Mermaid diagram in this README as SVG.
 
 | Question | Evidence |
 |---|---|
@@ -689,6 +1365,8 @@ At a window width of 720 logical pixels the navigation bar moves to the left. Th
 ```mermaid
 flowchart TD
   Login["Local demo or sign-in"] --> Access{"Access"}
+  Login --> Tour["Start presentation"]
+  Tour --> Memory["Five stations with separate sample data"]
   Access -->|Server guest| Counts["Anonymous ticket counts"]
   Access -->|Staff or local demo| Home["Practice dashboard"]
   Home --> Patients["Directory"]
@@ -798,7 +1476,7 @@ flowchart TD
 
 ### Agents and documentation
 
-The [session logs](session-logs/) contain sanitized summaries of assignments, decisions and outstanding checks. [Session 10](session-logs/2026-12-12-10.md) covers the local model test and source verification. [Session 09](session-logs/2026-12-12-09.md) documents sign-in, access checks and verification of code excerpts. [Session 07](session-logs/2026-12-12-07.md) covers offline ticket sync. [Session 08](session-logs/2026-12-12-08.md) documents the concurrent booking tests. [Session 04](session-logs/2026-12-12-04.md) illustrates parallel work with one coordinator and five specialist agents. The original plan describes 25 possible roles. Each session record identifies the actual participants.
+The [session logs](session-logs/) contain sanitized summaries of assignments, decisions and outstanding checks. [Session 11](session-logs/2026-12-12-11.md) covers the presentation and UML checks. [Session 10](session-logs/2026-12-12-10.md) covers the local model test and source verification. [Session 09](session-logs/2026-12-12-09.md) documents sign-in, access checks and verification of code excerpts. [Session 07](session-logs/2026-12-12-07.md) covers offline ticket sync. [Session 08](session-logs/2026-12-12-08.md) documents the concurrent booking tests. [Session 04](session-logs/2026-12-12-04.md) illustrates parallel work with one coordinator and five specialist agents. The original plan describes 25 possible roles. Each session record identifies the actual participants.
 
 <details>
 <summary>Original plan · 25 roles and shared review</summary>

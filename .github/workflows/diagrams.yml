@@ -1,0 +1,30 @@
+name: README diagrams
+on:
+  pull_request:
+    paths:
+      - README.md
+      - .github/workflows/diagrams.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Render every Mermaid and UML diagram offline
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          cp README.md "$work/README.md"
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp -v "$work:/data" \
+            ghcr.io/mermaid-js/mermaid-cli/mermaid-cli:11.12.0 \
+            -i /data/README.md -o /data/checked.md
+          expected=$(grep -c '^```mermaid$' README.md)
+          actual=$(find "$work" -name '*.svg' -type f -size +0c | wc -l)
+          test "$actual" -eq "$expected"
+          echo "Rendered $actual diagrams."
