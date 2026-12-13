@@ -2,7 +2,9 @@
 
 ## Inhaltsverzeichnis
 
-**[Deutsch](#deutsch)** · **[English](#english)**
+**[Deutsch](#deutsch)** · [Demo in zwei Minuten](#präsentationsmodus) · [Testfälle](#testfälle-und-ergebnisse) · [Session-Logs](session-logs/) · [Abschlussprüfung](session-logs/2026-12-13-43.md)
+
+**[English](#english)** · [Two-minute demo](#presentation-mode) · [Test cases](#test-cases-and-results) · [Session logs](session-logs/) · [Final review in German](session-logs/2026-12-13-43.md)
 
 <details open>
 <summary><strong>Deutsch · Kapitelübersicht</strong></summary>
@@ -102,7 +104,9 @@
 
 **MediFlow ist meine Flutter-Arbeitsprobe für die Bewerbung beim Medic-Center Nürnberg.** Zwei Empfangsplätze wollen denselben Termin buchen. Während einer davon offline ist, vergibt der andere den letzten freien Platz. MediFlow hält beide Anfragen fest, zeigt den Konflikt nach dem Abgleich und bietet eine Ersatzzeit an. Dabei bleiben Titel und Profil auf dem jeweiligen Gerät.
 
-Für einen ersten Eindruck genügt die [lokale Flutter-App](#installation). Die [Server-Demo](#anmeldung-und-rollen) ergänzt Anmeldung, Standortrechte und den Abgleich über Serverpod und PostgreSQL. Der [Praxisassistent](#praxisassistent-mit-quellen) beantwortet Fragen aus dem fiktiven Handbuch des gewählten Standorts. Die [Codebeispiele](#wichtige-codefragmente) zeigen, wie Flutter, Riverpod und Drift zusammenspielen.
+**Zum Einstieg** öffne die [lokale Flutter-App](#installation) und wähle **Präsentation starten → Station wählen → Termin**. Der Rundgang simuliert die Serverantworten. Ohne Installation zeigen zwei Aufnahmen den [Konflikt um 09:00 Uhr](docs/screenshots/booking-conflict.png) und die [Bestätigung für 09:30 Uhr](docs/screenshots/booking-confirmed.png).
+
+Für den Test mit zwei Geräten gibt es eine [Anleitung zur Doppelbuchung](backend/README.md#appointment-demo). Die [Server-Demo](#anmeldung-und-rollen) ergänzt Anmeldung, Standortrechte und den Abgleich über Serverpod und PostgreSQL. Der [Praxisassistent](#praxisassistent-mit-quellen) beantwortet Fragen aus dem fiktiven Handbuch des gewählten Standorts. Die [Codebeispiele](#wichtige-codefragmente) zeigen, wie Flutter, Riverpod und Drift zusammenspielen.
 
 Die Demo ist ein eigenständiges Bewerbungsprojekt. Sie bildet keine bestätigten internen Abläufe des Medic-Centers ab. **Bitte ausschließlich erfundene Daten verwenden.** Die SQLite-Dateien sind unverschlüsselt. In der lokalen Demo wird die Rolle frei gewählt. Die App ist für den klinischen Einsatz ungeeignet.
 
@@ -279,7 +283,9 @@ Die letzte Reihe zeigt drei getrennte Ziele. **Termin planen** im Profil überni
 
 Der Benchmark verwendet Flutter 3.50.3. Die Oberfläche nutzt Jonas Theme im hellen oder dunklen Systemmodus. Für Android brauchst du das Flutter-SDK und einen Emulator oder ein Smartphone. Für den iOS-Simulator benötigst du macOS und Xcode. Die nativen Projektdateien sind enthalten. Für ein physisches iPhone richtest du die Signierung in Xcode ein.
 
-Öffne in IntelliJ IDEA mit Flutter-Plugin den Ordner [app](app/) oder starte im Repository-Stamm mit folgenden Befehlen.
+Klone das gesamte Repository. Git lädt beim ersten Paketabruf auch [Jonas Theme](#jonas-theme-einbinden). Öffne in IntelliJ IDEA mit Flutter-Plugin den Ordner [app](app/) und starte [lib/main.dart](app/lib/main.dart). Lass den Ordner [backend](backend/) neben `app/` liegen, denn die Präsentationstests vergleichen ihre Beispiele mit dem Handbuch. Docker ist dafür nicht erforderlich.
+
+Alternativ im Repository-Stamm ausführen.
 
 ```sh
 cd app
@@ -1284,7 +1290,9 @@ Für den Projektcode wurde keine Weiterverbreitungslizenz erteilt. Das App-Icon 
 
 **MediFlow is my Flutter work sample for Medic-Center Nürnberg.** Two reception desks try to book the same slot. While one is offline, the other secures the last opening. MediFlow saves both requests, shows the conflict after sync and offers a replacement time. Each device keeps the booking title and profile locally.
 
-Start with the [local Flutter app](#getting-started). The [server demo](#sign-in-and-roles) adds sign-in, site permissions and synchronization through Serverpod and PostgreSQL. The [practice assistant](#practice-assistant-with-sources) answers questions using the selected site’s fictional handbook. The [code excerpts](#key-code-excerpts) show how Flutter, Riverpod and Drift work together.
+**To try it**, open the [local Flutter app](#getting-started) and select **Präsentation starten → Station wählen → Termin**. The tour simulates server responses. Without installing the app, you can compare the [09:00 conflict](docs/screenshots/booking-conflict.png) with the [09:30 confirmation](docs/screenshots/booking-confirmed.png).
+
+For a test on two devices, follow the [appointment demo](backend/README.md#appointment-demo). The [server demo](#sign-in-and-roles) adds sign-in, site permissions and synchronization through Serverpod and PostgreSQL. The [practice assistant](#practice-assistant-with-sources) answers questions using the selected site’s fictional handbook. The [code excerpts](#key-code-excerpts) show how Flutter, Riverpod and Drift work together.
 
 This independent application project does not describe verified internal procedures at Medic-Center. **Use fictional data only.** SQLite files are unencrypted. The local demo lets you choose a role freely. The app is unsuitable for clinical use. The walkthrough keeps the German labels shown in the app.
 
@@ -1455,7 +1463,9 @@ The last row shows three separate destinations. **Termin planen** on a profile k
 
 The benchmark uses Flutter 3.50.3. The UI uses Jonas Theme and follows the system light or dark mode. For Android, install the Flutter SDK and use an emulator or a phone. An iOS simulator requires macOS and Xcode. Android and iOS runners are included. Configure signing in Xcode for a physical iPhone.
 
-Open [app](app/) in IntelliJ IDEA with the Flutter plugin or run these commands from the repository root.
+Clone the entire repository. Git also fetches [Jonas Theme](#integrating-jonas-theme) during package setup. Open [app](app/) in IntelliJ IDEA with the Flutter plugin and run [lib/main.dart](app/lib/main.dart). Keep [backend](backend/) next to `app/` because the presentation tests compare their examples with the handbook. These tests run without Docker.
+
+Alternatively, run these commands from the repository root.
 
 ```sh
 cd app
