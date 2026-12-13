@@ -15,6 +15,7 @@
 | [Digitale Schichtübergabe](#digitale-schichtübergabe) | [Shift handover](#shift-handover) |
 | [Termine reservieren](#termine-reservieren) | [Appointment reservations](#appointment-reservations) |
 | [Praxiszeit und Testmatrix](#praxiszeit-und-testmatrix) | [Practice time and test matrix](#practice-time-and-test-matrix) |
+| [Datenbanken](#datenbanken) | [Databases](#databases) |
 | [Wichtige Codefragmente](#wichtige-codefragmente) | [Key code excerpts](#key-code-excerpts) |
 | [Jonas Theme einbinden](#jonas-theme-einbinden) | [Integrating Jonas Theme](#integrating-jonas-theme) |
 | [UML und Code](#uml-und-code) | [UML and code](#uml-and-code) |
@@ -390,6 +391,107 @@ Lokal sind je Mitarbeitendem 30 oder 60 Minuten möglich, auch als Serie. Bei Se
 | Gerät im Ausland | Kalenderdatum, Zeitfenster und übertragener Buchungsschlüssel bleiben unabhängig von der Gerätezeitzone gleich. |
 
 Die [vollständige Testmatrix](docs/booking-time.md) enthält konkrete UTC-Zeitpunkte, Grenzfälle und den lokalen Testbefehl. Die [CI](.github/workflows/flutter.yml) führt die Tests in UTC, Berlin, Los Angeles und Tokio aus.
+
+### Datenbanken
+
+**Wie kann der Empfang in Mitte einen Besuch auf zwei Geräten sehen, obwohl das Profil auf dem ersten Gerät bleibt?** Beim Check-in erhält der Besuch eine eigene zufällige ID. Die App speichert die Verknüpfung zum Profil in SQLite. In der Server-Demo erkennen die Geräte denselben Besuch an der Kombination aus Standort und Besuchs-ID.
+
+| Aufgabe | SQLite auf dem Gerät | PostgreSQL im Backend |
+|---|---|---|
+| Besuch aufrufen | `visits` mit optionalem Profil und Termin | `demo_visits` mit dem Schlüssel `(site, id)` |
+| Termin reservieren | `appointments` mit Titel, Profil und ggf. Anfrage-ID | `demo_reservations` mit `request_id`, Standort, Zeitfenster und Ergebnis |
+| Beispielticket ändern | `tickets` mit Ticketcode und ausstehenden Änderungen | `demo_tickets` mit dem Schlüssel `(site, code)` und einer Version |
+| Schicht übergeben | `handovers` mit Notiz, Momentaufnahme und Bestätigung | Die Übergabe bleibt auf dem Empfangsgerät. |
+
+#### SQLite und Drift beim Check-in
+
+[Practice.open](app/lib/data/practice.dart) öffnet je Standort und Betriebsart eine eigene SQLite-Datei. In Mitte nutzt die lokale Demo `mediflow_demo.sqlite` und die Server-Demo `mediflow.sqlite`. In Nord kommt vor der Dateiendung `_north` hinzu. Die [Präsentation](app/lib/features/presentation/run.dart) arbeitet im Arbeitsspeicher. Die Dateien auf dem Gerät sind unverschlüsselt. Verwende nur erfundene Daten.
+
+![ER-Diagramm von SQLite. Termine können einem Profil und einem Teammitglied zugeordnet sein. Besuche können auf ein Profil und einen Termin verweisen.](docs/uml/sqlite-de.svg)
+
+[Mermaid-Quelle](docs/uml/sqlite-de.mmd) · [Tabellen und Migrationen](app/lib/data/practice.dart)
+
+Beide ER-Diagramme zeigen ausgewählte Spalten. **PK** steht für Primärschlüssel, **FK** für Fremdschlüssel und **UK** für einen weiteren eindeutigen Schlüssel. Ein Kreis erlaubt null Zuordnungen, ein Strich steht für eine und der Krähenfuß für viele.
+
+Ein Spontanbesuch hat keine `appointment_id`. Bei einem Besuch mit Termin prüft [checkIn](app/lib/data/visits.dart), ob der Termin heute zum gewählten Profil gehört. Drift setzt den Terminstatus auf `arrived` und legt den Besuch in derselben Transaktion an. Schlägt das Einfügen fehl, nimmt SQLite auch die Statusänderung zurück.
+
+```dart
+await customStatement(
+  'INSERT INTO visits(patient_id,appointment_id,area,arrived) VALUES(?,?,?,?)',
+  [patient, appointment, area.name, now.millisecondsSinceEpoch],
+);
+```
+
+Die vier Fragezeichen binden die Werte in der Reihenfolge der Liste. `arrived` enthält hier den Ankunftszeitpunkt in Millisekunden seit der Unix-Epoche. Der Besuch beginnt mit `stage = 'waiting'`. Ein [partieller eindeutiger Index](app/lib/data/practice.dart) schützt vor einem doppelten Check-in.
+
+```sql
+CREATE UNIQUE INDEX active_patient ON visits(patient_id)
+WHERE stage IN ('waiting','called','treating')
+```
+
+Für dieselbe Profil-ID darf nur ein Besuch gleichzeitig warten, aufgerufen sein oder behandelt werden. Nach einer Rücknahme (`voided`) bleibt der alte Besuch gespeichert und ein neuer Check-in ist möglich. Der [Check-in-Test](app/test/visits_test.dart) spielt genau diesen Fall durch.
+
+#### Welche Daten verlassen das Gerät?
+
+Die Funktion [visitPayload](app/lib/data/visit_sync.dart) stellt die acht Felder für den Abgleich zusammen.
+
+```dart
+Map<String, Object> visitPayload(Site site, Visit v) => {
+  'site': site.name,
+  'id': v.id,
+  'stage': v.stage.name,
+  'area': v.area.name,
+  'arrived': v.arrived.millisecondsSinceEpoch,
+  'priority': v.priority,
+  'calls': v.calls,
+  'revision': v.revision,
+};
+```
+
+Wenn ein zweites Gerät diesen Besuch erstmals übernimmt, bleiben `patient_id` und `appointment_id` dort leer. Eine zufällig identische lokale Profilnummer würde sonst zwei verschiedene Personen verbinden. Die lokale `version` schützt vor Änderungen aus einer veralteten Ansicht. Die `revision` beschreibt den zuletzt bekannten Serverstand.
+
+#### PostgreSQL und Serverpod
+
+![ER-Diagramm von PostgreSQL. Jede Sitzung gehört über username genau einem Konto. Ein Konto kann mehrere Sitzungen besitzen.](docs/uml/postgres-de.svg)
+
+[Mermaid-Quelle](docs/uml/postgres-de.mmd) · [Konten und Sitzungen](backend/db/003-accounts.sql) · [Kontoverwaltung](backend/db/004-account-management.sql)
+
+Bevor ein Gerät Besuche für Mitte lesen darf, prüft [Serverpod](backend/bin/access.dart) die Sitzung, das aktive Konto und dessen Rechte. Die [SQL-Migration](backend/db/003-accounts.sql) verknüpft jede Sitzung über `username` mit genau einem Konto.
+
+```sql
+CREATE TABLE IF NOT EXISTS demo_sessions (
+  token_hash bytea PRIMARY KEY,
+  username text NOT NULL REFERENCES demo_accounts(username) ON DELETE CASCADE,
+  expires_at timestamptz NOT NULL DEFAULT (now() + interval '30 minutes')
+);
+```
+
+Die Sitzung läuft standardmäßig nach 30 Minuten ab. Beim Löschen des Kontos entfernt PostgreSQL durch `ON DELETE CASCADE` auch dessen Sitzungen. Dieselbe Migration ergänzt anschließend `session_id` als eindeutige UUID. Der Standort in [demo_visits](backend/db/005-visits.sql) dient der Zugriffskontrolle und ist Teil des Besuchsschlüssels. Er ist kein Fremdschlüssel auf ein Konto.
+
+#### Zwei Geräte ändern denselben Besuch
+
+Beide Geräte kennen Revision 1. Gerät A ruft den Besuch auf. Gerät B versucht mit der alten Revision, den Check-in zurückzunehmen. Die [Besuchsroute](backend/bin/visits_route.dart) bindet die mit `@` markierten Parameter über `pg.Sql.named` und prüft die Revision direkt beim Schreiben.
+
+```sql
+UPDATE demo_visits SET area=@area,stage=@stage,priority=@priority,calls=@calls,revision=revision+1
+WHERE site=@site AND id=@id AND revision=@revision AND arrived=@arrived AND calls<=@calls
+AND (stage='waiting' OR (stage='called' AND @stage IN ('called','treating','done','absent'))
+OR (stage='treating' AND @stage IN ('treating','done')))
+RETURNING *
+```
+
+Gerät A erhält durch `RETURNING` den Stand mit Revision 2. Die Änderung von B trifft keine Zeile mehr. Auch der Status schützt den Besuch, denn eine Rücknahme ist nur im Wartezustand zulässig. Die [Route](backend/bin/visits_route.dart) liest den aktuellen Besuch erneut und unterscheidet zwei Fälle.
+
+```dart
+final replay = supplied.keys.every(
+  (key) => key == 'revision' || supplied[key] == row[key],
+);
+return _json(replay ? 200 : 409, row);
+```
+
+Eine Wiederholung mit denselben Nutzdaten erhält **HTTP 200**, etwa wenn die erste Antwort verloren ging. Die abweichende Rücknahme von B erhält **HTTP 409**. Der Empfang kann beide Fassungen vergleichen. Der [Server-Test](backend/tool/check_visits.sh) prüft Wiederholung, Konflikt und Standortgrenzen.
+
+**Schemaänderungen prüfen.** Das aktuelle Drift-Schema hat Version 13. Version 12 führte Besuche ein, Version 13 ergänzte die Übergaben. Die Tests für [Besuche](app/test/visits_test.dart) und [Übergaben](app/test/handover_test.dart) öffnen ältere Dateien, führen das Upgrade aus und lesen nach erneutem Öffnen die gespeicherten Werte. In PostgreSQL legt [001-demo.sql](backend/db/001-demo.sql) die Basis beim ersten Start an. Das [Setup](backend/tool/setup.sh) wendet die Migrationen 002 bis 005 auch auf bestehende Datenbank-Volumes an.
 
 ### Wichtige Codefragmente
 
@@ -1232,6 +1334,107 @@ Local staff calendars support 30 and 60 minutes and weekly series. The server ha
 | Device abroad | The calendar date, slots and wire key stay the same across device zones. |
 
 The [full test matrix](docs/booking-time.md) lists UTC fixtures, edge cases and the local test command. [CI](.github/workflows/flutter.yml) runs the suite in UTC, Berlin, Los Angeles and Tokyo.
+
+### Databases
+
+**How can two reception devices in Mitte show the same visit while the profile stays on the first device?** At check-in, the app generates a random ID for the visit and stores the link to the profile in SQLite. In the server demo, devices identify the same visit by its site and visit ID.
+
+| Task | SQLite on the device | PostgreSQL on the server |
+|---|---|---|
+| Call a visitor | `visits` with optional profile and appointment links | `demo_visits` keyed by `(site, id)` |
+| Reserve a slot | `appointments` with title, profile and optional request ID | `demo_reservations` with `request_id`, site, slot and outcome |
+| Update a sample ticket | `tickets` with ticket code and pending changes | `demo_tickets` keyed by `(site, code)` with a version counter |
+| Hand over a shift | `handovers` with a note, snapshot and acknowledgement | The handover stays on the reception device. |
+
+#### SQLite and Drift at check-in
+
+[Practice.open](app/lib/data/practice.dart) opens a separate SQLite file for each site and mode. In Mitte, the standalone demo uses `mediflow_demo.sqlite` and the server demo uses `mediflow.sqlite`. Nord adds `_north` before the file extension. The [guided tour](app/lib/features/presentation/run.dart) runs in memory. The files on the device are unencrypted. Use synthetic data only.
+
+![SQLite ER diagram. Appointments can link to a profile and a staff member. Visits can link to a profile and an appointment.](docs/uml/sqlite-en.svg)
+
+[Mermaid source](docs/uml/sqlite-en.mmd) · [Tables and migrations](app/lib/data/practice.dart)
+
+Both ER diagrams show selected columns. **PK** means primary key, **FK** means foreign key and **UK** marks an additional unique key. A circle allows zero related rows, a bar stands for one and a crow’s foot for many.
+
+A walk-in has no `appointment_id`. For a booked visit, [checkIn](app/lib/data/visits.dart) checks that the appointment belongs to the selected profile and falls on the current practice day. Drift sets the appointment status to `arrived` and inserts the visit in one transaction. If the insert fails, SQLite rolls back the status change too.
+
+```dart
+await customStatement(
+  'INSERT INTO visits(patient_id,appointment_id,area,arrived) VALUES(?,?,?,?)',
+  [patient, appointment, area.name, now.millisecondsSinceEpoch],
+);
+```
+
+The four placeholders bind values in list order. Here, `arrived` stores the arrival time in milliseconds since the Unix epoch. The visit starts with `stage = 'waiting'`. A [partial unique index](app/lib/data/practice.dart) prevents duplicate check-ins.
+
+```sql
+CREATE UNIQUE INDEX active_patient ON visits(patient_id)
+WHERE stage IN ('waiting','called','treating')
+```
+
+Only one visit per profile ID can be waiting, called or in treatment at a time. Voiding a check-in keeps the previous visit on record and lets the profile check in again. The [check-in test](app/test/visits_test.dart) exercises this sequence.
+
+#### What leaves the device?
+
+[visitPayload](app/lib/data/visit_sync.dart) selects the eight fields that the app sends to the server.
+
+```dart
+Map<String, Object> visitPayload(Site site, Visit v) => {
+  'site': site.name,
+  'id': v.id,
+  'stage': v.stage.name,
+  'area': v.area.name,
+  'arrived': v.arrived.millisecondsSinceEpoch,
+  'priority': v.priority,
+  'calls': v.calls,
+  'revision': v.revision,
+};
+```
+
+When a second device first imports the visit, its `patient_id` and `appointment_id` remain null. Otherwise, matching local profile numbers could link two different people. The local `version` guards against edits from an outdated view. The `revision` represents the last known server state.
+
+#### PostgreSQL and Serverpod
+
+![PostgreSQL ER diagram. Each session belongs to exactly one account via username. An account can have multiple sessions.](docs/uml/postgres-en.svg)
+
+[Mermaid source](docs/uml/postgres-en.mmd) · [Accounts and sessions](backend/db/003-accounts.sql) · [Account management](backend/db/004-account-management.sql)
+
+Before a device can read visits for Mitte, [Serverpod](backend/bin/access.dart) checks the session, account status and access rights. The [SQL migration](backend/db/003-accounts.sql) links each session to exactly one account through `username`.
+
+```sql
+CREATE TABLE IF NOT EXISTS demo_sessions (
+  token_hash bytea PRIMARY KEY,
+  username text NOT NULL REFERENCES demo_accounts(username) ON DELETE CASCADE,
+  expires_at timestamptz NOT NULL DEFAULT (now() + interval '30 minutes')
+);
+```
+
+Sessions expire after 30 minutes by default. When an account is deleted, PostgreSQL removes its sessions through `ON DELETE CASCADE`. The same migration then adds a unique UUID called `session_id`. The site in [demo_visits](backend/db/005-visits.sql) scopes access and forms part of the visit key. It is not a foreign key to an account.
+
+#### Two devices edit the same visit
+
+Both devices know revision 1. Device A calls the visitor. Device B tries to void the check-in using the old revision. The [visits route](backend/bin/visits_route.dart) binds the `@` parameters through `pg.Sql.named` and checks the revision as part of the write.
+
+```sql
+UPDATE demo_visits SET area=@area,stage=@stage,priority=@priority,calls=@calls,revision=revision+1
+WHERE site=@site AND id=@id AND revision=@revision AND arrived=@arrived AND calls<=@calls
+AND (stage='waiting' OR (stage='called' AND @stage IN ('called','treating','done','absent'))
+OR (stage='treating' AND @stage IN ('treating','done')))
+RETURNING *
+```
+
+Device A receives revision 2 through `RETURNING`. B’s update now matches zero rows. The status check also prevents voiding a visit once the visitor has been called. The [route](backend/bin/visits_route.dart) reads the current visit again and distinguishes two outcomes.
+
+```dart
+final replay = supplied.keys.every(
+  (key) => key == 'revision' || supplied[key] == row[key],
+);
+return _json(replay ? 200 : 409, row);
+```
+
+A retry with the same payload receives **HTTP 200**, for example if the original response was lost. B’s conflicting attempt to void the visit receives **HTTP 409**. Reception can compare both versions. The [server test](backend/tool/check_visits.sh) checks retries, conflicts and site boundaries.
+
+**Checking schema changes.** The current Drift schema is version 13. Version 12 introduced visits and version 13 added handovers. The [visit](app/test/visits_test.dart) and [handover](app/test/handover_test.dart) tests open older files, upgrade them and read the saved values after reopening. In PostgreSQL, [001-demo.sql](backend/db/001-demo.sql) initializes the database on first use. The [setup script](backend/tool/setup.sh) also applies migrations 002 through 005 to existing database volumes.
 
 ### Key code excerpts
 
