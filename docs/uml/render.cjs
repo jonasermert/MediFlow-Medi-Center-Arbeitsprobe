@@ -36,6 +36,17 @@ async function render() {
         root.prepend(rect(box, '#FFFFFF', 0, 0));
         root.style.backgroundColor = '#FFFFFF';
 
+        // Mermaid 11.12 emits invalid style prefixes on ER connectors and
+        // alternates blue and white rows even with white entity text.
+        if (source.trimStart().startsWith('erDiagram')) {
+          for (const edge of root.querySelectorAll('path[style^="undefined"]')) {
+            edge.setAttribute('style', edge.getAttribute('style').replace(/^(undefined[; ]*)+/, ''));
+          }
+          for (const row of root.querySelectorAll('.row-rect-odd path[fill]:not([fill="none"])')) {
+            row.setAttribute('fill', '#104880');
+          }
+        }
+
         // Mark only the response label, leaving arrows and lifelines on white.
         const colours = { success: '#066448', failure: '#A1293A' };
         for (const [, kind, label] of source.matchAll(/%% (success|failure)\n\s*\w+-+>>\w+: ([^\n]+)/g)) {

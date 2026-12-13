@@ -1,0 +1,17 @@
+erDiagram
+    direction LR
+    demo_accounts ||..o{ demo_sessions : "hat Sitzungen"
+
+    demo_accounts {
+        text username PK
+        text role
+        text site
+        boolean active
+        integer revision
+    }
+    demo_sessions {
+        bytea token_hash PK
+        text username FK
+        uuid session_id UK
+        timestamptz expires_at
+    }
