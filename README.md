@@ -183,6 +183,8 @@ Starte in Android Studio unter **Device Manager** ein virtuelles Gerät und wart
 
 Prüfe unter **Android toolchain** in `flutter doctor -v`, welches Java Flutter verwendet. Vergleiche es mit dem Gradle-JDK in IntelliJ. Der [Android-Build](app/android/app/build.gradle.kts) und die CI verwenden Java 17. Bei einer abweichenden, inkompatiblen Version wähle ein JDK 17 und prüfe die Ausgabe erneut. Bei fehlenden Android-Lizenzen öffne die Lizenzprüfung mit `flutter doctor --android-licenses`.
 
+Bei `required capabilities: [JAVA_COMPILER]` prüfe zusätzlich `javac -version`. Eine Java-Laufzeit kann `java -version` ausführen, obwohl der Compiler fehlt. Wähle ein vollständiges JDK 17. Kontrolliere in `app/android/` mit `./gradlew --version`, welches JDK Gradle tatsächlich nutzt.
+
 </details>
 
 <details>
@@ -201,6 +203,69 @@ Prüfe bei Verbindungsfehlern im Ordner `backend/` zuerst `docker compose ps` un
 
 </details>
 
+<details>
+<summary><strong>Der Build stoppt bei „:jni:configureCMakeDebug“</strong></summary>
+
+Wenn Gradle eine fehlende CMake-Version nennt, öffne in Android Studio **SDK Manager → SDK Tools → Show Package Details**. Wähle die angeforderte Version von CMake und bei Bedarf **NDK (Side by side)** aus. Im lokalen Prüflauf verlangte das Modul `jni` CMake 3.22.1. Prüfe die Lizenzhinweise und starte den Build nach der Installation neu. [Android-Anleitung zu NDK und CMake](https://developer.android.com/studio/projects/install-ndk)
+
+</details>
+
+<details>
+<summary><strong>„Applies the Kotlin Gradle Plugin“ beim Android-Build</strong></summary>
+
+Die Warnung betrifft die bisherige Einbindung von Kotlin. Eine ältere Version von MediFlow konnte dabei noch eine APK erzeugen. Das Projekt verwendet jetzt **Built-in Kotlin** des [Android Gradle Plugin 9.3.1](app/android/settings.gradle.kts). In [gradle.properties](app/android/gradle.properties) ist `android.builtInKotlin=true` gesetzt. Die separate Einstellung `android.newDsl=false` bleibt bestehen. Das [App-Modul](app/android/app/build.gradle.kts) verwendet weiterhin JVM 17.
+
+1. Beende die laufende App. Prüfe, ob IntelliJ das aktuelle Projekt unter `app/` geöffnet hat. Vergleiche `flutter --version` mit der oben genannten CI-Version.
+2. Starte aus `app/` einen neuen Build.
+
+```sh
+flutter pub get
+flutter build apk --debug --dart-define=MEDIFLOW_SYNC=true
+```
+
+3. Prüfe, ob die Debug-APK ohne die Warnung für das Modul `app` gebaut wird. Erscheint die Meldung weiterhin, kontrolliere in der genannten Gradle-Datei, ob `org.jetbrains.kotlin.android` oder `kotlin-android` noch angewendet wird. Nennt Flutter stattdessen ein Drittanbieter-Plugin, prüfe dessen Version mit `flutter pub outdated` und die Hinweise zur [Flutter-Migration](https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-app-developers).
+
+</details>
+
+<details>
+<summary><strong>macOS meldet „zsh: command not found: adb“ oder die Geräteverbindung bricht ab</strong></summary>
+
+Flutter kann den Emulator erkennen, obwohl die Shell `adb` nicht findet. Prüfe den Android-SDK-Pfad mit `flutter doctor -v` und installiere bei Bedarf die [Android SDK Platform-Tools](https://developer.android.com/tools/adb) im SDK Manager. Bei der üblichen macOS-Installation helfen im aktuellen Terminal diese Befehle. Passe die erste Zeile an, wenn dein SDK woanders liegt.
+
+```sh
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+export PATH="$ANDROID_HOME/platform-tools:$PATH"
+adb version
+adb devices
+```
+
+Übernimm nach erfolgreicher Prüfung die beiden `export`-Zeilen einmalig in `~/.zshrc`. Sobald das Ziel den Status `device` hat, führe für die Server-Demo `adb reverse tcp:8082 tcp:8082` aus. Bei mehreren Geräten nutze beispielsweise `adb -s emulator-5554 reverse tcp:8082 tcp:8082` mit deiner Geräte-ID. Nach `Lost connection to device` prüfe den Gerätestatus und starte die App erneut. Der iOS-Simulator braucht kein ADB.
+
+</details>
+
+<details>
+<summary><strong>Beim Serverstart erscheint „curl: (52) Empty reply from server“</strong></summary>
+
+Der Container kann bereits laufen, während Serverpod noch startet. Der [Smoke-Test](backend/tool/smoke.sh) wiederholt die erste Anfrage. Erscheint anschließend `true` und endet das Skript mit Exitcode 0, war die Prüfung erfolgreich. Bleibt der Fehler bestehen, prüfe in `backend/` mit `docker compose ps` und `docker compose logs --tail=50 server` den Dienst. Wiederhole anschließend `bash tool/smoke.sh`. Veröffentliche keine unbereinigten Logs.
+
+</details>
+
+<details>
+<summary><strong>Drift meldet mehrere Instanzen von „Practice“</strong></summary>
+
+[MediFlow öffnet je Standort eine Datenbank](app/lib/main.dart). [Mitte und Nord verwenden getrennte Dateien](app/lib/data/practice.dart). Die Präsentation hat eigene Datenbanken im Arbeitsspeicher. Drift erkennt im Debug-Modus mehrere Instanzen derselben Klasse. Prüfe bei unerwarteten Datenänderungen, ob derselbe Standort dieselbe Datei mehrfach öffnet. Lass die Warnung für die Fehlersuche aktiv.
+
+</details>
+
+<details>
+<summary><strong>„Golden … charts.png: Pixel test failed“ bei flutter test</strong></summary>
+
+Der [Diagrammtest](app/test/charts_test.dart) vergleicht ein gerendertes Widget mit dem [Referenzbild](app/test/goldens/charts.png). Ein Lauf meldete 3.537 abweichende Pixel (2,46 %). Das betrifft den Bildvergleich der Flutter-App und ist unabhängig von der Kotlin-Warnung und den README-Grafiken.
+
+Führe in `app/` gezielt `flutter test test/charts_test.dart` aus. Vergleiche bei einem Fehler die erzeugten Bilder unter `test/failures/` und prüfe Flutter-Version und Betriebssystem. Die [Flutter-Dokumentation](https://api.flutter.dev/flutter/flutter_test/matchesGoldenFile.html) beschreibt mögliche Unterschiede beim Rendern von Schrift. Aktualisiere das Referenzbild nur nach Sichtprüfung einer beabsichtigten Änderung.
+
+</details>
+
 Weitere Hilfe bieten die Flutter-Anleitungen zu [IntelliJ IDEA](https://docs.flutter.dev/tools/android-studio), [Android](https://docs.flutter.dev/platform-integration/android/setup) und [iOS](https://docs.flutter.dev/platform-integration/ios/setup).
 
 ### Anmeldung und Rollen
@@ -214,6 +279,14 @@ cd app
 flutter pub get
 flutter run --dart-define=MEDIFLOW_SYNC=true
 ```
+
+**So erkennst du die Server-Demo**
+
+<p align="center">
+  <img src="docs/screenshots/server-login.webp" width="270" alt="MediFlow auf dem iPhone mit dem Praxiszugang zur Server-Demo, leeren Feldern für Benutzername und Passwort sowie den Schaltflächen Anmelden und Präsentation starten">
+</p>
+
+Erscheint **Praxiszugang · Server-Demo**, ist die App mit der Server-Option gestartet. Über **Anmelden** prüfst du den Zugang zum Dienst. **Präsentation starten** öffnet den geführten Rundgang ohne Konto. Wenn du stattdessen eine Rolle auswählen kannst, prüfe die [Startkonfiguration](#häufige-probleme-beim-start).
 
 Die Einrichtung erzeugt die vier Passwörter beim ersten Start in `backend/.env.accounts`. Öffne die Datei lokal und verwende den Wert rechts vom Gleichheitszeichen für das gewählte Konto. Halte die Datei aus Commits, Screenshots und Protokollen heraus.
 
@@ -958,6 +1031,8 @@ Start a virtual device in Android Studio’s **Device Manager** and wait for the
 
 Check which Java installation Flutter uses under **Android toolchain** in `flutter doctor -v`. Compare it with the Gradle JDK in IntelliJ. The [Android build](app/android/app/build.gradle.kts) and CI use Java 17. If the selected version is incompatible, select a JDK 17 installation and check again. If Android licenses are missing, review them with `flutter doctor --android-licenses`.
 
+For `required capabilities: [JAVA_COMPILER]`, also check `javac -version`. A runtime can run `java -version` even if it lacks the compiler. Select a full JDK 17 installation. From `app/android/`, use `./gradlew --version` to confirm which JDK Gradle actually uses.
+
 </details>
 
 <details>
@@ -976,6 +1051,69 @@ For connection errors, run `docker compose ps` and `bash tool/smoke.sh` from `ba
 
 </details>
 
+<details>
+<summary><strong>The build stops at “:jni:configureCMakeDebug”</strong></summary>
+
+If Gradle reports a missing CMake version, open **SDK Manager → SDK Tools → Show Package Details** in Android Studio. Select the requested CMake version and **NDK (Side by side)** if required. The `jni` module requested CMake 3.22.1 in the local build. Review the license terms and rerun the build after installation. [Android guide to the NDK and CMake](https://developer.android.com/studio/projects/install-ndk)
+
+</details>
+
+<details>
+<summary><strong>“Applies the Kotlin Gradle Plugin” during the Android build</strong></summary>
+
+This warning concerns the previous Kotlin setup. Earlier versions of MediFlow could still produce an APK with this warning. The project now uses **built-in Kotlin** from [Android Gradle Plugin 9.3.1](app/android/settings.gradle.kts). [gradle.properties](app/android/gradle.properties) sets `android.builtInKotlin=true` and keeps the separate `android.newDsl=false` setting. The [app module](app/android/app/build.gradle.kts) still targets JVM 17.
+
+1. Stop the running app. Check that IntelliJ has opened the current project under `app/`. Compare `flutter --version` with the CI version listed above.
+2. Start a fresh build from `app/`.
+
+```sh
+flutter pub get
+flutter build apk --debug --dart-define=MEDIFLOW_SYNC=true
+```
+
+3. Check that the debug APK builds without the warning for the `app` module. If the warning persists, inspect the Gradle file it names for an active `org.jetbrains.kotlin.android` or `kotlin-android` plugin. If Flutter names a third-party plugin, check its version with `flutter pub outdated` and consult the [Flutter migration guide](https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-app-developers).
+
+</details>
+
+<details>
+<summary><strong>macOS reports “zsh: command not found: adb” or the device disconnects</strong></summary>
+
+Flutter can detect an emulator even when the shell cannot find `adb`. Check the Android SDK location with `flutter doctor -v`. Install [Android SDK Platform-Tools](https://developer.android.com/tools/adb) through SDK Manager if needed. For a standard macOS installation, run the following in the current terminal. Adjust the first line if the SDK is installed elsewhere.
+
+```sh
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+export PATH="$ANDROID_HOME/platform-tools:$PATH"
+adb version
+adb devices
+```
+
+Once verified, add the two `export` lines to `~/.zshrc` once. When the target shows `device`, run `adb reverse tcp:8082 tcp:8082` for the server demo. For multiple devices, use a command such as `adb -s emulator-5554 reverse tcp:8082 tcp:8082` with your own device ID. After `Lost connection to device`, check the device status and relaunch the app. The iOS Simulator does not need ADB.
+
+</details>
+
+<details>
+<summary><strong>“curl: (52) Empty reply from server” during startup</strong></summary>
+
+The container can already be running while Serverpod is starting. The [smoke test](backend/tool/smoke.sh) retries its first request. If it subsequently prints `true` and exits with status 0, the check passed. If the error persists, run `docker compose ps` and `docker compose logs --tail=50 server` from `backend/`. Then retry `bash tool/smoke.sh`. Keep raw logs private.
+
+</details>
+
+<details>
+<summary><strong>Drift reports multiple instances of “Practice”</strong></summary>
+
+[MediFlow opens a database per site](app/lib/main.dart). [Mitte and Nord use separate files](app/lib/data/practice.dart). The guided tour has its own in-memory databases. Drift detects multiple instances of the same class in debug mode. If you see unexpected changes, check whether the same site opens the same file more than once. Keep the warning enabled for diagnostics.
+
+</details>
+
+<details>
+<summary><strong>“Golden … charts.png: Pixel test failed” during flutter test</strong></summary>
+
+The [chart test](app/test/charts_test.dart) compares a rendered widget with a [reference image](app/test/goldens/charts.png). One run reported 3,537 differing pixels (2.46%). This Flutter widget comparison is independent of the Kotlin warning and the README diagrams.
+
+From `app/`, run `flutter test test/charts_test.dart`. If it fails, compare the images under `test/failures/` and check the Flutter version and operating system. The [Flutter documentation](https://api.flutter.dev/flutter/flutter_test/matchesGoldenFile.html) explains potential font rendering differences. Update the reference only after visually confirming an intentional change.
+
+</details>
+
 For further help, see the Flutter guides for [IntelliJ IDEA](https://docs.flutter.dev/tools/android-studio), [Android](https://docs.flutter.dev/platform-integration/android/setup) and [iOS](https://docs.flutter.dev/platform-integration/ios/setup).
 
 ### Sign-in and roles
@@ -989,6 +1127,14 @@ cd app
 flutter pub get
 flutter run --dart-define=MEDIFLOW_SYNC=true
 ```
+
+**How to recognise the server demo**
+
+<p align="center">
+  <img src="docs/screenshots/server-login.webp" width="270" alt="MediFlow on iPhone showing the German server demo sign-in screen, empty username and password fields, and buttons to sign in or start the guided tour">
+</p>
+
+**Praxiszugang · Server-Demo** indicates that the app started with the server flag. Choose **Anmelden** to try signing in to the service. **Präsentation starten** opens the guided tour without an account. If you see a role picker instead, check the [launch configuration](#troubleshooting-startup-issues).
 
 On first setup, the script generates four passwords in `backend/.env.accounts`. Open the file locally and use the value after the equals sign for your chosen account. Keep the file out of commits, screenshots and logs.
 
