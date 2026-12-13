@@ -183,6 +183,8 @@ Starte in Android Studio unter **Device Manager** ein virtuelles Gerät und wart
 
 Prüfe unter **Android toolchain** in `flutter doctor -v`, welches Java Flutter verwendet. Vergleiche es mit dem Gradle-JDK in IntelliJ. Der [Android-Build](app/android/app/build.gradle.kts) und die CI verwenden Java 17. Bei einer abweichenden, inkompatiblen Version wähle ein JDK 17 und prüfe die Ausgabe erneut. Bei fehlenden Android-Lizenzen öffne die Lizenzprüfung mit `flutter doctor --android-licenses`.
 
+Bei `required capabilities: [JAVA_COMPILER]` prüfe zusätzlich `javac -version`. Eine Java-Laufzeit kann `java -version` ausführen, obwohl der Compiler fehlt. Wähle ein vollständiges JDK 17. Kontrolliere in `app/android/` mit `./gradlew --version`, welches JDK Gradle tatsächlich nutzt.
+
 </details>
 
 <details>
@@ -198,6 +200,13 @@ Prüfe unter **Android toolchain** in `flutter doctor -v`, welches Java Flutter 
 Die [Server-Demo](#anmeldung-und-rollen) braucht einen vollständigen Neustart im Debug-Modus. Trage in der Flutter-Startkonfiguration unter **Additional run args** den Wert `--dart-define=MEDIFLOW_SYNC=true` ein oder starte in `app/` mit `flutter run --dart-define=MEDIFLOW_SYNC=true`. Ein Hot Reload übernimmt diesen Startparameter nicht.
 
 Prüfe bei Verbindungsfehlern im Ordner `backend/` zuerst `docker compose ps` und `bash tool/smoke.sh`. Wenn der Test erfolgreich ist, richte für Android mit `adb reverse tcp:8082 tcp:8082` die Weiterleitung erneut ein. Für den iOS-Simulator entfällt dieser Schritt. Die lokale Demo funktioniert ohne Server.
+
+</details>
+
+<details>
+<summary><strong>Der Build stoppt bei „:jni:configureCMakeDebug“</strong></summary>
+
+Wenn Gradle eine fehlende CMake-Version nennt, öffne in Android Studio **SDK Manager → SDK Tools → Show Package Details**. Wähle die angeforderte Version von CMake und bei Bedarf **NDK (Side by side)** aus. Im lokalen Prüflauf verlangte das Modul `jni` CMake 3.22.1. Prüfe die Lizenzhinweise und starte den Build nach der Installation neu. [Android-Anleitung zu NDK und CMake](https://developer.android.com/studio/projects/install-ndk)
 
 </details>
 
@@ -1022,6 +1031,8 @@ Start a virtual device in Android Studio’s **Device Manager** and wait for the
 
 Check which Java installation Flutter uses under **Android toolchain** in `flutter doctor -v`. Compare it with the Gradle JDK in IntelliJ. The [Android build](app/android/app/build.gradle.kts) and CI use Java 17. If the selected version is incompatible, select a JDK 17 installation and check again. If Android licenses are missing, review them with `flutter doctor --android-licenses`.
 
+For `required capabilities: [JAVA_COMPILER]`, also check `javac -version`. A runtime can run `java -version` even if it lacks the compiler. Select a full JDK 17 installation. From `app/android/`, use `./gradlew --version` to confirm which JDK Gradle actually uses.
+
 </details>
 
 <details>
@@ -1037,6 +1048,13 @@ On macOS, open Xcode and finish its initial setup. Run `open -a Simulator`. If `
 The [server demo](#sign-in-and-roles) requires a fresh launch in debug mode. Set **Additional run args** in the Flutter run configuration to `--dart-define=MEDIFLOW_SYNC=true` or run `flutter run --dart-define=MEDIFLOW_SYNC=true` from `app/`. Hot reload cannot apply this startup flag.
 
 For connection errors, run `docker compose ps` and `bash tool/smoke.sh` from `backend/` first. If the smoke test passes, restore Android port forwarding with `adb reverse tcp:8082 tcp:8082`. Skip this step on the iOS Simulator. The standalone demo works without a server.
+
+</details>
+
+<details>
+<summary><strong>The build stops at “:jni:configureCMakeDebug”</strong></summary>
+
+If Gradle reports a missing CMake version, open **SDK Manager → SDK Tools → Show Package Details** in Android Studio. Select the requested CMake version and **NDK (Side by side)** if required. The `jni` module requested CMake 3.22.1 in the local build. Review the license terms and rerun the build after installation. [Android guide to the NDK and CMake](https://developer.android.com/studio/projects/install-ndk)
 
 </details>
 
