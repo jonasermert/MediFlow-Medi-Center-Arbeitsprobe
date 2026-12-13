@@ -39,9 +39,19 @@
     "messageFontSize": 16,
     "noteFontSize": 16
   },
-  "themeCSS": ".actor-line{stroke-dasharray:5 5}.messageText,.loopText,.loopText tspan,.edgeLabel text,.edgeLabel tspan{fill:#172B44!important}.noteText,.noteText tspan,.labelText,.labelText tspan,.node text,.node tspan,text.actor-box,text.actor-box tspan{fill:#fff!important}.edgeLabel rect,.labelBkg{fill:#fff!important;opacity:1!important}.loopLine{stroke:#8595a7!important}text.actor-man,text.actor-man tspan{fill:#172B44!important}.actor-man circle,.actor-man line{stroke:#334155!important}.actor-man circle{fill:white!important}",
+  "themeCSS": ".actor-line{stroke-dasharray:5 5}.messageText,.loopText,.loopText tspan,.edgeLabel text,.edgeLabel tspan{fill:#172B44!important}.noteText,.noteText tspan,.labelText,.labelText tspan,.node text,.node tspan,text.actor-box,text.actor-box tspan{fill:#fff!important}.edgeLabel rect,.labelBkg{fill:#fff!important;opacity:1!important}.loopLine{stroke:#8595a7!important}text.actor-man,text.actor-man tspan{fill:#172B44!important}.actor-man circle,.actor-man line{stroke:#334155!important}.actor-man circle{fill:white!important}.grid .tick text{transform:translateY(12px);font-size:20px!important;fill:#334155!important}.grid .tick line{stroke:#c7d6e5!important}.grid .domain{stroke:#b1c8dc!important}",
   "htmlLabels": false,
   "flowchart": {
     "htmlLabels": false
+  },
+  "gantt": {
+    "barHeight": 29,
+    "barGap": 20,
+    "topPadding": 26,
+    "bottomPadding": 52,
+    "leftPadding": 90,
+    "rightPadding": 90,
+    "fontSize": 23,
+    "sectionFontSize": 22
   }
 }

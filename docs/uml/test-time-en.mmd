@@ -1,0 +1,14 @@
+sequenceDiagram
+  participant T as UT-01 / UT-02
+  participant P as PracticeTime
+  participant B as BookingSchedule
+  T->>P: midnight(opening)
+  P-->>T: Start of day in Berlin
+  T->>P: midnight(opening, offset: 1)
+  P-->>T: Next midnight
+  T->>T: 23 or 25 hours apart?
+  T->>B: slots(opening)
+  B->>P: inBerlin(instant)
+  P-->>B: Local practice date
+  B-->>T: Start times from 08:00 to 17:30
+  T->>T: 20 times and 20 distinct keys?

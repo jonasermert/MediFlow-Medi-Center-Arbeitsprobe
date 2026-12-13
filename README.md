@@ -38,6 +38,12 @@
    - [UML und Code](#uml-und-code)
 
 6. **Qualität und Projektverlauf**
+   - [Projektverlauf im Gantt-Diagramm](#projektverlauf-im-gantt-diagramm)
+   - [Testfälle und Ergebnisse](#testfälle-und-ergebnisse)
+     - [Unit-Tests](#unit-tests)
+     - [UI-Tests mit Flutter](#ui-tests-mit-flutter)
+     - [Manuelle Tests](#manuelle-tests)
+     - [Tests lokal wiederholen](#tests-lokal-wiederholen)
    - [Tests und Messwerte](#tests-und-messwerte)
    - [Architektur und Planung](#architektur-und-planung)
    - [Agenten und Dokumentation](#agenten-und-dokumentation)
@@ -78,6 +84,12 @@
    - [UML and code](#uml-and-code)
 
 6. **Quality and project history**
+   - [Project timeline in a Gantt chart](#project-timeline-in-a-gantt-chart)
+   - [Test cases and results](#test-cases-and-results)
+     - [Unit tests](#unit-tests-in-dart)
+     - [Flutter UI tests](#flutter-ui-tests)
+     - [Manual tests](#manual-tests)
+     - [Run the tests locally](#run-the-tests-locally)
    - [Tests and benchmarks](#tests-and-benchmarks)
    - [Architecture and roadmap](#architecture-and-roadmap)
    - [Agents and documentation](#agents-and-documentation)
@@ -1099,6 +1111,96 @@ state = [...history, (question: question, busy: false, reply: reply)];
 `ref.mounted` prüft die Lebensdauer des Providers. Die Laufnummer verwirft Antworten nach dem Leeren des Verlaufs. `canAsk` berücksichtigt den Ablauf der Freigabe. `identical` verlangt genau das ursprüngliche Sitzungsobjekt. Selbst ein Wechsel von Mitte nach Nord und zurück erzeugt neue Objekte. Der [Test mit verzögerter Antwort](app/test/assistant_test.dart) prüft Standortwechsel, Leeren und Doppeltippen.
 
 </details>
+
+### Projektverlauf im Gantt-Diagramm
+
+Am **12. und 13. Dezember 2026** entstand aus der lokalen Warteliste eine Flutter-Demo mit Serverabgleich, Praxisassistent und Schichtübergabe. Die neun Balken gruppieren die [ersten 44 Pull Requests](https://github.com/jonasermert/medi-center-arbeitsprobe/pulls?q=is%3Apr+is%3Amerged+sort%3Acreated-asc). Jeder Balken reicht vom Öffnen des ersten PRs der Gruppe bis zum letzten Merge. Die Zeitachse zeigt Berliner Ortszeit (MEZ) einschließlich Wartezeiten und Pausen. Die aktive Entwicklungszeit lässt sich daraus nicht ablesen.
+
+![Gantt-Diagramm für PR 1–44. Die Kalendererweiterungen und die Prüfung der Praxiszeit liefen parallel. Am zweiten Tag folgten Android, Pakete und Dokumentation.](docs/uml/timeline-de.svg)
+
+[Mermaid-Quelle](docs/uml/timeline-de.mmd) · [Zeitmessung bis PR 7](benchmarks/HISTORY.md) · [Sitzungsprotokolle](session-logs/)
+
+**Warum überlappen sich die Balken?** Während [PR 15](https://github.com/jonasermert/medi-center-arbeitsprobe/pull/15) die Buchungsregeln prüfte, kamen unter anderem [flexible Termindauern](https://github.com/jonasermert/medi-center-arbeitsprobe/pull/22) und [Terminserien](https://github.com/jonasermert/medi-center-arbeitsprobe/pull/23) hinzu. Die [gemeinsame Prüfung](session-logs/2026-12-12-25.md) musste deshalb auch klären, wie die neuen Kalenderfunktionen mit der Praxiszeit zusammenspielen.
+
+### Testfälle und Ergebnisse
+
+**Testlauf vom 13. Dezember 2026** · [Stand nach PR 44](https://github.com/jonasermert/medi-center-arbeitsprobe/commit/0df1aefffc416fc190998224081d421f40d76715) · Flutter 3.50.2 unter Linux · **107 von 107 automatisierten Tests bestanden**. Die Tabellen zeigen ausgewählte Prüfpunkte. Ein Widget-Test kann mehrere davon abdecken. Die drei manuellen Prüfungen zählen separat.
+
+**Bestanden** bedeutet, dass die Beobachtung der Erwartung entspricht. **Fehlgeschlagen** bedeutet, dass sie davon abweicht. Ein erwarteter Buchungskonflikt ist deshalb ein erfolgreicher Testfall.
+
+#### Unit-Tests
+
+| Test-ID | Vorbedingung und Aktion | Erwartetes Ergebnis | Tatsächliches Ergebnis | Status |
+|---|---|---|---|---|
+| [UT-01](app/test/booking_time_test.dart) | 29.03.2026 in Berlin. Tagesgrenzen und halbstündige Termine berechnen. | Der kurze Tag behält alle 20 Startzeiten. | 23 Stunden, 20 eindeutige Zeiten von 08:00 bis 17:30 Uhr. | Bestanden |
+| [UT-02](app/test/booking_time_test.dart) | 25.10.2026 in Berlin. Dieselbe Berechnung beim Wechsel zur Winterzeit ausführen. | Die doppelte Stunde erzeugt keinen weiteren Termin. | 25 Stunden, dieselben 20 eindeutigen Zeiten. | Bestanden |
+| [UT-03](app/test/sync_retry_test.dart) | Zwei getrennte Abgleiche starten und nur die Warteliste zurücksetzen. | Höchstens 60 Sekunden Pause. Die Buchungen behalten ihren eigenen Zähler. | Warteliste 2, 4, 8, 16, 32, 60, 60, 60 Sekunden, nach Reset 2. Buchungen 2 und 4 Sekunden. | Bestanden |
+
+Im [Zeitzonentest](app/test/booking_time_test.dart) liegen die Zeitumstellungen vor der Öffnung. Der Abstand zwischen zwei lokalen Mitternächten variiert. Für den Empfang bleiben die Öffnungszeiten gleich.
+
+```dart
+final from = PracticeTime.midnight(opening.toLocal());
+final until = PracticeTime.midnight(opening.toLocal(), offset: 1);
+expect(from.isAtSameMomentAs(start), isTrue);
+expect(until.isAtSameMomentAs(end), isTrue);
+expect(until.difference(from).inHours, change.hours);
+
+final slots = appointmentSchedule.slots(opening.toLocal()).toList();
+expect(slots, hasLength(20));
+expect(slots.map(slotKey).toSet(), hasLength(20));
+```
+
+`hasLength(20)` allein würde auch eine Liste mit einer doppelten und einer fehlenden Uhrzeit akzeptieren. `toSet()` entfernt doppelte Schlüssel. Der zweite Vergleich deckt diesen Fehler auf.
+
+![UML-Sequenz für UT-01 und UT-02. Der Test vergleicht die Tagesgrenzen und prüft anschließend Anzahl und Eindeutigkeit der Termine.](docs/uml/test-time-de.svg)
+
+[Mermaid-Quelle](docs/uml/test-time-de.mmd) · [Berechnung der Praxiszeit](app/lib/domain/booking_schedule.dart)
+
+#### UI-Tests mit Flutter
+
+Die [Widget-Tests](app/test/presentation_test.dart) bedienen den Rundgang bei 360 × 760 logischen Pixeln. [TourReservations](app/lib/features/presentation/run.dart) liefert die beiden Antworten lokal. Die App verwendet dabei ihren regulären Buchungsablauf mit Drift. Den Wettbewerb zweier Anfragen um denselben Platz prüft der [separate Servertest](backend/tool/check_reservations.sh).
+
+| Test-ID | Vorbedingung und Aktion | Erwartetes Ergebnis | Tatsächliches Ergebnis | Status |
+|---|---|---|---|---|
+| UI-01 | Station 1. A12 aufrufen und den Aufruf zurücknehmen. | Beide Zähler wechseln und kehren zum Ausgangswert zurück. | Wartend / aufgerufen wechselte von 2 / 1 auf 1 / 2 und zurück auf 2 / 1. | Bestanden |
+| UI-02 | Station 2. 09:00 vormerken, danach 09:30 anfragen. | Erst Konflikt, dann Bestätigung mit demselben Profil. | „Zeit bereits belegt“, danach „Bestätigt“ und „Profil #1“ jeweils einmal gefunden. | Bestanden |
+| UI-03 | Konflikt offen. Reset abbrechen, dann bestätigen und Station 2 erneut öffnen. | Abbrechen erhält den Konflikt. Zurücksetzen leert nur den Rundgang. | Erst „Zeit bereits belegt“, danach „Noch keine Vormerkung“. A12 und das bestehende Demoprofil außerhalb des Rundgangs blieben erhalten. | Bestanden |
+
+Der [Test für UI-02](app/test/presentation_test.dart) prüft die sichtbaren Texte nach jedem Tippen. `findsOneWidget` schlägt sowohl bei einem fehlenden als auch bei einem doppelten Treffer fehl.
+
+```dart
+await _press(tester, '09:00 vormerken');
+expect(find.text('Zeit bereits belegt'), findsOneWidget);
+await _press(tester, '09:30 anfragen');
+expect(find.text('Bestätigt'), findsOneWidget);
+expect(find.textContaining('Profil #1'), findsOneWidget);
+```
+
+![UML-Sequenz für UI-02. Der WidgetTester prüft die Konfliktmeldung für Anfrage A und die Bestätigung mit Profil für Anfrage B.](docs/uml/test-tour-de.svg)
+
+[Mermaid-Quelle](docs/uml/test-tour-de.mmd) · [Buchungslogik im Detail](#ein-termin-mit-zwei-anfrage-ids)
+
+#### Manuelle Tests
+
+Für die Sichtprüfung wurde der Flutter-Rundgang im Widget-Testfenster schrittweise per Koordinaten bedient. Die verlinkten Aufnahmen zeigen jeweils 360 × 760 logische Pixel. Zum Nachspielen **Präsentation starten** und über **Station wählen** zur angegebenen Station wechseln. Alle Daten sind fiktiv.
+
+| Test-ID | Vorbedingung und Aktion | Erwartetes Ergebnis | Tatsächliches Ergebnis | Status |
+|---|---|---|---|---|
+| MA-01 | Station 1. A12 aufrufen und zurücknehmen. | Status und Beschriftung der Aktion passen zusammen. | [Aufgerufen mit „Aufruf zurücknehmen“](docs/screenshots/queue-called.png), danach [Wartet mit „A12 aufrufen“](docs/screenshots/queue-undo.png). | Bestanden |
+| MA-02 | Station 2. Für Mira Demo erst 09:00, dann 09:30 wählen. | Der Konflikt bietet eine Ersatzzeit an. Die Bestätigung nennt das Profil. | [Konflikt und Aktion für 09:30](docs/screenshots/booking-conflict.png) sichtbar, danach [Bestätigung mit Profil #1](docs/screenshots/booking-confirmed.png). | Bestanden |
+| MA-03 | Station 4. Quelle in Mitte öffnen, zu Nord wechseln und die neue Quelle öffnen. | Abholzeit, Annahmeschluss und Ablage wechseln gemeinsam. | [M-02](docs/screenshots/handbook-mitte.png) zeigt 13:30 / 13:15 Uhr und die blaue Ablage. [N-02](docs/screenshots/handbook-nord.png) zeigt 14:30 / 14:15 Uhr und die grüne Ablage. | Bestanden |
+
+Das [Handbuchbeispiel](app/lib/features/presentation/evidence.dart) lädt vorbereitete Auszüge. Bei einem Standortwechsel erhält die Quellenkarte mit `ValueKey(example.id)` eine neue Identität. So bleibt die zuvor aufgeklappte Quelle nicht unter dem neuen Standort offen. Prüfungen auf echten Geräten mit [VoiceOver und TalkBack](docs/calendar-accessibility.md) stehen separat aus.
+
+#### Tests lokal wiederholen
+
+Im Ordner `app/` führt der erste Testbefehl die drei verlinkten Dateien aus. Der letzte startet die gesamte Testsuite einschließlich der übrigen Widget-Tests.
+
+```sh
+flutter pub get
+flutter test test/booking_time_test.dart test/sync_retry_test.dart test/presentation_test.dart
+flutter test
+```
 
 ### Tests und Messwerte
 
@@ -2179,6 +2281,96 @@ state = [...history, (question: question, busy: false, reply: reply)];
 `ref.mounted` checks whether the provider is still alive. The generation counter discards replies after the user clears the conversation. `canAsk` accounts for access expiry. `identical` requires the original session object. Even switching from Mitte to Nord and back creates new objects. The [delayed response test](app/test/assistant_test.dart) covers site changes, clearing and double taps.
 
 </details>
+
+### Project timeline in a Gantt chart
+
+On **12–13 December 2026**, the local queue grew into a Flutter demo with server synchronization, a practice assistant and shift handover. The nine bars group the [first 44 pull requests](https://github.com/jonasermert/medi-center-arbeitsprobe/pulls?q=is%3Apr+is%3Amerged+sort%3Acreated-asc). Each bar spans the first PR opening in its group through the last merge. The axis shows Berlin time (CET), including waits and breaks. Active development hours cannot be inferred from these timestamps.
+
+![Gantt chart for PRs 1–44. Calendar extensions overlapped with practice time checks. Android, packages and documentation followed on the second day.](docs/uml/timeline-en.svg)
+
+[Mermaid source](docs/uml/timeline-en.mmd) · [Elapsed time through PR 7](benchmarks/HISTORY.md) · [Session logs](session-logs/)
+
+**Why do the bars overlap?** While [PR 15](https://github.com/jonasermert/medi-center-arbeitsprobe/pull/15) was checking booking rules, other changes added [flexible appointment lengths](https://github.com/jonasermert/medi-center-arbeitsprobe/pull/22) and [recurring appointments](https://github.com/jonasermert/medi-center-arbeitsprobe/pull/23). The [combined review](session-logs/2026-12-12-25.md) therefore had to check how the new calendar features handled the practice time zone.
+
+### Test cases and results
+
+**Test run on 13 December 2026** · [Revision after PR 44](https://github.com/jonasermert/medi-center-arbeitsprobe/commit/0df1aefffc416fc190998224081d421f40d76715) · Flutter 3.50.2 on Linux · **107 of 107 automated tests passed**. The tables highlight selected checks. One widget test can cover several checks. The three manual checks are counted separately.
+
+**Passed** means the observation matches the expected result. **Failed** means it differs. A booking conflict therefore counts as a pass when the test expects it.
+
+#### Unit tests in Dart
+
+| Test ID | Precondition and action | Expected result | Actual result | Status |
+|---|---|---|---|---|
+| [UT-01](app/test/booking_time_test.dart) | 29 March 2026 in Berlin. Calculate day boundaries and half-hour slots. | The short day retains all 20 start times. | 23 hours, 20 distinct times from 08:00 to 17:30. | Passed |
+| [UT-02](app/test/booking_time_test.dart) | 25 October 2026 in Berlin. Repeat the calculation when clocks go back. | The repeated hour adds no extra slot. | 25 hours, the same 20 distinct times. | Passed |
+| [UT-03](app/test/sync_retry_test.dart) | Start two independent retry sequences and reset only the queue. | Delays stay at or below 60 seconds. Bookings keep their own counter. | Queue delays of 2, 4, 8, 16, 32, 60, 60, 60 seconds, then 2 after reset. Booking delays of 2 and 4 seconds. | Passed |
+
+In the [time zone test](app/test/booking_time_test.dart), both clock changes occur before opening time. The interval between local midnights varies while reception hours stay the same.
+
+```dart
+final from = PracticeTime.midnight(opening.toLocal());
+final until = PracticeTime.midnight(opening.toLocal(), offset: 1);
+expect(from.isAtSameMomentAs(start), isTrue);
+expect(until.isAtSameMomentAs(end), isTrue);
+expect(until.difference(from).inHours, change.hours);
+
+final slots = appointmentSchedule.slots(opening.toLocal()).toList();
+expect(slots, hasLength(20));
+expect(slots.map(slotKey).toSet(), hasLength(20));
+```
+
+`hasLength(20)` alone would accept a list with one duplicate and one missing time. `toSet()` removes duplicate keys, so the second comparison catches that error.
+
+![UML sequence for UT-01 and UT-02. The test compares day boundaries and checks both the number and uniqueness of appointment slots.](docs/uml/test-time-en.svg)
+
+[Mermaid source](docs/uml/test-time-en.mmd) · [Practice time calculations](app/lib/domain/booking_schedule.dart)
+
+#### Flutter UI tests
+
+The [widget tests](app/test/presentation_test.dart) run the tour at 360 × 760 logical pixels. [TourReservations](app/lib/features/presentation/run.dart) supplies both responses locally. The app uses its regular booking flow with Drift. A [separate server test](backend/tool/check_reservations.sh) checks two requests competing for the same slot.
+
+| Test ID | Precondition and action | Expected result | Actual result | Status |
+|---|---|---|---|---|
+| UI-01 | Station 1. Call A12 and undo the call. | Both counters change and return to their initial values. | Waiting / called moved from 2 / 1 to 1 / 2 and back to 2 / 1. | Passed |
+| UI-02 | Station 2. Request 09:00, then 09:30. | A conflict followed by confirmation for the same profile. | Found “Zeit bereits belegt”, then “Bestätigt” and “Profil #1” exactly once each. | Passed |
+| UI-03 | With the conflict visible, cancel a reset, then confirm a reset and reopen station 2. | Cancelling keeps the conflict. Reset clears only the tour. | “Zeit bereits belegt” followed by “Noch keine Vormerkung”. The original A12 state and demo profile outside the tour survived. | Passed |
+
+The [test for UI-02](app/test/presentation_test.dart) checks the German text after each tap. `findsOneWidget` fails if a label is missing or appears more than once.
+
+```dart
+await _press(tester, '09:00 vormerken');
+expect(find.text('Zeit bereits belegt'), findsOneWidget);
+await _press(tester, '09:30 anfragen');
+expect(find.text('Bestätigt'), findsOneWidget);
+expect(find.textContaining('Profil #1'), findsOneWidget);
+```
+
+![UML sequence for UI-02. WidgetTester checks the conflict message for request A and the confirmation with the profile for request B.](docs/uml/test-tour-en.svg)
+
+[Mermaid source](docs/uml/test-tour-en.mmd) · [Booking logic in detail](#one-appointment-with-two-request-ids)
+
+#### Manual tests
+
+For the visual review, the reviewer stepped through the Flutter tour using coordinate taps in the widget test window. The linked captures show a 360 × 760 logical pixel viewport. To repeat the checks, select **Präsentation starten** (start presentation), then **Station wählen** (select station). All data is fictional.
+
+| Test ID | Precondition and action | Expected result | Actual result | Status |
+|---|---|---|---|---|
+| MA-01 | Station 1. Call A12, then undo. | The status and action label agree. | [Called with an undo action](docs/screenshots/queue-called.png), then [waiting with the option to call A12](docs/screenshots/queue-undo.png). | Passed |
+| MA-02 | Station 2. Choose 09:00 and then 09:30 for Mira Demo. | The conflict offers an alternative. The confirmation identifies the profile. | [Conflict and 09:30 action](docs/screenshots/booking-conflict.png) followed by [confirmation for profile #1](docs/screenshots/booking-confirmed.png). | Passed |
+| MA-03 | Station 4. Expand the Mitte source, switch to Nord and expand its source. | Collection time, cutoff and tray change together. | [M-02](docs/screenshots/handbook-mitte.png) showed 13:30 / 13:15 and the blue tray. [N-02](docs/screenshots/handbook-nord.png) showed 14:30 / 14:15 and the green tray. | Passed |
+
+The [handbook example](app/lib/features/presentation/evidence.dart) uses prepared excerpts. Switching sites gives the source card a new identity through `ValueKey(example.id)`. The previously expanded source therefore closes when the new site appears. Physical device checks with [VoiceOver and TalkBack](docs/calendar-accessibility.md) remain pending.
+
+#### Run the tests locally
+
+From `app/`, the first test command runs the three linked files. The final command runs the full suite including the remaining widget tests.
+
+```sh
+flutter pub get
+flutter test test/booking_time_test.dart test/sync_retry_test.dart test/presentation_test.dart
+flutter test
+```
 
 ### Tests and benchmarks
 
