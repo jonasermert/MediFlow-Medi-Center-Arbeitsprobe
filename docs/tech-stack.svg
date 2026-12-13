@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" role="img" aria-labelledby="title description" style="background-color:#fff">
+  <title id="title">MediFlow · Tech Stack</title>
+  <desc id="description">Kotlin, Android, iOS, Swift, Jonas Theme, Material 3, Riverpod, go_router, Drift, SQLite, Flutter, Dart, timezone, clock, PostgreSQL, Serverpod, Gradle, GitHub Actions, Docker Compose, Ollama, flutter_test, integration_test, Mermaid</desc>
+  <rect width="1200" height="560" fill="#fff"/>
+  <g fill="none" stroke="#55B9B2" stroke-linecap="round" stroke-linejoin="round" stroke-width="4">
+    <path d="M75 132h20l9-10 12 23 14-50 13 37h15" transform="translate(-36 0)"/>
+    <path d="M75 132h20l9-10 12 23 14-50 13 37h15" transform="translate(997 0)"/>
+  </g>
+  <g text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700">
+    <text x="252" y="68" font-size="37" fill="#1766BB" textLength="110" lengthAdjust="spacingAndGlyphs">Kotlin</text>
+    <text x="427" y="68" font-size="47" fill="#103E78" textLength="177" lengthAdjust="spacingAndGlyphs">Android</text>
+    <text x="584" y="68" font-size="43" fill="#1766BB" textLength="78" lengthAdjust="spacingAndGlyphs">iOS</text>
+    <text x="706" y="68" font-size="39" fill="#103E78" textLength="106" lengthAdjust="spacingAndGlyphs">Swift</text>
+    <text x="916" y="68" font-size="38" fill="#1766BB" textLength="241" lengthAdjust="spacingAndGlyphs">Jonas Theme</text>
+    <text x="244" y="147" font-size="43" fill="#103E78" textLength="195" lengthAdjust="spacingAndGlyphs">Material 3</text>
+    <text x="556" y="157" font-size="88" fill="#1766BB" textLength="373" lengthAdjust="spacingAndGlyphs">Riverpod</text>
+    <text x="919" y="148" font-size="47" fill="#103E78" textLength="225" lengthAdjust="spacingAndGlyphs">go_router</text>
+    <text x="159" y="249" font-size="87" fill="#006760" textLength="201" lengthAdjust="spacingAndGlyphs">Drift</text>
+    <text x="159" y="318" font-size="61" fill="#00817A" textLength="205" lengthAdjust="spacingAndGlyphs">SQLite</text>
+    <text x="554" y="319" font-size="177" fill="#103E78" textLength="523" lengthAdjust="spacingAndGlyphs">Flutter</text>
+    <text x="1002" y="265" font-size="130" fill="#1766BB" textLength="273" lengthAdjust="spacingAndGlyphs">Dart</text>
+    <text x="941" y="321" font-size="37" fill="#103E78" textLength="157" lengthAdjust="spacingAndGlyphs">timezone</text>
+    <text x="1093" y="321" font-size="39" fill="#1766BB" textLength="102" lengthAdjust="spacingAndGlyphs">clock</text>
+    <text x="296" y="406" font-size="71" fill="#00817A" textLength="394" lengthAdjust="spacingAndGlyphs">PostgreSQL</text>
+    <text x="719" y="406" font-size="76" fill="#006760" textLength="384" lengthAdjust="spacingAndGlyphs">Serverpod</text>
+    <text x="1008" y="396" font-size="41" fill="#9D460F" textLength="136" lengthAdjust="spacingAndGlyphs">Gradle</text>
+    <text x="298" y="473" font-size="37" fill="#9D460F" textLength="255" lengthAdjust="spacingAndGlyphs">GitHub Actions</text>
+    <text x="648" y="474" font-size="47" fill="#AB5619" textLength="374" lengthAdjust="spacingAndGlyphs">Docker Compose</text>
+    <text x="941" y="474" font-size="48" fill="#00817A" textLength="156" lengthAdjust="spacingAndGlyphs">Ollama</text>
+    <text x="368" y="527" font-size="33" fill="#AB5619" textLength="169" lengthAdjust="spacingAndGlyphs">flutter_test</text>
+    <text x="617" y="527" font-size="33" fill="#9D460F" textLength="245" lengthAdjust="spacingAndGlyphs">integration_test</text>
+    <text x="842" y="527" font-size="34" fill="#AB5619" textLength="148" lengthAdjust="spacingAndGlyphs">Mermaid</text>
+  </g>
+</svg>
