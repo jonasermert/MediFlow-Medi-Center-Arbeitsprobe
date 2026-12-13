@@ -1,22 +1,14 @@
 flowchart TD
-  Login["Local demo or sign-in"] --> Access{"Access"}
-  Login --> Tour["Start presentation"]
-  Tour --> Memory["Five stations with separate sample data"]
-  Access -->|Server guest| Counts["Anonymous ticket counts"]
-  Access -->|Staff or local demo| Home["Practice dashboard"]
-  Home --> Patients["Directory"]
-  Home --> Calendar["Appointments"]
-  Home --> Queue["Waiting room"]
-  Home --> Tasks["Tasks"]
-  Patients --> Profile["Profile and history"]
-  Profile --> Slots["Book an appointment"]
-  Profile --> Alias["Edit profile"]
-  Calendar --> Slots
-  Slots --> Reminders["Local reminder"]
-  Queue --> Call["Call and complete"]
-  Tasks --> Filter["Open and completed"]
-  Tasks --> Team["Team and assignments"]
-  Home -->|Staff account| Assistant["Practice assistant"]
-  Assistant --> Docs["Handbook and sources"]
+  Start["Start screen"] -->|Either mode| Tour["Guided tour"]
+  Tour -->|Exit| Start
+  Start -->|Local demo| Local["Choose site and role"]
+  Start -->|Server demo| Login{"Sign-in valid?"}
+  Login -->|No| Error["Check credentials"]:::failure
+  Error -->|Retry| Login
+  Login -->|Server guest| Guest["Anonymous ticket counts"]
+  Login -->|Reception or manager| Home["Dashboard · /"]:::success
+  Local -->|Start demo| Home
 
   classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
+  classDef success fill:#066448,stroke:#047857,color:#FFFFFF
+  classDef failure fill:#A1293A,stroke:#B91C38,color:#FFFFFF
