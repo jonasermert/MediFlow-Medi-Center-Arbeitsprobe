@@ -1,0 +1,16 @@
+sequenceDiagram
+  participant T as WidgetTester
+  participant M as MediFlow
+  participant R as TourReservations
+  T->>M: 09:00 vormerken
+  M->>R: submit(A)
+  %% failure
+  R-->>M: conflict
+  M-->>T: Zeit bereits belegt
+  T->>T: Meldung genau einmal?
+  T->>M: 09:30 anfragen
+  M->>R: submit(B)
+  %% success
+  R-->>M: confirmed
+  M-->>T: Bestätigt · Profil #35;1
+  T->>T: Beide Texte je einmal?

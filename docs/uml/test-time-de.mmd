@@ -1,0 +1,14 @@
+sequenceDiagram
+  participant T as UT-01 / UT-02
+  participant P as PracticeTime
+  participant B as BookingSchedule
+  T->>P: midnight(opening)
+  P-->>T: Tagesanfang in Berlin
+  T->>P: midnight(opening, offset: 1)
+  P-->>T: Nächste Mitternacht
+  T->>T: Abstand 23 oder 25 Stunden?
+  T->>B: slots(opening)
+  B->>P: inBerlin(instant)
+  P-->>B: Lokaler Praxistag
+  B-->>T: Startzeiten von 08:00 bis 17:30
+  T->>T: 20 Werte und 20 eindeutige Schlüssel?
