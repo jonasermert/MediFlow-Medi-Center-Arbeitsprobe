@@ -1,0 +1,36 @@
+name: MediFlow-Server veröffentlichen
+on:
+  push:
+    branches: ['release/mediflow-v0.1.0']
+    paths: ['.github/workflows/mediflow-package.yml']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Veröffentlichtes Release (z. B. v0.1.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency: mediflow-server-package
+
+jobs:
+  publish:
+    if: github.repository == 'jonasermert/medi-center-arbeitsprobe' && github.event.repository.private && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Geprüften Release-Stand für AMD64 und ARM64 veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag || 'v0.1.0' }}
+        run: bash tool/publish-server.sh "$RELEASE_TAG"
