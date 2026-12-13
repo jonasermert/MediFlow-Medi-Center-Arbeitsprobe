@@ -79,7 +79,16 @@ jobs:
         with:
           flutter-version: '3.50.3'
           cache: true
-      - run: flutter build apk --debug
+      - name: Debug-APK bauen und auf die Kotlin-Migrationswarnung prüfen
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/mediflow-android.log"
+          flutter build apk --debug 2>&1 | tee "$log"
+          if grep -Fq 'applies the Kotlin Gradle Plugin, which will cause build failures' "$log"; then
+            echo "::error::Die App wendet weiterhin das separate Kotlin-Android-Plugin an."
+            exit 1
+          fi
   ios:
     needs: check
     runs-on: macos-latest
