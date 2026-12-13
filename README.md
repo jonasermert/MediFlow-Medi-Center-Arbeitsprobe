@@ -8,6 +8,7 @@
 <summary><strong>Deutsch · Kapitelübersicht</strong></summary>
 
 1. **App kennenlernen**
+   - [Tech-Stack-Übersicht](#tech-stack-übersicht)
    - [FAQ (Deutsch)](#faq-deutsch)
    - [Präsentationsmodus](#präsentationsmodus)
    - [Rundgang durch die App](#rundgang)
@@ -18,6 +19,7 @@
 
 3. **Einrichtung und Zugang**
    - [Installation](#installation)
+   - [Docker und Docker Compose](#docker-und-docker-compose)
    - [Häufige Probleme beim Start](#häufige-probleme-beim-start)
    - [Anmeldung und Rollen](#anmeldung-und-rollen)
 
@@ -46,6 +48,7 @@
 <summary><strong>English · Contents</strong></summary>
 
 1. **Explore the app**
+   - [Tech stack overview](#tech-stack-overview)
    - [FAQ (English)](#faq-english)
    - [Presentation mode](#presentation-mode)
    - [App walkthrough](#walkthrough)
@@ -56,6 +59,7 @@
 
 3. **Setup and access**
    - [Getting started](#getting-started)
+   - [Docker and Docker Compose](#docker-and-docker-compose)
    - [Troubleshooting startup issues](#troubleshooting-startup-issues)
    - [Sign-in and roles](#sign-in-and-roles)
 
@@ -89,6 +93,27 @@
 Für einen ersten Eindruck genügt die [lokale Flutter-App](#installation). Die [Server-Demo](#anmeldung-und-rollen) ergänzt Anmeldung, Standortrechte und den Abgleich über Serverpod und PostgreSQL. Der [Praxisassistent](#praxisassistent-mit-quellen) beantwortet Fragen aus dem fiktiven Handbuch des gewählten Standorts. Die [Codebeispiele](#wichtige-codefragmente) zeigen, wie Flutter, Riverpod und Drift zusammenspielen.
 
 Die Demo ist ein eigenständiges Bewerbungsprojekt. Sie bildet keine bestätigten internen Abläufe des Medic-Centers ab. **Bitte ausschließlich erfundene Daten verwenden.** Die SQLite-Dateien sind unverschlüsselt. In der lokalen Demo wird die Rolle frei gewählt. Die App ist für den klinischen Einsatz ungeeignet.
+
+### Tech-Stack-Übersicht
+
+**Was passiert, wenn der Empfang offline einen Termin vormerkt?** Flutter zeigt die Vormerkung, Riverpod aktualisiert die Ansicht und Drift speichert die Anfrage in SQLite. Sobald die Server-Demo wieder verbunden ist, sendet sie die Anfrage an Serverpod. In PostgreSQL kann für denselben Standort und dasselbe Zeitfenster nur eine Anfrage den Status `confirmed` erhalten. Der [Buchungsablauf](#ein-termin-mit-zwei-anfrage-ids) zeigt, wie die App auf einen Konflikt reagiert.
+
+![MediFlow-Wortwolke mit Flutter und Dart im Zentrum, Riverpod, Drift, SQLite, Serverpod, PostgreSQL, Docker Compose und den weiteren Projektwerkzeugen.](docs/tech-stack.svg)
+
+Blau kennzeichnet die mobile App, Türkis die Datenhaltung und Dienste, Orange die Werkzeuge für Build, Tests und Dokumentation. Die Schriftgröße hebt die zentralen Technologien hervor. Sie gibt keine gemessenen Codeanteile an.
+
+| Bereich | Technologien | Beispiel im Projekt |
+|---|---|---|
+| Oberfläche | Flutter, Dart, Material 3, Jonas Theme | [Die App](app/lib/main.dart) übernimmt Farben und Typografie für den hellen und dunklen Modus. |
+| Zustand und Navigation | Riverpod, go_router | [Provider](app/lib/data/workspace.dart) liefern die Daten des gewählten Standorts. Der [Router](app/lib/app/shell.dart) verbindet die fünf Hauptbereiche. |
+| Lokaler Speicher und Zeit | Drift, SQLite, timezone, clock | [Practice](app/lib/data/practice.dart) verwaltet die Standortdateien. [PracticeTime](app/lib/domain/booking_schedule.dart) berechnet Termine in Berliner Zeit. |
+| Native Funktionen | Kotlin auf Android, Swift auf iOS | Ein [Flutter-Kanal](app/lib/features/reminders.dart) übergibt Erinnerungen an [Android](app/android/app/src/main/kotlin/dev/ermert/mediflow/MainActivity.kt) und [iOS](app/ios/Runner/AppDelegate.swift). |
+| Server und Datenbank | Serverpod, PostgreSQL | Die [Reservierungsroute](backend/bin/reservations_route.dart) und ein [eindeutiger Index](backend/db/002-reservations.sql) sichern konkurrierende Buchungen ab. |
+| Praxisassistent | Dart, optional Ollama mit Qwen2.5 | Die [Handbuchsuche](backend/bin/handbook.dart) liefert Quellen auch ohne Modell. Der [Ollama-Client](backend/bin/ollama.dart) erhält nur die Frage und passende Belege. |
+| Build und Betrieb | Gradle, Docker Compose | [Gradle](app/android/app/build.gradle.kts) baut die Android-App. [Compose](#docker-und-docker-compose) startet die lokalen Serverdienste. |
+| Qualität und Dokumentation | flutter_test, integration_test, GitHub Actions, Mermaid | [Widgettests](app/test/), [Integrationstests](app/integration_test/), [Workflows](.github/workflows/) und [Diagramme](docs/uml/) dokumentieren und prüfen die Abläufe. |
+
+Die Abhängigkeiten findest du in den Paketdateien der [App](app/pubspec.yaml) und des [Backends](backend/pubspec.yaml). Die aufgelösten Versionen stehen in den [Flutter-](app/pubspec.lock) und [Server-Lockfiles](backend/pubspec.lock).
 
 ### FAQ (Deutsch)
 
@@ -254,6 +279,52 @@ flutter run
 
 Die App startet standardmäßig ohne Netzwerkzugriff auf den Demo-Server. Du brauchst keinen API-Schlüssel.
 
+### Docker und Docker Compose
+
+**Wann brauche ich Docker?** Die [lokale Demo](#installation) und die [Präsentation](#präsentationsmodus) laufen direkt in Flutter. Für die Server-Demo startet Docker Compose auf dem Entwicklungsrechner die Dienste, die mehrere Geräte gemeinsam nutzen. Die App läuft weiterhin auf dem Smartphone oder im Simulator.
+
+![Die Flutter-App erreicht Serverpod über Port 8082. PostgreSQL und optional Ollama nutzen getrennte Volumes im Compose-Projekt.](docs/uml/docker-de.svg)
+
+[Mermaid-Quelle](docs/uml/docker-de.mmd) · [Compose-Konfiguration](backend/compose.yaml) · [Dockerfile](backend/Dockerfile)
+
+- **`server`** stellt die [HTTP-Endpunkte](#api-schnittstellen-und-endpunkte) unter `http://127.0.0.1:8082/api` bereit. Beim Image-Build prüft eine erste Stufe den Freigabestand des Handbuchs. Die zweite übernimmt die geprüfte Fassung, prüft die Dart-Abhängigkeiten gegen das Lockfile und führt die statische Analyse aus. Der Dienst läuft als `nobody`.
+- **`db`** speichert unter anderem Konten, Sitzungen, Besuche und Reservierungen in PostgreSQL 17. Compose wartet auf den Datenbank-Healthcheck. Die Daten bleiben im Volume `queue-data` erhalten.
+- **`ollama`** läuft optional im Profil `ai`. Das [Setup mit lokaler KI](#praxisassistent-mit-quellen) lädt `qwen2.5:1.5b` in das Volume `model-data`. Ohne Modell liefert die Handbuchsuche passende Textstellen. Nur der Server veröffentlicht einen Port auf dem Rechner.
+
+#### Server starten und prüfen
+
+Starte Docker Desktop oder Docker Engine mit Compose v2. Du brauchst außerdem Bash, OpenSSL, curl und jq. Führe diese Befehle im Repository-Stamm aus.
+
+```sh
+cd backend
+docker compose version
+bash tool/setup.sh
+bash tool/smoke.sh
+docker compose ps
+```
+
+Beim ersten Start richtet [001-demo.sql](backend/db/001-demo.sql) die leere Datenbank ein. [setup.sh](backend/tool/setup.sh) spielt danach die Migrationen 002 bis 005 ein und legt fehlende Demokonten an. Verwende das Skript auch nach einem Update, damit vorhandene Volumes die neuen Tabellen erhalten.
+
+Der [Smoke-Test](backend/tool/smoke.sh) erwartet zuerst `401` ohne Anmeldung. Mit dem Konto `leitung` prüft er dann, dass beide Standorte jeweils drei Beispieltickets haben. Ein POST auf die schreibgeschützte Übersicht muss `405` liefern. Bei Erfolg endet das Skript mit Exitcode 0.
+
+#### Flutter verbinden
+
+Öffne ein zweites Terminal im Repository-Stamm. Für Android führe zuerst `adb reverse tcp:8082 tcp:8082` aus. Im iOS-Simulator entfällt dieser Schritt. Starte die App im Debug-Modus.
+
+```sh
+cd app
+flutter pub get
+flutter run --dart-define=MEDIFLOW_SYNC=true
+```
+
+Melde dich mit einem [Demokonto](#anmeldung-und-rollen) an. Lass den HTTP-Dienst an `127.0.0.1` gebunden. Bei Verbindungsproblemen prüfe im ersten Terminal mit `docker compose logs --tail=40 server`, ob Serverpod bereit ist.
+
+#### Beenden und Daten behalten
+
+Im ersten Terminal im Ordner `backend/` beendet `docker compose --profile ai down` auch einen optional gestarteten Modelldienst. Die benannten Volumes bleiben erhalten. Bewahre `.env` und `.env.accounts` passend zur Datenbank lokal auf und halte beide Dateien aus Git und Protokollen heraus. Entferne auf Android anschließend die Weiterleitung mit `adb reverse --remove tcp:8082`.
+
+Für einen [Offline-Test im Wartezimmer](#wartezimmer-abgleichen) genügt es, nur `server` zu stoppen und wieder zu starten. PostgreSQL läuft dabei weiter.
+
 ### Häufige Probleme beim Start
 
 Starte im Ordner [app/](app/) mit diesen drei Befehlen. Vergleiche den bei **Flutter** genannten SDK-Pfad mit IntelliJ und die Geräte-ID mit dem ausgewählten Ziel.
@@ -384,15 +455,7 @@ Weitere Hilfe bieten die Flutter-Anleitungen zu [IntelliJ IDEA](https://docs.flu
 
 ### Anmeldung und Rollen
 
-Für die **Server-Demo** brauchst du Docker Compose, Bash, OpenSSL, curl und jq. Starte im Repository-Stamm. Die Zeile mit `adb` gilt für ein Android-Gerät per USB oder den Android-Emulator. Im iOS-Simulator entfällt sie.
-
-```sh
-(cd backend && bash tool/setup.sh && bash tool/smoke.sh)
-adb reverse tcp:8082 tcp:8082
-cd app
-flutter pub get
-flutter run --dart-define=MEDIFLOW_SYNC=true
-```
+Starte zunächst die [Server-Demo mit Docker Compose](#docker-und-docker-compose). Dort findest du die Voraussetzungen, den Smoke-Test und den Startbefehl für Flutter.
 
 **So erkennst du die Server-Demo**
 
@@ -429,7 +492,7 @@ Die App übernimmt Rolle und Standorte beim Anmelden vom Server. **Eine Sitzung 
 | Wer prüft den Monatsbericht? | `mitte` oder `nord` | Kein passender Beleg |
 | Wo ist die Bushaltestelle? | Jedes Praxiskonto | Kein passender Beleg |
 
-**So probierst du die lokale KI aus.** Starte im Repository-Stamm mit den [Voraussetzungen der Server-Demo](#anmeldung-und-rollen). Die Einrichtung lädt einmalig den Ollama-Container und das Sprachmodell [Qwen2.5 1.5B](https://ollama.com/library/qwen2.5:1.5b). Im iOS-Simulator entfällt der `adb`-Befehl.
+**So probierst du die lokale KI aus.** Starte im Repository-Stamm mit den [Voraussetzungen der Server-Demo](#docker-und-docker-compose). Die Einrichtung lädt einmalig den Ollama-Container und das Sprachmodell [Qwen2.5 1.5B](https://ollama.com/library/qwen2.5:1.5b). Im iOS-Simulator entfällt der `adb`-Befehl.
 
 ```sh
 (cd backend && MEDIFLOW_AI=true bash tool/setup.sh && bash tool/smoke.sh)
@@ -443,7 +506,7 @@ flutter run --dart-define=MEDIFLOW_SYNC=true
 2. Klappe **Quelle · M-02** auf. Gehe zurück, wechsle in der Übersicht nach **Nürnberg Nord** und stelle dieselbe Frage erneut. Jetzt gilt **N-02**.
 3. Probiere eine eigene Frage mit höchstens 240 Zeichen aus. **Verlauf löschen** entfernt die sichtbaren Fragen und Antworten. Der Verlauf bleibt nur in dieser Ansicht. Jede Anfrage enthält ausschließlich die aktuelle Frage und den gewählten Standort als Nutzdaten.
 
-**So liest du das Ergebnis.** Bei **Lokale KI** stellt das Modell die Antwort aus wörtlich belegten Sätzen zusammen. Beim normalen [Serverstart](#anmeldung-und-rollen) erhältst du unter **Dokumentensuche** die vollständigen Treffer. Ist das Modell nicht erreichbar oder liefert es unbelegte Sätze, erscheinen gekennzeichnete Originalauszüge. Ohne passenden Abschnitt entfällt der Modellaufruf. Die freie lokale Demo und der Gastzugang haben keinen Zugriff.
+**So liest du das Ergebnis.** Bei **Lokale KI** stellt das Modell die Antwort aus wörtlich belegten Sätzen zusammen. Beim normalen [Serverstart](#docker-und-docker-compose) erhältst du unter **Dokumentensuche** die vollständigen Treffer. Ist das Modell nicht erreichbar oder liefert es unbelegte Sätze, erscheinen gekennzeichnete Originalauszüge. Ohne passenden Abschnitt entfällt der Modellaufruf. Die freie lokale Demo und der Gastzugang haben keinen Zugriff.
 
 Der Assistent beantwortet organisatorische Fragen auf Deutsch. Verwende ausschließlich fiktive Angaben. [Technischer Ablauf und Grenzen](docs/architecture.md#practice-assistant) · [Dienst starten und beenden](backend/README.md#local-assistant)
 
@@ -480,7 +543,7 @@ Der [Drift-Speicher](app/lib/data/handover.dart) liest die offenen Punkte beim S
 
 ### Termine reservieren
 
-1. Starte die [Server-Demo](#anmeldung-und-rollen). Melde dich als `leitung` an. Öffne den Kalender unter **Termine** und wähle einen zukünftigen Tag. Die beiden Standortkarten zeigen an, wie viele halbstündige Zeiten zwischen 08:00 und 18:00 Uhr frei sind. Mit einem Tipp auf eine Karte wechselst du den aktiven Standort der App.
+1. Starte die [Server-Demo](#docker-und-docker-compose). Melde dich als `leitung` an. Öffne den Kalender unter **Termine** und wähle einen zukünftigen Tag. Die beiden Standortkarten zeigen an, wie viele halbstündige Zeiten zwischen 08:00 und 18:00 Uhr frei sind. Mit einem Tipp auf eine Karte wechselst du den aktiven Standort der App.
 2. Tippe auf **Termin anlegen** oder im Profil auf **Termin planen**. Mit **Vormerken** speicherst du den Termin zuerst auf dem Gerät. Erst **Bestätigt** bedeutet, dass der Server die Zeit vergeben hat. Die Buchung aus dem Profil bleibt dem gewählten Profil und Standort zugeordnet.
 3. Ohne Verbindung zeigt die App den Gerätestand an. Vorgemerkte Termine und Absagen überstehen einen Neustart. Nach der Anmeldung holt die App den Abgleich für die freigegebenen Standorte nach.
 4. Bei **Zeit bereits belegt** oder **Zeit verstrichen** führt **Neue Zeit wählen** zur Ersatzauswahl. Titel und Profil bleiben erhalten. Eine ausstehende Absage gibt das Zeitfenster lokal erst nach der Serverantwort frei.
@@ -1123,6 +1186,27 @@ Start with the [local Flutter app](#getting-started). The [server demo](#sign-in
 
 This independent application project does not describe verified internal procedures at Medic-Center. **Use fictional data only.** SQLite files are unencrypted. The local demo lets you choose a role freely. The app is unsuitable for clinical use. The walkthrough keeps the German labels shown in the app.
 
+### Tech stack overview
+
+**What happens when reception requests a slot while offline?** Flutter shows a pending booking, Riverpod updates the view and Drift stores the request in SQLite. Once the server demo reconnects, it sends the request to Serverpod. PostgreSQL allows only one `confirmed` request for a given site and slot. The [booking sequence](#one-appointment-with-two-request-ids) shows how the app handles a conflict.
+
+![MediFlow word cloud with Flutter and Dart at the centre, surrounded by Riverpod, Drift, SQLite, Serverpod, PostgreSQL, Docker Compose and project tools.](docs/tech-stack.svg)
+
+Blue represents the mobile app, teal represents storage and services, and orange represents build, testing and documentation tools. Larger words highlight the core technologies. Font size does not measure code volume.
+
+| Area | Technologies | Example in the project |
+|---|---|---|
+| Interface | Flutter, Dart, Material 3, Jonas Theme | The [app](app/lib/main.dart) applies colours and typography in light and dark mode. |
+| State and navigation | Riverpod, go_router | [Providers](app/lib/data/workspace.dart) supply data for the selected site. The [router](app/lib/app/shell.dart) connects the five main destinations. |
+| Local storage and time | Drift, SQLite, timezone, clock | [Practice](app/lib/data/practice.dart) manages each site's database files. [PracticeTime](app/lib/domain/booking_schedule.dart) calculates slots in Berlin time. |
+| Native features | Kotlin on Android, Swift on iOS | A [Flutter channel](app/lib/features/reminders.dart) passes reminders to [Android](app/android/app/src/main/kotlin/dev/ermert/mediflow/MainActivity.kt) and [iOS](app/ios/Runner/AppDelegate.swift). |
+| Server and database | Serverpod, PostgreSQL | The [reservation handler](backend/bin/reservations_route.dart) and a [unique index](backend/db/002-reservations.sql) arbitrate concurrent bookings. |
+| Practice assistant | Dart, optional Ollama with Qwen2.5 | [Handbook search](backend/bin/handbook.dart) returns sources even without a model. The [Ollama client](backend/bin/ollama.dart) receives only the question and relevant excerpts. |
+| Build and runtime | Gradle, Docker Compose | [Gradle](app/android/app/build.gradle.kts) builds the Android app. [Compose](#docker-and-docker-compose) starts the local server services. |
+| Quality and documentation | flutter_test, integration_test, GitHub Actions, Mermaid | [Widget tests](app/test/), [integration tests](app/integration_test/), [workflows](.github/workflows/) and [diagrams](docs/uml/) document and verify behaviour. |
+
+The [app manifest](app/pubspec.yaml) and [server manifest](backend/pubspec.yaml) list dependencies. The [Flutter](app/pubspec.lock) and [server](backend/pubspec.lock) lockfiles record the resolved versions.
+
 ### FAQ (English)
 
 <details>
@@ -1281,6 +1365,52 @@ flutter run
 
 By default the app runs locally and makes no requests to the demo server. No API key is required.
 
+### Docker and Docker Compose
+
+**When do I need Docker?** The [standalone demo](#getting-started) and [guided tour](#presentation-mode) run directly in Flutter. For the server demo, Docker Compose runs the shared services on your development computer. The app still runs on your phone or simulator.
+
+![The Flutter app reaches Serverpod on port 8082. PostgreSQL and optional Ollama use separate volumes in the Compose project.](docs/uml/docker-en.svg)
+
+[Mermaid source](docs/uml/docker-en.mmd) · [Compose configuration](backend/compose.yaml) · [Dockerfile](backend/Dockerfile)
+
+- **`server`** exposes the [HTTP endpoints](#api-endpoints) at `http://127.0.0.1:8082/api`. The first image build stage verifies the approved handbook. The second copies the verified snapshot, checks Dart dependencies against the lockfile and runs static analysis. The service runs as `nobody`.
+- **`db`** stores accounts, sessions, visits and reservations in PostgreSQL 17. Compose waits for the database health check. The `queue-data` volume keeps the data across restarts.
+- **`ollama`** runs under the optional `ai` profile. The [local model setup](#practice-assistant-with-sources) downloads `qwen2.5:1.5b` into the `model-data` volume. Handbook search still returns relevant passages without a model. Only the server publishes a host port.
+
+#### Start and check the server
+
+Start Docker Desktop or Docker Engine with Compose v2. You also need Bash, OpenSSL, curl and jq. Run the following from the repository root.
+
+```sh
+cd backend
+docker compose version
+bash tool/setup.sh
+bash tool/smoke.sh
+docker compose ps
+```
+
+On first use, [001-demo.sql](backend/db/001-demo.sql) initializes the empty database. [setup.sh](backend/tool/setup.sh) then applies migrations 002 through 005 and creates any missing demo accounts. Run the script again after updating the project so existing volumes pick up new tables.
+
+The [smoke test](backend/tool/smoke.sh) first expects `401` without a session. It then signs in as `leitung` and checks that both sites have three sample tickets each. A POST to the read-only summary must return `405`. A successful run exits with code 0.
+
+#### Connect the Flutter app
+
+Open a second terminal at the repository root. For Android, run `adb reverse tcp:8082 tcp:8082` first. Skip this step on the iOS simulator. Start the app in debug mode.
+
+```sh
+cd app
+flutter pub get
+flutter run --dart-define=MEDIFLOW_SYNC=true
+```
+
+Sign in with a [demo account](#sign-in-and-roles). Keep the HTTP service bound to `127.0.0.1`. If the connection fails, run `docker compose logs --tail=40 server` in the first terminal to check whether Serverpod is ready.
+
+#### Stop the services and keep the data
+
+Run `docker compose --profile ai down` in the first terminal in `backend/` to stop the stack, including the optional model service. Named volumes persist. Keep the matching `.env` and `.env.accounts` files locally for the lifetime of the database. Keep both out of Git and logs. On Android, remove port forwarding with `adb reverse --remove tcp:8082`.
+
+For an [offline queue test](#queue-synchronization), stop and restart just `server`. PostgreSQL keeps running.
+
 ### Troubleshooting startup issues
 
 Run these three commands from [app/](app/). Compare the SDK location under **Flutter** with the one in IntelliJ and check that the device ID matches the selected target.
@@ -1411,15 +1541,7 @@ For further help, see the Flutter guides for [IntelliJ IDEA](https://docs.flutte
 
 ### Sign-in and roles
 
-The **server demo** requires Docker Compose, Bash, OpenSSL, curl and jq. Run the following from the repository root. The `adb` step is for a USB-connected Android device or emulator. Skip it on the iOS simulator.
-
-```sh
-(cd backend && bash tool/setup.sh && bash tool/smoke.sh)
-adb reverse tcp:8082 tcp:8082
-cd app
-flutter pub get
-flutter run --dart-define=MEDIFLOW_SYNC=true
-```
+Start the [server demo with Docker Compose](#docker-and-docker-compose) first. That section covers prerequisites, the smoke test and the Flutter launch command.
 
 **How to recognise the server demo**
 
@@ -1456,7 +1578,7 @@ The server supplies the role and sites at sign-in. **Sessions last 30 minutes.**
 | Wer prüft den Monatsbericht? | `mitte` or `nord` | No matching evidence |
 | Wo ist die Bushaltestelle? | Any staff account | No matching evidence |
 
-**Trying the local model.** Start in the repository root with the [server demo prerequisites](#sign-in-and-roles). Setup downloads the Ollama container and [Qwen2.5 1.5B](https://ollama.com/library/qwen2.5:1.5b) on first use. Skip the `adb` step on an iOS simulator.
+**Trying the local model.** Start in the repository root with the [server demo prerequisites](#docker-and-docker-compose). Setup downloads the Ollama container and [Qwen2.5 1.5B](https://ollama.com/library/qwen2.5:1.5b) on first use. Skip the `adb` step on an iOS simulator.
 
 ```sh
 (cd backend && MEDIFLOW_AI=true bash tool/setup.sh && bash tool/smoke.sh)
@@ -1470,7 +1592,7 @@ flutter run --dart-define=MEDIFLOW_SYNC=true
 2. Expand **Quelle · M-02**. Go back, switch to **Nürnberg Nord** on the dashboard and ask the same question. The citation changes to **N-02**.
 3. Try a question of up to 240 characters. **Verlauf löschen** clears the visible history. The history lives only in this view. The request payload contains just the current question and site.
 
-**Reading the result.** With **Lokale KI**, the model builds an answer from verbatim evidence. The [standard server setup](#sign-in-and-roles) displays matching passages under **Dokumentensuche**. If the model is unavailable or returns unsupported text, the app labels the original extracts accordingly. With no relevant passage the model is skipped. Guests and the standalone demo have no assistant access.
+**Reading the result.** With **Lokale KI**, the model builds an answer from verbatim evidence. The [standard server setup](#docker-and-docker-compose) displays matching passages under **Dokumentensuche**. If the model is unavailable or returns unsupported text, the app labels the original extracts accordingly. With no relevant passage the model is skipped. Guests and the standalone demo have no assistant access.
 
 The assistant covers administrative questions in German. Use fictional data only. [Design and limits](docs/architecture.md#practice-assistant) · [Starting and stopping the service](backend/README.md#local-assistant)
 
@@ -1495,7 +1617,7 @@ Open the handover from the dashboard. Reception and management can review outsta
 
 ### Appointment reservations
 
-1. Start the [server demo](#sign-in-and-roles). As `leitung`, open **Termine** and choose a future date. The two site cards show the number of free half-hour slots from 08:00 to 18:00. Tapping a card changes the active site throughout the app.
+1. Start the [server demo](#docker-and-docker-compose). As `leitung`, open **Termine** and choose a future date. The two site cards show the number of free half-hour slots from 08:00 to 18:00. Tapping a card changes the active site throughout the app.
 2. Choose **Termin anlegen** in the calendar or **Termin planen** in a profile. **Vormerken** saves a local request. Only **Bestätigt** indicates a server-confirmed slot. Booking from a profile keeps that profile and site attached.
 3. While offline the app shows local availability. Pending requests and cancellations survive a restart. After sign-in the app retries pending work for the sites granted to the account.
 4. If the slot is taken (**Zeit bereits belegt**) or has passed (**Zeit verstrichen**), tap **Neue Zeit wählen**. The replacement keeps the title and profile. A pending cancellation releases its local slot once the server acknowledges it.
