@@ -1,0 +1,14 @@
+flowchart TD
+  Home["Dashboard · /"] -->|Open queue| Queue["Waiting room · /queue"]
+  Queue -->|Check-in| Dialog["Record arrival"]
+  Dialog -->|Cancel| Queue
+  Dialog -->|Check in| Saved{"Saved?"}
+  Saved -->|No| Issue["Dialog stays open"]:::failure
+  Saved -->|Yes| Ticket["Visit in waiting room"]:::success
+  Ticket -->|Select dashboard| Home
+  Home -->|Shift handover| Shift["Open items · /handover"]
+  Shift -->|Back| Home
+
+  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
+  classDef success fill:#066448,stroke:#047857,color:#FFFFFF
+  classDef failure fill:#A1293A,stroke:#B91C38,color:#FFFFFF
