@@ -1,0 +1,10 @@
+flowchart TD
+  App["Flutter · device or simulator"] -->|"HTTP · 127.0.0.1:8082"| API["server · Serverpod"]
+  API -->|"SQL · db:5432"| DB["db · PostgreSQL 17"]
+  API -.->|"MEDIFLOW_AI=true"| AI["ollama · Qwen2.5 1.5B"]
+  DB -->|"Database files"| Data[("queue-data")]
+  AI -->|"Model files"| Models[("model-data")]
+
+  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
+  classDef volume fill:#066459,stroke:#138377,color:#FFFFFF
+  class Data,Models volume
