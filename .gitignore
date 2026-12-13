@@ -19,3 +19,9 @@ firebase_options.dart
 **/ephemeral/
 session-logs/raw/
 app/coverage/
+
+# Lokale Kopien der Praxisdatenbank und zugehörige SQLite-Dateien
+mediflow*.sqlite
+mediflow*.sqlite-wal
+mediflow*.sqlite-shm
+mediflow*.sqlite-journal
