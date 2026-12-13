@@ -38,6 +38,7 @@
    - [UML und Code](#uml-und-code)
 
 6. **Qualität und Projektverlauf**
+   - [Projektverlauf im Gantt-Diagramm](#projektverlauf-im-gantt-diagramm)
    - [Tests und Messwerte](#tests-und-messwerte)
    - [Architektur und Planung](#architektur-und-planung)
    - [Agenten und Dokumentation](#agenten-und-dokumentation)
@@ -78,6 +79,7 @@
    - [UML and code](#uml-and-code)
 
 6. **Quality and project history**
+   - [Project timeline in a Gantt chart](#project-timeline-in-a-gantt-chart)
    - [Tests and benchmarks](#tests-and-benchmarks)
    - [Architecture and roadmap](#architecture-and-roadmap)
    - [Agents and documentation](#agents-and-documentation)
@@ -1099,6 +1101,16 @@ state = [...history, (question: question, busy: false, reply: reply)];
 `ref.mounted` prüft die Lebensdauer des Providers. Die Laufnummer verwirft Antworten nach dem Leeren des Verlaufs. `canAsk` berücksichtigt den Ablauf der Freigabe. `identical` verlangt genau das ursprüngliche Sitzungsobjekt. Selbst ein Wechsel von Mitte nach Nord und zurück erzeugt neue Objekte. Der [Test mit verzögerter Antwort](app/test/assistant_test.dart) prüft Standortwechsel, Leeren und Doppeltippen.
 
 </details>
+
+### Projektverlauf im Gantt-Diagramm
+
+Am **12. und 13. Dezember 2026** entstand aus der lokalen Warteliste eine Flutter-Demo mit Serverabgleich, Praxisassistent und Schichtübergabe. Die neun Balken gruppieren die [ersten 44 Pull Requests](https://github.com/jonasermert/medi-center-arbeitsprobe/pulls?q=is%3Apr+is%3Amerged+sort%3Acreated-asc). Jeder Balken reicht vom Öffnen des ersten PRs der Gruppe bis zum letzten Merge. Die Zeitachse zeigt Berliner Ortszeit (MEZ) einschließlich Wartezeiten und Pausen. Die aktive Entwicklungszeit lässt sich daraus nicht ablesen.
+
+![Gantt-Diagramm für PR 1–44. Die Kalendererweiterungen und die Prüfung der Praxiszeit liefen parallel. Am zweiten Tag folgten Android, Pakete und Dokumentation.](docs/uml/timeline-de.svg)
+
+[Mermaid-Quelle](docs/uml/timeline-de.mmd) · [Zeitmessung bis PR 7](benchmarks/HISTORY.md) · [Sitzungsprotokolle](session-logs/)
+
+**Warum überlappen sich die Balken?** Während [PR 15](https://github.com/jonasermert/medi-center-arbeitsprobe/pull/15) die Buchungsregeln prüfte, kamen unter anderem [flexible Termindauern](https://github.com/jonasermert/medi-center-arbeitsprobe/pull/22) und [Terminserien](https://github.com/jonasermert/medi-center-arbeitsprobe/pull/23) hinzu. Die [gemeinsame Prüfung](session-logs/2026-12-12-25.md) musste deshalb auch klären, wie die neuen Kalenderfunktionen mit der Praxiszeit zusammenspielen.
 
 ### Tests und Messwerte
 
@@ -2179,6 +2191,16 @@ state = [...history, (question: question, busy: false, reply: reply)];
 `ref.mounted` checks whether the provider is still alive. The generation counter discards replies after the user clears the conversation. `canAsk` accounts for access expiry. `identical` requires the original session object. Even switching from Mitte to Nord and back creates new objects. The [delayed response test](app/test/assistant_test.dart) covers site changes, clearing and double taps.
 
 </details>
+
+### Project timeline in a Gantt chart
+
+On **12–13 December 2026**, the local queue grew into a Flutter demo with server synchronization, a practice assistant and shift handover. The nine bars group the [first 44 pull requests](https://github.com/jonasermert/medi-center-arbeitsprobe/pulls?q=is%3Apr+is%3Amerged+sort%3Acreated-asc). Each bar spans the first PR opening in its group through the last merge. The axis shows Berlin time (CET), including waits and breaks. Active development hours cannot be inferred from these timestamps.
+
+![Gantt chart for PRs 1–44. Calendar extensions overlapped with practice time checks. Android, packages and documentation followed on the second day.](docs/uml/timeline-en.svg)
+
+[Mermaid source](docs/uml/timeline-en.mmd) · [Elapsed time through PR 7](benchmarks/HISTORY.md) · [Session logs](session-logs/)
+
+**Why do the bars overlap?** While [PR 15](https://github.com/jonasermert/medi-center-arbeitsprobe/pull/15) was checking booking rules, other changes added [flexible appointment lengths](https://github.com/jonasermert/medi-center-arbeitsprobe/pull/22) and [recurring appointments](https://github.com/jonasermert/medi-center-arbeitsprobe/pull/23). The [combined review](session-logs/2026-12-12-25.md) therefore had to check how the new calendar features handled the practice time zone.
 
 ### Tests and benchmarks
 
