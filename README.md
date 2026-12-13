@@ -2,26 +2,83 @@
 
 ## Inhaltsverzeichnis
 
-| [Deutsch](#deutsch) | [English](#english) |
-|---|---|
-| [FAQ (Deutsch)](#faq-deutsch) | [FAQ (English)](#faq-english) |
-| [Präsentationsmodus](#präsentationsmodus) | [Presentation mode](#presentation-mode) |
-| [Rundgang durch die App](#rundgang) | [App walkthrough](#walkthrough) |
-| [Installation](#installation) | [Getting started](#getting-started) |
-| [Häufige Probleme beim Start](#häufige-probleme-beim-start) | [Troubleshooting startup issues](#troubleshooting-startup-issues) |
-| [Anmeldung und Rollen](#anmeldung-und-rollen) | [Sign-in and roles](#sign-in-and-roles) |
-| [Praxisassistent mit Quellen](#praxisassistent-mit-quellen) | [Practice assistant with sources](#practice-assistant-with-sources) |
-| [Wartezimmer abgleichen](#wartezimmer-abgleichen) | [Queue synchronization](#queue-synchronization) |
-| [Digitale Schichtübergabe](#digitale-schichtübergabe) | [Shift handover](#shift-handover) |
-| [Termine reservieren](#termine-reservieren) | [Appointment reservations](#appointment-reservations) |
-| [Praxiszeit und Testmatrix](#praxiszeit-und-testmatrix) | [Practice time and test matrix](#practice-time-and-test-matrix) |
-| [Datenbanken](#datenbanken) | [Databases](#databases) |
-| [Wichtige Codefragmente](#wichtige-codefragmente) | [Key code excerpts](#key-code-excerpts) |
-| [Jonas Theme einbinden](#jonas-theme-einbinden) | [Integrating Jonas Theme](#integrating-jonas-theme) |
-| [UML und Code](#uml-und-code) | [UML and code](#uml-and-code) |
-| [Tests und Messwerte](#tests-und-messwerte) | [Tests and benchmarks](#tests-and-benchmarks) |
-| [Architektur und Planung](#architektur-und-planung) | [Architecture and roadmap](#architecture-and-roadmap) |
-| [Agenten und Dokumentation](#agenten-und-dokumentation) | [Agents and documentation](#agents-and-documentation) |
+**[Deutsch](#deutsch)** · **[English](#english)**
+
+<details open>
+<summary><strong>Deutsch · Kapitelübersicht</strong></summary>
+
+1. **App kennenlernen**
+   - [FAQ (Deutsch)](#faq-deutsch)
+   - [Präsentationsmodus](#präsentationsmodus)
+   - [Rundgang durch die App](#rundgang)
+
+2. **Oberfläche und Navigation**
+   - [Wireframes und UI-Mockups](#wireframes-und-ui-mockups)
+   - [Navigationsfluss (Screenflow)](#navigationsfluss-screenflow)
+
+3. **Einrichtung und Zugang**
+   - [Installation](#installation)
+   - [Häufige Probleme beim Start](#häufige-probleme-beim-start)
+   - [Anmeldung und Rollen](#anmeldung-und-rollen)
+
+4. **Abläufe in der Praxis**
+   - [Praxisassistent mit Quellen](#praxisassistent-mit-quellen)
+   - [Wartezimmer abgleichen](#wartezimmer-abgleichen)
+   - [Digitale Schichtübergabe](#digitale-schichtübergabe)
+   - [Termine reservieren](#termine-reservieren)
+   - [Praxiszeit und Testmatrix](#praxiszeit-und-testmatrix)
+
+5. **Technische Umsetzung**
+   - [API-Schnittstellen und Endpunkte](#api-schnittstellen-und-endpunkte)
+   - [Datenbanken](#datenbanken)
+   - [Wichtige Codefragmente](#wichtige-codefragmente)
+   - [Jonas Theme einbinden](#jonas-theme-einbinden)
+   - [UML und Code](#uml-und-code)
+
+6. **Qualität und Projektverlauf**
+   - [Tests und Messwerte](#tests-und-messwerte)
+   - [Architektur und Planung](#architektur-und-planung)
+   - [Agenten und Dokumentation](#agenten-und-dokumentation)
+
+</details>
+
+<details>
+<summary><strong>English · Contents</strong></summary>
+
+1. **Explore the app**
+   - [FAQ (English)](#faq-english)
+   - [Presentation mode](#presentation-mode)
+   - [App walkthrough](#walkthrough)
+
+2. **Interface and navigation**
+   - [Wireframes and UI mockups](#wireframes-and-ui-mockups)
+   - [Screen flow](#screen-flow)
+
+3. **Setup and access**
+   - [Getting started](#getting-started)
+   - [Troubleshooting startup issues](#troubleshooting-startup-issues)
+   - [Sign-in and roles](#sign-in-and-roles)
+
+4. **Practice workflows**
+   - [Practice assistant with sources](#practice-assistant-with-sources)
+   - [Queue synchronization](#queue-synchronization)
+   - [Shift handover](#shift-handover)
+   - [Appointment reservations](#appointment-reservations)
+   - [Practice time and test matrix](#practice-time-and-test-matrix)
+
+5. **Implementation**
+   - [API endpoints](#api-endpoints)
+   - [Databases](#databases)
+   - [Key code excerpts](#key-code-excerpts)
+   - [Integrating Jonas Theme](#integrating-jonas-theme)
+   - [UML and code](#uml-and-code)
+
+6. **Quality and project history**
+   - [Tests and benchmarks](#tests-and-benchmarks)
+   - [Architecture and roadmap](#architecture-and-roadmap)
+   - [Agents and documentation](#agents-and-documentation)
+
+</details>
 
 ## Deutsch
 
@@ -124,6 +181,62 @@ In der lokalen Demo kannst du im Buchungsdialog **wöchentliche Serien mit 2 bis
 Über das Symbol **Termin-Warteliste** im lokalen Kalender kannst du eine fiktive Anfrage mit Profil, Datumsbereich, Zeitfenster, Dauer und optionalem Mitarbeitendenwunsch vormerken. Wird ein passender lokaler Termin abgesagt, erhält jeweils die älteste passende Anfrage ein Angebot; der freigewordene Platz bleibt bis zur Antwort reserviert. Erst **Annehmen** erstellt den lokalen Termin. Bei **Ablehnen** oder spätestens nach 24 Stunden beziehungsweise zum Terminbeginn geht das Angebot an die nächste passende Person. Die Warteliste und Angebote bleiben auf diesem Gerät; es gibt keine Server-, SMS- oder E-Mail-Benachrichtigungen. Das Löschen eines Demoprofils entfernt auch seine aktiven Anfragen.
 
 Für lokale Termine lässt sich zusätzlich der Ablaufstatus **Geplant**, **Angekommen**, **In Bearbeitung** oder **Abgeschlossen** setzen. Der Status ist unabhängig von **Nur lokal** oder **Bestätigt**. Der Kalender und die Terminhistorie im Profil zeigen den aktuellen Stand; der Statusverlauf hält frühere Änderungen mit Zeitpunkt und aktiver Demo-Rolle fest. Korrekturen sind möglich und werden als weitere Änderung protokolliert. Im Servermodus bleibt der Ablaufstatus unverändert; die lokale Demo-Rolle identifiziert keine einzelne Person.
+
+### Wireframes und UI-Mockups
+
+Die neun Mockups zeigen die Flutter-Widgets der lokalen Demo bei 450 × 910 logischen Pixeln. Für diese Vorschau hebt ein blaues Farbschema die Bedienelemente hervor. Das Theme der App bleibt unverändert. Ein Klick öffnet die jeweilige Ansicht in voller Größe.
+
+**1 · Vom Start ins Wartezimmer**
+
+<p align="center">
+  <a href="docs/wireframes/start.webp"><img src="docs/wireframes/start.webp" width="31%" alt="Start mit Standortwahl, Empfang und Demo starten"></a>
+  <a href="docs/wireframes/dashboard.webp"><img src="docs/wireframes/dashboard.webp" width="31%" alt="Praxisübersicht mit zwei Wartenden und Zur Warteliste"></a>
+  <a href="docs/wireframes/queue.webp"><img src="docs/wireframes/queue.webp" width="31%" alt="Wartezimmer mit Check-in und drei Beispieltickets"></a>
+</p>
+
+Wähle **Empfang** und tippe auf **Demo starten**. In der Praxisübersicht führt **Zur Warteliste** ins Wartezimmer. Die drei Beispieltickets sind schon vor dem ersten Check-in vorhanden.
+
+**2 · Von der Ankunft zur Schichtübergabe**
+
+<p align="center">
+  <a href="docs/wireframes/check-in.webp"><img src="docs/wireframes/check-in.webp" width="31%" alt="Ankunft erfassen mit Mira Demo, Ohne Termin und Wartebereich 1"></a>
+  <a href="docs/wireframes/visit.webp"><img src="docs/wireframes/visit.webp" width="31%" alt="Neuer Besuch mit Aufrufnummer und Aktion Aufrufen"></a>
+  <a href="docs/wireframes/handover.webp"><img src="docs/wireframes/handover.webp" width="31%" alt="Schichtübergabe mit offenen Aufgaben, Besuchen und Notizfeld"></a>
+</p>
+
+Öffne **Check-in**, wähle **Mira Demo**, **Ohne Termin** und einen Wartebereich. Nach **Einchecken** zeigt die Besuchskarte eine Aufrufnummer. Kehre zur **Übersicht** zurück und öffne **Schichtübergabe**. Dort findest du dieselbe Nummer unter den laufenden Besuchen.
+
+**3 · Profil, Kalender und Aufgaben**
+
+<p align="center">
+  <a href="docs/wireframes/profile.webp"><img src="docs/wireframes/profile.webp" width="31%" alt="Demoprofil mit Termin planen"></a>
+  <a href="docs/wireframes/calendar.webp"><img src="docs/wireframes/calendar.webp" width="31%" alt="Teamkalender mit Standortwahl und Termin anlegen"></a>
+  <a href="docs/wireframes/tasks.webp"><img src="docs/wireframes/tasks.webp" width="31%" alt="Aufgabenliste mit Team, Filtern und neuer Aufgabe"></a>
+</p>
+
+Die letzte Reihe zeigt drei getrennte Ziele. **Termin planen** im Profil übernimmt die Person in die Buchung. Im Kalender funktioniert **Termin anlegen** auch ohne Profil. Unter **Aufgaben** weist du über das Personensymbol eine Aufgabe zu.
+
+### Navigationsfluss (Screenflow)
+
+**Welche Ansicht öffnet sich zuerst?** Beide Startbildschirme bieten die [Präsentation](#präsentationsmodus) an. Beim Beenden kehrst du zur Anmeldung zurück. Ein lokaler Gast kann die Praxisbereiche lesend erkunden. Ein Servergast sieht ausschließlich anonyme Ticketzahlen. [MediFlow](app/lib/main.dart) wählt die passende Ansicht, bevor es den Router der Praxis öffnet.
+
+![Start mit Präsentation, lokaler Rollenwahl oder Serveranmeldung. Bei ungültigen Zugangsdaten ist ein neuer Versuch möglich.](docs/uml/navigation-de.svg)
+
+[Mermaid-Quelle](docs/uml/navigation-de.mmd) · [Sitzung und Rechte](app/lib/data/session.dart)
+
+**Wie wechsle ich den Bildschirm?** Der [Flutter-Router](app/lib/app/shell.dart) bietet im Praxisbereich fünf Hauptziele. Ab 720 logischen Pixeln Fensterbreite wandert die Navigationsleiste vom unteren an den linken Rand. Die folgenden Pfade sind interne Flutter-Routen. Die [HTTP-Endpunkte](#api-schnittstellen-und-endpunkte) stehen im eigenen Kapitel.
+
+- **Übersicht** `/` öffnet die [Praxisübersicht](app/lib/features/dashboard.dart). Wer bearbeiten darf, erreicht hier Synchronisierung `/sync` und Schichtübergabe `/handover`. In der Server-Demo kommt für das Team der Assistent `/assistant` hinzu. Nur die angemeldete Praxisleitung sieht die Kontoverwaltung `/accounts`. Zurück führt jeweils zur Übersicht.
+- **Patienten** `/patients` öffnet die [Kartei](app/lib/features/patients/screen.dart). Wähle ein Profil, um einen Termin zu planen. Bei ausreichender Breite bleibt die Liste neben dem Profil sichtbar.
+- **Wartezimmer** `/queue` öffnet das [Wartezimmer](app/lib/features/waiting_room/screen.dart). Der [Check-in-Dialog](app/lib/features/waiting_room/check_in.dart) legt sich über diese Ansicht.
+- **Termine** `/appointments` öffnet den [Kalender](app/lib/features/appointments.dart). Wähle einen Tag, um Termine anzusehen oder eine Buchung zu beginnen.
+- **Aufgaben** `/tasks` öffnet die [Aufgabenliste](app/lib/features/tasks.dart). Über **Team** gelangst du zu den Mitarbeitenden, über die Aufgabe zur Zuweisung.
+
+**Was passiert nach dem Check-in?** Abbrechen führt ohne neuen Besuch ins Wartezimmer zurück. Schlägt das Speichern fehl, bleibt der Dialog für Korrekturen offen. Nach erfolgreichem Speichern erscheint der Besuch im Wartezimmer. Über die Übersicht erreichst du die [Schichtübergabe](#digitale-schichtübergabe).
+
+![Check-in ab der Übersicht mit Abbruch, Speicherfehler, erfolgreicher Rückkehr ins Wartezimmer und separater Schichtübergabe.](docs/uml/check-in-de.svg)
+
+[Mermaid-Quelle](docs/uml/check-in-de.mmd) · [Zurück zum Inhaltsverzeichnis](#inhaltsverzeichnis)
 
 ### Installation
 
@@ -391,6 +504,32 @@ Lokal sind je Mitarbeitendem 30 oder 60 Minuten möglich, auch als Serie. Bei Se
 | Gerät im Ausland | Kalenderdatum, Zeitfenster und übertragener Buchungsschlüssel bleiben unabhängig von der Gerätezeitzone gleich. |
 
 Die [vollständige Testmatrix](docs/booking-time.md) enthält konkrete UTC-Zeitpunkte, Grenzfälle und den lokalen Testbefehl. Die [CI](.github/workflows/flutter.yml) führt die Tests in UTC, Berlin, Los Angeles und Tokio aus.
+
+### API-Schnittstellen und Endpunkte
+
+Die [Serverpod-Demo](backend/bin/main.dart) bietet unter `http://127.0.0.1:8082` neun Pfade mit 13 HTTP-Operationen an. Ein Klick auf Methode und Pfad öffnet die Implementierung. Lokale Demo und Präsentation funktionieren ohne diesen Server.
+
+Der [Flutter-Client](app/lib/data/demo_http.dart) sendet bei POST einen JSON-Body. Nach der Anmeldung überträgt er bei jedem Aufruf `Authorization: Bearer <token>`. Die Angabe **Alle** schließt angemeldete Gäste ein. **Team** umfasst Empfang und Praxisleitung. Der [Server](backend/bin/access.dart) prüft die Standortrechte. Nur die Leitung darf auf beide Standorte `center` und `north` zugreifen.
+
+| Methode und Pfad | Zugriff | Abfrage oder JSON-Felder | Ergebnis |
+|---|---|---|---|
+| [`POST /api/login`](backend/bin/access.dart) | Ohne Sitzung | `username`, `password` | Token, Benutzername, Rolle, Standorte und `expiresAt` |
+| [`GET /api/session`](backend/bin/access.dart) | Alle | — | Aktuelles Konto und Ablaufzeit |
+| [`POST /api/logout`](backend/bin/access.dart) | Alle | `{}` | Beendet die aktuelle Sitzung. `signedOut` ist `true`. |
+| [`GET /api/summary`](backend/bin/main.dart) | Alle | — | Anzahl der Beispieltickets je Status und freigegebenem Standort |
+| [`GET /api/queue`](backend/bin/queue_route.dart) | Team | `?site=center` | Beispieltickets mit Code, Status und Version |
+| [`POST /api/queue`](backend/bin/queue_route.dart) | Team | `site`, `code`, `stage`, `version` | Aktualisiertes Ticket oder `409` mit dem Serverstand |
+| [`GET /api/visits`](backend/bin/visits_route.dart) | Team | `?site=center`, optional `after` | Bis zu 12 Besuche nach ID sortiert |
+| [`POST /api/visits`](backend/bin/visits_route.dart) | Team | `site`, `id`, `arrived`, `area`, `stage`, `priority`, `calls`, `revision` | Besuch mit Serverrevision oder `409` bei abweichendem Stand |
+| [`GET /api/reservations`](backend/bin/reservations_route.dart) | Team | `?day=YYYY-MM-DD` | Belegte Zeiten der erlaubten Standorte ohne Anfrage-IDs |
+| [`POST /api/reservations`](backend/bin/reservations_route.dart) | Team | `site`, `id`, `slot`, `action` (`reserve` / `cancel`) | Bestätigung oder Absage. `409` bei belegter oder vergangener Zeit, `422` bei falscher ID-Zuordnung. |
+| [`POST /api/assistant`](backend/bin/assistant_route.dart) | Team | `site`, `question` (max. 240 Zeichen) | `mode` und `sources`. Ohne Treffer gilt `mode = none`. |
+| [`GET /api/accounts`](backend/bin/accounts_route.dart) | Leitung | Optional `?after=mitte` | Bis zu 20 Konten und `more` für weitere Seiten |
+| [`POST /api/accounts`](backend/bin/accounts_route.dart) | Leitung | `username`, `role`, `scope` plus `password` zum Anlegen oder `active`, `revision` zum Ändern | `saved` oder `409` bei Duplikat, veralteter Revision oder Selbständerung |
+
+**Einen Check-in nachverfolgen.** Ein neuer Besuch beginnt mit `revision = 0`. Der erste erfolgreiche Upload liefert Revision 1. Bei der nächsten Änderung sendet die App diese Revision zurück. Für die nächste Seite übergibt sie die letzte Besuchs-ID als `after`. Das [Datenbankbeispiel](#zwei-geräte-ändern-denselben-besuch) erklärt, wie ein Konflikt zwischen zwei Geräten entsteht. Der separate Endpunkt `/api/queue` verwaltet ausschließlich die drei Beispieltickets.
+
+**Fehler einordnen.** Eine ungültige oder abgelaufene Sitzung führt zu `401`, fehlende Rollen- oder Standortrechte zu `403`. Eine Reservierung benötigt eine ID aus 32 Hexadezimalzeichen (0–9 und a–f) und die Berliner Ortszeit, etwa `2032-01-05T09:00`. Bei einem Wechsel des Zeitfensters braucht die App eine neue ID. Die [Backend-Anleitung](backend/README.md) beschreibt Einrichtung und lokale Tests.
 
 ### Datenbanken
 
@@ -918,11 +1057,7 @@ Der [Flutter-Workflow](.github/workflows/flutter.yml) prüft den Code, baut Andr
 
 Ab 720 logischen Pixeln Fensterbreite wechselt die Navigation an den linken Rand. Die Kartei entscheidet anhand ihres **verfügbaren Platzes**. Ab 640 logischen Pixeln neben der Navigation kann sie Liste und Profil gleichzeitig zeigen.
 
-**Navigation**
-
-![Von der Anmeldung zur Präsentation, Gastansicht oder Praxisübersicht.](docs/uml/navigation-de.svg)
-
-[Mermaid-Quelle](docs/uml/navigation-de.mmd)
+Der [Navigationsfluss](#navigationsfluss-screenflow) zeigt die Wege durch Anmeldung, Check-in und Schichtübergabe.
 
 **Datenfluss.** Die App schreibt über Drift in die lokale Datei des ausgewählten Standorts. Die Server-Demo ergänzt den Abgleich von Tickets und Reservierungen sowie den Zugriff auf das Praxishandbuch. Gestrichelte Verbindungen zeigen geplante Erweiterungen.
 
@@ -1073,6 +1208,62 @@ Run the app without the server flag for this walkthrough. The built-in fixtures 
 7. **Check sites and roles.** Use the dashboard location icon to switch to **Nürnberg Nord**. Changes made in Mitte stay there. Sign out and choose **Gast** to check read-only access.
 
 Use the person-plus icon to add a profile. Open a profile to edit or delete it. Removing a profile or team member leaves bookings or tasks unassigned. Clearing app storage deletes local changes, including any pending uploads.
+
+### Wireframes and UI mockups
+
+These nine mockups use the Flutter widgets from the standalone demo at 450 × 910 logical pixels. The blue palette highlights controls for this guide. The app keeps its original theme and German labels. Select any image for a larger view.
+
+**1 · From sign-in to the waiting room**
+
+<p align="center">
+  <a href="docs/wireframes/start.webp"><img src="docs/wireframes/start.webp" width="31%" alt="Start screen with site selector, reception role and Demo starten"></a>
+  <a href="docs/wireframes/dashboard.webp"><img src="docs/wireframes/dashboard.webp" width="31%" alt="Dashboard with two waiting tickets and Zur Warteliste"></a>
+  <a href="docs/wireframes/queue.webp"><img src="docs/wireframes/queue.webp" width="31%" alt="Waiting room with Check-in and three sample tickets"></a>
+</p>
+
+Choose **Empfang** (reception) and tap **Demo starten**. On the dashboard, **Zur Warteliste** opens the waiting room. The three sample tickets are already there before the first check-in.
+
+**2 · From arrival to handover**
+
+<p align="center">
+  <a href="docs/wireframes/check-in.webp"><img src="docs/wireframes/check-in.webp" width="31%" alt="Arrival dialog with Mira Demo, no appointment and waiting area 1"></a>
+  <a href="docs/wireframes/visit.webp"><img src="docs/wireframes/visit.webp" width="31%" alt="New visit with a call number and an Aufrufen button"></a>
+  <a href="docs/wireframes/handover.webp"><img src="docs/wireframes/handover.webp" width="31%" alt="Handover with open tasks, visits and a note field"></a>
+</p>
+
+Select **Check-in**, choose **Mira Demo**, **Ohne Termin** (walk-in) and a waiting area, then tap **Einchecken**. The resulting visit card shows a call number. Return to **Übersicht** and open **Schichtübergabe** to find that number among the open items.
+
+**3 · Profiles, calendar and tasks**
+
+<p align="center">
+  <a href="docs/wireframes/profile.webp"><img src="docs/wireframes/profile.webp" width="31%" alt="Demo profile with the Termin planen action"></a>
+  <a href="docs/wireframes/calendar.webp"><img src="docs/wireframes/calendar.webp" width="31%" alt="Team calendar with a site selector and Termin anlegen"></a>
+  <a href="docs/wireframes/tasks.webp"><img src="docs/wireframes/tasks.webp" width="31%" alt="Tasks screen with team, filters and new task action"></a>
+</p>
+
+The last row shows three separate destinations. **Termin planen** on a profile keeps that profile selected. **Termin anlegen** in the calendar also works without a profile. Under **Aufgaben**, select the person icon to assign a task.
+
+### Screen flow
+
+**Which screen opens first?** Both start screens offer the [guided tour](#presentation-mode). Exiting it returns to sign-in. A local guest can browse the workspace in read-only mode. A server guest only sees anonymous counts. [MediFlow](app/lib/main.dart) selects the appropriate view before opening the workspace router.
+
+![Start screen with a guided tour, local role selection and server sign-in. Failed sign-in allows a retry.](docs/uml/navigation-en.svg)
+
+[Mermaid source](docs/uml/navigation-en.mmd) · [Session permissions](app/lib/data/session.dart)
+
+**How do I move between screens?** The [Flutter router](app/lib/app/shell.dart) keeps five destinations available in the main workspace. The bottom bar becomes a side rail at 720 logical pixels. These paths are internal Flutter routes. The [HTTP endpoints](#api-endpoints) are listed separately.
+
+- **Übersicht** `/` opens the [dashboard](app/lib/features/dashboard.dart). Editors can open sync status at `/sync` and handover at `/handover`. Server staff also have `/assistant`. Only a signed-in server manager has `/accounts`. Back returns to the dashboard.
+- **Patienten** `/patients` opens the [directory](app/lib/features/patients/screen.dart). Select a profile to plan an appointment. With enough space, the list stays visible next to the profile.
+- **Wartezimmer** `/queue` opens the [waiting room](app/lib/features/waiting_room/screen.dart). The [check-in dialog](app/lib/features/waiting_room/check_in.dart) opens over this screen.
+- **Termine** `/appointments` opens the [calendar](app/lib/features/appointments.dart). Select a day to view appointments or start a booking.
+- **Aufgaben** `/tasks` opens the [task list](app/lib/features/tasks.dart). Use **Team** to view staff or choose a task to assign it.
+
+**What happens after check-in?** Cancelling returns to the waiting room without a new visit. If saving fails, the dialog stays open for corrections. After a successful save, the new visit appears in the waiting room. Return to the dashboard to open [shift handover](#shift-handover).
+
+![Check-in from the dashboard, with cancellation, failed save, successful return to the waiting room and a separate handover screen.](docs/uml/check-in-en.svg)
+
+[Mermaid source](docs/uml/check-in-en.mmd) · [Back to contents](#inhaltsverzeichnis)
 
 ### Getting started
 
@@ -1334,6 +1525,32 @@ Local staff calendars support 30 and 60 minutes and weekly series. The server ha
 | Device abroad | The calendar date, slots and wire key stay the same across device zones. |
 
 The [full test matrix](docs/booking-time.md) lists UTC fixtures, edge cases and the local test command. [CI](.github/workflows/flutter.yml) runs the suite in UTC, Berlin, Los Angeles and Tokyo.
+
+### API endpoints
+
+The [Serverpod demo](backend/bin/main.dart) exposes nine paths and 13 HTTP operations at `http://127.0.0.1:8082`. Select a method and path to open its handler. The standalone app and guided tour work without this server.
+
+The [Flutter client](app/lib/data/demo_http.dart) sends JSON bodies on POST requests. After login it sends `Authorization: Bearer <token>` with each request. **All** includes guests. **Staff** covers reception and managers. The [server](backend/bin/access.dart) restricts each account to its permitted sites. Only managers can access both `center` and `north`.
+
+| Method and path | Access | Query or JSON fields | Result |
+|---|---|---|---|
+| [`POST /api/login`](backend/bin/access.dart) | No session | `username`, `password` | Token, username, role, sites and `expiresAt` |
+| [`GET /api/session`](backend/bin/access.dart) | All | — | Current account and expiry |
+| [`POST /api/logout`](backend/bin/access.dart) | All | `{}` | Ends this session and returns `signedOut` set to `true`. |
+| [`GET /api/summary`](backend/bin/main.dart) | All | — | Sample ticket counts by status and permitted site |
+| [`GET /api/queue`](backend/bin/queue_route.dart) | Staff | `?site=center` | Sample tickets with code, stage and version |
+| [`POST /api/queue`](backend/bin/queue_route.dart) | Staff | `site`, `code`, `stage`, `version` | Updated ticket or `409` with current server state |
+| [`GET /api/visits`](backend/bin/visits_route.dart) | Staff | `?site=center`, optional `after` | Up to 12 visits ordered by ID |
+| [`POST /api/visits`](backend/bin/visits_route.dart) | Staff | `site`, `id`, `arrived`, `area`, `stage`, `priority`, `calls`, `revision` | Visit with server revision or `409` on a conflicting edit |
+| [`GET /api/reservations`](backend/bin/reservations_route.dart) | Staff | `?day=YYYY-MM-DD` | Occupied slots for authorized sites without request IDs |
+| [`POST /api/reservations`](backend/bin/reservations_route.dart) | Staff | `site`, `id`, `slot`, `action` (`reserve` / `cancel`) | Confirmation or cancellation. `409` for taken or past slots, `422` for a mismatched ID. |
+| [`POST /api/assistant`](backend/bin/assistant_route.dart) | Staff | `site`, `question` (up to 240 characters) | `mode` and `sources`. No match returns `mode = none`. |
+| [`GET /api/accounts`](backend/bin/accounts_route.dart) | Manager | Optional `?after=mitte` | Up to 20 accounts and `more` for pagination |
+| [`POST /api/accounts`](backend/bin/accounts_route.dart) | Manager | `username`, `role`, `scope` plus `password` to create or `active`, `revision` to update | `saved` or `409` for duplicates, stale revisions or self-edits |
+
+**Following a check-in.** A new visit starts with `revision = 0`. The first successful upload returns revision 1. The next edit sends that value back. To load another page, pass the last visit ID as `after`. The [database example](#two-devices-edit-the-same-visit) explains how two devices can disagree. The separate `/api/queue` endpoint only handles the three sample tickets.
+
+**Reading errors.** An invalid or expired session returns `401`. Insufficient role or site access returns `403`. For a reservation, use a 32-character lowercase hexadecimal ID and Berlin local time such as `2032-01-05T09:00`. Changing the slot requires a new ID. The [backend guide](backend/README.md) includes setup and local tests.
 
 ### Databases
 
@@ -1861,11 +2078,7 @@ The [Flutter workflow](.github/workflows/flutter.yml) checks the code, builds An
 
 At a window width of 720 logical pixels the navigation bar moves to the left. The directory uses the **remaining width**. It shows the list and profile side by side when at least 640 logical pixels are available.
 
-**Mobile navigation**
-
-![Sign-in leads to the tour, guest view or practice dashboard.](docs/uml/navigation-en.svg)
-
-[Mermaid source](docs/uml/navigation-en.mmd)
+The [screen flow](#screen-flow) shows sign-in, check-in and shift handover.
 
 **Data flow.** Drift writes to the selected site's local file. The server demo synchronizes tickets, reserves time slots and serves the handbook. Dashed paths show proposed extensions.
 

@@ -1,0 +1,14 @@
+flowchart TD
+  Home["Übersicht · /"] -->|Zur Warteliste| Queue["Wartezimmer · /queue"]
+  Queue -->|Check-in| Dialog["Ankunft erfassen"]
+  Dialog -->|Abbrechen| Queue
+  Dialog -->|Einchecken| Saved{"Gespeichert?"}
+  Saved -->|Nein| Issue["Dialog bleibt offen"]:::failure
+  Saved -->|Ja| Ticket["Besuch im Wartezimmer"]:::success
+  Ticket -->|Übersicht wählen| Home
+  Home -->|Schichtübergabe| Shift["Offene Punkte · /handover"]
+  Shift -->|Zurück| Home
+
+  classDef default fill:#155BA6,stroke:#4798E6,color:#FFFFFF
+  classDef success fill:#066448,stroke:#047857,color:#FFFFFF
+  classDef failure fill:#A1293A,stroke:#B91C38,color:#FFFFFF
