@@ -4,6 +4,7 @@ Die [README](../../README.md#uml-und-code) bindet jedes Diagramm als SVG mit wei
 
 - Die [Farbkonfiguration](theme.json) verwendet weiße Schrift auf blauen, grünen und roten Kästchen. Pfeile und freistehender Text sind dunkel.
 - In Sequenzdiagrammen kennzeichnet ein Kommentar `%% success` oder `%% failure` unmittelbar vor einer Nachricht das Ergebnis. Der [Renderer](render.cjs) hinterlegt nur den Text dieser Nachricht. Die markierte Nachricht muss im jeweiligen Diagramm eindeutig sein.
+- Bei ER-Diagrammen färbt der Renderer die Attributzeilen abwechselnd in zwei Blautönen, damit die weißen Spaltennamen lesbar bleiben. `PK` steht für Primärschlüssel, `FK` für Fremdschlüssel und `UK` für einen weiteren eindeutigen Schlüssel.
 - In den übrigen Diagrammen stehen die Farben bei den Knoten in den Mermaid-Quellen. Alle Ergebnisse sind auch durch Text erkennbar.
 
 ## SVG-Dateien aktualisieren

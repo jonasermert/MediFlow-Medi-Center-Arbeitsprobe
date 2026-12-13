@@ -1,0 +1,28 @@
+erDiagram
+    staff |o..o{ appointments : "Zuständigkeit"
+    patients |o..o{ appointments : "Profil"
+    appointments |o..o{ visits : "Terminbezug"
+    patients |o..o{ visits : "Check-in"
+
+    patients {
+        INTEGER id PK
+        TEXT name
+    }
+    staff {
+        INTEGER id PK
+        TEXT name
+    }
+    appointments {
+        INTEGER id PK
+        INTEGER patient_id FK
+        INTEGER staff_id FK
+        INTEGER start
+        TEXT progress_state
+    }
+    visits {
+        TEXT id PK
+        INTEGER patient_id FK
+        INTEGER appointment_id FK
+        TEXT stage
+        INTEGER revision
+    }
