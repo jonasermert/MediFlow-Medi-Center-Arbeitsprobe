@@ -2,6 +2,8 @@
 
 Das [Release v0.1.0](https://github.com/jonasermert/medi-center-arbeitsprobe/releases/tag/v0.1.0) enthält ein Backend-ZIP mit `START.md` und ein komprimiertes Docker-Image für Linux/AMD64. Diese Downloads funktionieren unabhängig von GitHub Actions. Auf einem Mac mit Apple Silicon baut das Setup aus dem ZIP den Server nativ.
 
+Die [App](../README.md#installation) und die [Server-Demo aus dem Quellcode](../README.md#docker-und-docker-compose) funktionieren ohne GitHub Packages. Der Veröffentlichungsworkflow und das lokale Upload-Skript prüfen, ob das Repository privat ist. Sobald es öffentlich ist, bleibt der Upload über diese beiden Wege gesperrt.
+
 ## Ein Release in GitHub Packages bereitstellen
 
 Ziel für v0.1.0 ist `ghcr.io/jonasermert/medi-center-arbeitsprobe-server:0.1.0`. Der [Workflow](../.github/workflows/mediflow-package.yml) veröffentlicht ausschließlich auf manuellen Aufruf durch den Repository-Inhaber auf `main`.

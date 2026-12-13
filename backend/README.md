@@ -1,6 +1,6 @@
 # Local Serverpod demo
 
-This optional service synchronizes anonymous tickets, reserves half-hour slots at two fictional practices and answers questions about their handbooks. Follow the [German guide](../README.md#anmeldung-und-rollen) or [English guide](../README.md#sign-in-and-roles) for the debug build. Use synthetic data only. The HTTP port is bound to the host loopback address. Keep it there.
+This optional service synchronizes anonymous tickets and check-ins, reserves half-hour slots at two fictional practices and answers questions about their handbooks. Follow the [German guide](../README.md#anmeldung-und-rollen) or [English guide](../README.md#sign-in-and-roles) for the debug build. Use synthetic data only. The HTTP port is bound to the host loopback address. Keep it there.
 
 ## Start and stop
 
@@ -19,7 +19,7 @@ end_session
 
 Setup generates two ignored files. Keep `.env` with the PostgreSQL volume. Its `DEMO_READER_PASSWORD` authenticates the restricted database role `queue_sync`. The app starts with the four accounts in `.env.accounts`. Setup generates a random password per account on first use and reuses the file on subsequent runs. Do not copy passwords or bearer tokens into logs. The [shell helper](tool/session.sh) reads a selected password from the file and keeps the token in the current shell until `end_session`.
 
-The script applies the [reservation migration](db/002-reservations.sql) and [account migration](db/003-accounts.sql) to new and existing volumes. Passwords enter PostgreSQL through a temporary table. The account table stores bcrypt hashes. The [management migration](db/004-account-management.sql) adds active state and a revision. Setup seeds missing accounts only. It never resets edited roles, sites, passwords or deactivations. Keep the original credentials file for the lifetime of the database. The Docker build runs Dart analysis.
+The script applies the [reservation migration](db/002-reservations.sql) and [account migration](db/003-accounts.sql) to new and existing volumes. Passwords enter PostgreSQL through a temporary table. The account table stores bcrypt hashes. The [management migration](db/004-account-management.sql) adds active state and a revision. The [visit migration](db/005-visits.sql) stores check-ins separately from the three example tickets per site. Setup seeds missing accounts only. It never resets edited roles, sites, passwords or deactivations. Keep the original credentials file for the lifetime of the database. The Docker build runs Dart analysis.
 
 - `docker compose stop server` simulates an outage while PostgreSQL stays up. Use `docker compose start server` to reconnect.
 - `docker compose --profile ai down` stops the server, database and optional model service. The named PostgreSQL volume retains the demo state across restarts.
@@ -115,6 +115,17 @@ end_session
 ```
 
 4. Relaunch the app with the same debug flag and sign in again as `mitte`. The queue shows **Aufgerufen** locally and **Erledigt** on the server. **Server übernehmen** accepts the remote stage. **Lokal behalten** submits the local stage against version 1. A newer server edit can trigger another conflict.
+
+## Check-in protocol
+
+The [visits route](bin/visits_route.dart) shares the waiting room between signed-in staff at the same site. The three example tickets in `/api/queue` and their totals in `/api/summary` are separate. Patient and appointment IDs, names and handover notes stay on the device.
+
+| Request | Behaviour |
+|---|---|
+| `GET /api/visits?site=center` | Returns up to 12 visits ordered by ID. If the page is full, pass its last ID as `after` to read the next page. |
+| `POST /api/visits` | Send `site`, `id`, `arrived`, `area`, `stage`, `priority`, `calls` and `revision`. A new visit starts at revision 0. The first successful insert returns revision 1. |
+
+When two desks edit the same revision, a conflicting write returns HTTP 409 with the current row. The [Flutter client](../app/lib/data/visit_sync.dart) keeps the local conflict until the user accepts the server state. The [HTTP checks](tool/check_visits.sh) repeat the migration and read the visit again. The [two-client test](../app/tool/server_visits_test.dart) checks conflict resolution. Run these checks only on a disposable demo database.
 
 ## Appointment protocol
 

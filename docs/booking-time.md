@@ -17,7 +17,7 @@ Die App speichert Zeitpunkte als Millisekunden seit der Unix-Epoche. Sie ermitte
 
 Der Server akzeptiert pro Standort genau eine Reservierung je halber Stunde von 08:00 bis 18:00 Uhr. Im lokalen Teamkalender sind Mitarbeitende eigenständige Ressourcen. Ein 60-Minuten-Termin belegt zwei aufeinanderfolgende halbe Stunden. Öffnungszeiten, Slotlänge und Schließtage liegen in [BookingSchedule](../app/lib/domain/booking_schedule.dart). Die Demo sperrt keine gesetzlichen Feiertage. Ein gesonderter Testplan verwendet einen Schließtag und 45 Minuten. Die fiktiven Empfangszeiten im Handbuch sind unabhängig vom Buchungsraster.
 
-Bestehende Zeitstempel werden unverändert gelesen. Eine ursprünglich falsch eingestellte Uhr lässt sich daraus nicht rekonstruieren. Offline ist die Geräteuhr maßgeblich. Der Server prüft seine eigene Uhr vor der Bestätigung. Das lokale Schema bleibt auf Version 11. Für künftige Schemaänderungen gehört ein Test mit vorhandener Datenbank, Upgrade, Schließen und erneutem Lesen zur Migration.
+Bestehende Zeitstempel werden unverändert gelesen. Eine ursprünglich falsch eingestellte Uhr lässt sich daraus nicht rekonstruieren. Offline ist die Geräteuhr maßgeblich. Der Server prüft seine eigene Uhr vor der Bestätigung. Die Zeitregeln selbst benötigen keine Migration. Das [lokale Schema](../app/lib/data/practice.dart) steht seit den Erweiterungen für [Besuche](../app/test/visits_test.dart) und [Schichtübergaben](../app/test/handover_test.dart) auf Version 13. Für künftige Schemaänderungen gehört ein Test mit vorhandener Datenbank, Upgrade, Schließen und erneutem Lesen zur Migration.
 
 Zur [Barrierefreiheit des Kalenders](calendar-accessibility.md) gehören zusätzliche Prüfungen für Screenreader, Tastatur und Schriftvergrößerung.
 
