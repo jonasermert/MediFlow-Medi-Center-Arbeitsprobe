@@ -40,7 +40,7 @@
    - [UML und Code](#uml-und-code)
 
 6. **Qualität und Projektverlauf**
-   - [Git-Tree der Dokumentationsbranches](#git-tree-der-dokumentationsbranches)
+   - [Branch-Verlauf des Projekts](#branch-verlauf-des-projekts)
    - [Projektverlauf im Gantt-Diagramm](#projektverlauf-im-gantt-diagramm)
    - [Testfälle und Ergebnisse](#testfälle-und-ergebnisse)
      - [Unit-Tests](#unit-tests)
@@ -87,7 +87,7 @@
    - [UML and code](#uml-and-code)
 
 6. **Quality and project history**
-   - [Git tree of documentation branches](#git-tree-of-documentation-branches)
+   - [Project branch history](#project-branch-history)
    - [Project timeline in a Gantt chart](#project-timeline-in-a-gantt-chart)
    - [Test cases and results](#test-cases-and-results)
      - [Unit tests](#unit-tests-in-dart)
@@ -1120,13 +1120,20 @@ state = [...history, (question: question, busy: false, reply: reply)];
 
 </details>
 
-### Git-Tree der Dokumentationsbranches
+### Branch-Verlauf des Projekts
 
-**Stand vom 13. Dezember 2026 nach [PR #46](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/commit/a79fbe7ecdb777bfc46b90a461068a09884f7328).** Die türkise Linie zeigt `main`, rechts davon liegen die vier Dokumentationsbranches. Der neueste Commit steht oben. Folge zum Beispiel der violetten Linie von unten nach oben, um zu sehen, wie aus den Gantt-Diagrammen und Testbeispielen der Merge von PR #45 wurde.
+[Scrollansicht herunterladen](docs/branches.html?raw=true) · [SVG öffnen](docs/git-tree.svg) · [Aktuelle Branches](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/branches)
 
-![Git-Tree ab PR #42 mit 15 Commits auf vier Branches für Navigation, Docker, Tests und Abschlussprüfung. Die Texte neben den kurzen Commit-IDs sind Zusammenfassungen.](docs/git-tree.svg)
+Öffne die heruntergeladene HTML-Datei im Browser, um den Verlauf in einem eigenen Fensterbereich vertikal zu scrollen. Auf GitHub kannst du die Grafik direkt aufklappen.
 
-[Aktueller Verlauf von main](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/commits/main/) · [Branches](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/branches) · [Tags](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/tags) · [#43](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/pull/43) · [#44](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/pull/44) · [#45](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/pull/45) · [#46](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/pull/46)
+<details>
+<summary>Alle 39 Branches anzeigen · Stand nach PR #47</summary>
+
+![Branch-Verlauf von MediFlow mit main und 38 weiteren Branches. Die Linien verbinden jeden Quellbranch mit seinem Zielbranch.](docs/git-tree.svg)
+
+Die zuletzt geöffneten Pull Requests stehen oben. Die Linien zeigen die Zielbranches der ersten 47 Pull Requests. Direkt aufeinanderfolgende PRs desselben Branches sind zusammengefasst. Die Abstände sind nicht maßstabsgetreu.
+
+</details>
 
 ### Projektverlauf im Gantt-Diagramm
 
@@ -2302,13 +2309,20 @@ state = [...history, (question: question, busy: false, reply: reply)];
 
 </details>
 
-### Git tree of documentation branches
+### Project branch history
 
-**Snapshot from 13 December 2026 after [PR #46](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/commit/a79fbe7ecdb777bfc46b90a461068a09884f7328).** The teal line tracks `main` with the newest commit at the top. Follow the purple line upwards to see how the Gantt charts and test examples came together in PR #45. The German captions summarize each commit.
+[Download scrollable view](docs/branches.html?raw=true) · [Open SVG](docs/git-tree.svg) · [Current branches](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/branches)
 
-![Git tree starting at PR #42. Four branches contribute 15 commits covering navigation, Docker, tests and the final review before merging into main.](docs/git-tree.svg)
+Open the downloaded HTML file in a browser to scroll the graph independently. On GitHub, expand the diagram below.
 
-[Current main history](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/commits/main/) · [Branches](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/branches) · [Tags](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/tags) · [#43](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/pull/43) · [#44](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/pull/44) · [#45](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/pull/45) · [#46](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/pull/46)
+<details>
+<summary>Show all 39 branches · Snapshot after PR #47</summary>
+
+![MediFlow branch history with main and 38 other branches. Lines connect each source branch to its target.](docs/git-tree.svg)
+
+The most recently opened pull requests appear first. Lines show the target branches of the first 47 pull requests. Consecutive PRs from the same branch share a row. Spacing is schematic.
+
+</details>
 
 ### Project timeline in a Gantt chart
 
