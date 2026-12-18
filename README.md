@@ -592,11 +592,11 @@ Die [vollständige Testmatrix](docs/booking-time.md) enthält konkrete UTC-Zeitp
 
 ### Projektstruktur
 
-![Ordnergrößen und Dateianzahl in MediFlow. Von 354 Dateien liegen 137 in der App und 108 in der Dokumentation.](docs/project-map-de.svg)
+![MediFlow mit 358 Dateien. Die größten Kreise zeigen app mit 137 und docs mit 110 Dateien.](docs/project-map-de.svg)
 
-Die Kreisfläche zeigt die Summe der Dateigrößen einschließlich aller Unterordner. [`app/`](app/) enthält die meisten Dateien, [`docs/`](docs/) belegt mit 1,50 MB den meisten Platz. Der Kreis `/` fasst nur die drei Dateien direkt im Stammverzeichnis zusammen.
+Die Kreisfläche zeigt die Anzahl der Dateien einschließlich aller Unterordner. [`app/`](app/) enthält die meisten Dateien, [`docs/`](docs/) belegt mit 1,53 MB den meisten Speicher. Die Tabelle links zeigt beide Werte. Der Kreis `/` fasst die drei Dateien direkt im Stammverzeichnis zusammen.
 
-[Stand nach PR #48](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/tree/c5b45e7957024e2b1ab4346182ea52c85640a1ce) · 354 versionierte Dateien · 2.692.766 Bytes
+[Stand nach PR #50](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/tree/c89e178422c475f875de8e59b3e7041e5c793805) · 358 versionierte Dateien · 2.716.768 Bytes
 
 [`app/`](app/) · [`backend/`](backend/) · [`docs/`](docs/) · [`benchmarks/`](benchmarks/) · [`session-logs/`](session-logs/) · [`tool/`](tool/) · [`agents/`](agents/) · [`.github/`](.github/)
 
@@ -1791,11 +1791,11 @@ The [full test matrix](docs/booking-time.md) lists UTC fixtures, edge cases and 
 
 ### Project structure
 
-![MediFlow directory sizes and file counts. Of 354 files, 137 are in the app and 108 in the documentation.](docs/project-map-en.svg)
+![MediFlow with 358 files. The largest circles represent app with 137 files and docs with 110.](docs/project-map-en.svg)
 
-Each circle’s area represents the combined size of all files in that directory and its subdirectories. [`app/`](app/) has the most files, while [`docs/`](docs/) is the largest at 1.50 MB. The `/` circle groups only the three files directly in the repository root.
+Circle area represents file count, including all subdirectories. [`app/`](app/) contains the most files, while [`docs/`](docs/) takes up the most space at 1.53 MB. The table on the left shows both measures. The `/` circle groups the three files directly in the repository root.
 
-[Snapshot after PR #48](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/tree/c5b45e7957024e2b1ab4346182ea52c85640a1ce) · 354 tracked files · 2,692,766 bytes
+[Snapshot after PR #50](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/tree/c89e178422c475f875de8e59b3e7041e5c793805) · 358 tracked files · 2,716,768 bytes
 
 [`app/`](app/) · [`backend/`](backend/) · [`docs/`](docs/) · [`benchmarks/`](benchmarks/) · [`session-logs/`](session-logs/) · [`tool/`](tool/) · [`agents/`](agents/) · [`.github/`](.github/)
 
