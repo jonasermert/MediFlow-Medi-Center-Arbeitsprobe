@@ -2,9 +2,9 @@
 
 ## Inhaltsverzeichnis
 
-**[Deutsch](#deutsch)** · [Demo in zwei Minuten](#präsentationsmodus) · [Testfälle](#testfälle-und-ergebnisse) · [Session-Logs](session-logs/) · [Abschlussprüfung](session-logs/2026-12-13-43.md)
+**[Deutsch](#deutsch)** · [Projektstruktur](#projektstruktur) · [Git-Tree](#branch-verlauf-des-projekts) · [Demo in zwei Minuten](#präsentationsmodus) · [Testfälle](#testfälle-und-ergebnisse) · [Session-Logs](session-logs/) · [Abschlussprüfung](session-logs/2026-12-13-43.md)
 
-**[English](#english)** · [Two-minute demo](#presentation-mode) · [Test cases](#test-cases-and-results) · [Session logs](session-logs/) · [Final review in German](session-logs/2026-12-13-43.md)
+**[English](#english)** · [Project structure](#project-structure) · [Git tree](#project-branch-history) · [Two-minute demo](#presentation-mode) · [Test cases](#test-cases-and-results) · [Session logs](session-logs/) · [Final review in German](session-logs/2026-12-13-43.md)
 
 <details open>
 <summary><strong>Deutsch · Kapitelübersicht</strong></summary>
@@ -33,6 +33,7 @@
    - [Praxiszeit und Testmatrix](#praxiszeit-und-testmatrix)
 
 5. **Technische Umsetzung**
+   - [Projektstruktur](#projektstruktur)
    - [API-Schnittstellen und Endpunkte](#api-schnittstellen-und-endpunkte)
    - [Datenbanken](#datenbanken)
    - [Wichtige Codefragmente](#wichtige-codefragmente)
@@ -40,7 +41,7 @@
    - [UML und Code](#uml-und-code)
 
 6. **Qualität und Projektverlauf**
-   - [Branch-Verlauf des Projekts](#branch-verlauf-des-projekts)
+   - [Git-Tree – Branch-Verlauf des Projekts](#branch-verlauf-des-projekts)
    - [Projektverlauf im Gantt-Diagramm](#projektverlauf-im-gantt-diagramm)
    - [Testfälle und Ergebnisse](#testfälle-und-ergebnisse)
      - [Unit-Tests](#unit-tests)
@@ -80,6 +81,7 @@
    - [Practice time and test matrix](#practice-time-and-test-matrix)
 
 5. **Implementation**
+   - [Project structure](#project-structure)
    - [API endpoints](#api-endpoints)
    - [Databases](#databases)
    - [Key code excerpts](#key-code-excerpts)
@@ -87,7 +89,7 @@
    - [UML and code](#uml-and-code)
 
 6. **Quality and project history**
-   - [Project branch history](#project-branch-history)
+   - [Git tree – Project branch history](#project-branch-history)
    - [Project timeline in a Gantt chart](#project-timeline-in-a-gantt-chart)
    - [Test cases and results](#test-cases-and-results)
      - [Unit tests](#unit-tests-in-dart)
@@ -587,6 +589,16 @@ Lokal sind je Mitarbeitendem 30 oder 60 Minuten möglich, auch als Serie. Bei Se
 | Gerät im Ausland | Kalenderdatum, Zeitfenster und übertragener Buchungsschlüssel bleiben unabhängig von der Gerätezeitzone gleich. |
 
 Die [vollständige Testmatrix](docs/booking-time.md) enthält konkrete UTC-Zeitpunkte, Grenzfälle und den lokalen Testbefehl. Die [CI](.github/workflows/flutter.yml) führt die Tests in UTC, Berlin, Los Angeles und Tokio aus.
+
+### Projektstruktur
+
+![Ordnergrößen und Dateianzahl in MediFlow. Von 354 Dateien liegen 137 in der App und 108 in der Dokumentation.](docs/project-map-de.svg)
+
+Die Kreisfläche zeigt die Summe der Dateigrößen einschließlich aller Unterordner. [`app/`](app/) enthält die meisten Dateien, [`docs/`](docs/) belegt mit 1,50 MB den meisten Platz. Der Kreis `/` fasst nur die drei Dateien direkt im Stammverzeichnis zusammen.
+
+[Stand nach PR #48](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/tree/c5b45e7957024e2b1ab4346182ea52c85640a1ce) · 354 versionierte Dateien · 2.692.766 Bytes
+
+[`app/`](app/) · [`backend/`](backend/) · [`docs/`](docs/) · [`benchmarks/`](benchmarks/) · [`session-logs/`](session-logs/) · [`tool/`](tool/) · [`agents/`](agents/) · [`.github/`](.github/)
 
 ### API-Schnittstellen und Endpunkte
 
@@ -1776,6 +1788,16 @@ Local staff calendars support 30 and 60 minutes and weekly series. The server ha
 | Device abroad | The calendar date, slots and wire key stay the same across device zones. |
 
 The [full test matrix](docs/booking-time.md) lists UTC fixtures, edge cases and the local test command. [CI](.github/workflows/flutter.yml) runs the suite in UTC, Berlin, Los Angeles and Tokyo.
+
+### Project structure
+
+![MediFlow directory sizes and file counts. Of 354 files, 137 are in the app and 108 in the documentation.](docs/project-map-en.svg)
+
+Each circle’s area represents the combined size of all files in that directory and its subdirectories. [`app/`](app/) has the most files, while [`docs/`](docs/) is the largest at 1.50 MB. The `/` circle groups only the three files directly in the repository root.
+
+[Snapshot after PR #48](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/tree/c5b45e7957024e2b1ab4346182ea52c85640a1ce) · 354 tracked files · 2,692,766 bytes
+
+[`app/`](app/) · [`backend/`](backend/) · [`docs/`](docs/) · [`benchmarks/`](benchmarks/) · [`session-logs/`](session-logs/) · [`tool/`](tool/) · [`agents/`](agents/) · [`.github/`](.github/)
 
 ### API endpoints
 
