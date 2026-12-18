@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="761" viewBox="0 0 1000 761" role="img" aria-labelledby="title desc">
+<title id="title">MediFlow · Git Tree · PR #43–46</title>
+<desc id="desc">PR #42 → #43 → #44 → #45 → #46. 15 commits on four branches merged into main.</desc>
+<style>text{font:16px Arial,sans-serif;fill:#edf3ff} .ref{font:14px monospace} .hash{font:15px monospace;fill:#a7bcd5} .header{font:bold 14px Arial,sans-serif;letter-spacing:1.4px;fill:#b8cce4} .merge{font-weight:bold}</style>
+<rect width="1000" height="761" rx="14" fill="#101925"/>
+<path d="M0 40H1000 M295 0V761 M392 0V761" stroke="#304156"/>
+<text class="header" x="18" y="26">BRANCH</text>
+<text class="header" x="310" y="26">GRAPH</text>
+<text class="header" x="410" y="26">SHA</text>
+<text class="header" x="506" y="26">COMMIT</text>
+<text class="header" x="864" y="26">13 DEC 2026</text>
+<rect x="1" y="48" width="998" height="32" fill="#164044"/>
+<rect x="1" y="223" width="998" height="32" fill="#164044"/>
+<rect x="1" y="398" width="998" height="32" fill="#164044"/>
+<rect x="1" y="538" width="998" height="32" fill="#164044"/>
+<rect x="1" y="713" width="998" height="32" fill="#164044"/>
+<path d="M320 64V729" stroke="#50e3cc" stroke-width="3"/>
+<path d="M320 64q44 0 44 35V204q0 35 -44 35" fill="none" stroke="#86baff" stroke-width="3"/>
+<path d="M320 239q44 0 44 35V379q0 35 -44 35" fill="none" stroke="#d6a0ff" stroke-width="3"/>
+<path d="M320 414q44 0 44 35V519q0 35 -44 35" fill="none" stroke="#ffc379" stroke-width="3"/>
+<path d="M320 554q44 0 44 35V694q0 35 -44 35" fill="none" stroke="#87dca2" stroke-width="3"/>
+<g transform="translate(0 64)">
+<path d="M71 0H320" stroke="#50e3cc" stroke-dasharray="3 4" opacity=".65"/>
+<rect x="16" y="-13" width="55" height="26" rx="6" stroke="#50e3cc" fill="#101925"/>
+<text class="ref" x="26" y="5" style="fill:#50e3cc">main</text>
+<circle cx="320" r="9" fill="#50e3cc" stroke="#101925" stroke-width="2"/>
+<circle cx="320" r="3" fill="#101925"/>
+<text class="hash" x="410" y="5">a79fbe7</text>
+<text x="506" y="5" class="merge">Merge #46 · Abschlussprüfung</text>
+</g>
+<g transform="translate(0 99)">
+<path d="M226 0H364" stroke="#86baff" stroke-dasharray="3 4" opacity=".65"/>
+<rect x="16" y="-13" width="210" height="26" rx="6" stroke="#86baff" fill="#101925"/>
+<text class="ref" x="26" y="5" style="fill:#86baff">doku/abschlusspruefung</text>
+<circle cx="364" r="7" fill="#86baff" stroke="#101925" stroke-width="2"/>
+
+<text class="hash" x="410" y="5">82163d2</text>
+<text x="506" y="5">Einstieg kürzen und Abschlussprüfung dokumentieren</text>
+</g>
+<g transform="translate(0 134)">
+<circle cx="364" r="7" fill="#86baff" stroke="#101925" stroke-width="2"/>
+
+<text class="hash" x="410" y="5">3b7d7de</text>
+<text x="506" y="5">Hinweise zu ausgefallenen CI-Läufen kürzen</text>
+</g>
+<g transform="translate(0 169)">
+<circle cx="364" r="7" fill="#86baff" stroke="#101925" stroke-width="2"/>
+
+<text class="hash" x="410" y="5">497ba8c</text>
+<text x="506" y="5">Datenbankschema und Serverpakete abgleichen</text>
+</g>
+<g transform="translate(0 204)">
+<circle cx="364" r="7" fill="#86baff" stroke="#101925" stroke-width="2"/>
+
+<text class="hash" x="410" y="5">bbbc67c</text>
+<text x="506" y="5">Analyse vorbereiten und Datenbankkopien ausschließen</text>
+</g>
+<g transform="translate(0 239)">
+<circle cx="320" r="9" fill="#50e3cc" stroke="#101925" stroke-width="2"/>
+<circle cx="320" r="3" fill="#101925"/>
+<text class="hash" x="410" y="5">1c87381</text>
+<text x="506" y="5" class="merge">Merge #45 · Projektverlauf und Tests</text>
+</g>
+<g transform="translate(0 274)">
+<path d="M286 0H364" stroke="#d6a0ff" stroke-dasharray="3 4" opacity=".65"/>
+<rect x="16" y="-13" width="270" height="26" rx="6" stroke="#d6a0ff" fill="#101925"/>
+<text class="ref" x="26" y="5" style="fill:#d6a0ff">doku/projektverlauf-und-tests</text>
+<circle cx="364" r="7" fill="#d6a0ff" stroke="#101925" stroke-width="2"/>
+
+<text class="hash" x="410" y="5">dae7539</text>
+<text x="506" y="5">Grenzen der Testdokumentation festhalten</text>
+</g>
+<g transform="translate(0 309)">
+<circle cx="364" r="7" fill="#d6a0ff" stroke="#101925" stroke-width="2"/>
+
+<text class="hash" x="410" y="5">c4dd165</text>
+<text x="506" y="5">Tests mit Soll-Ist-Vergleich und Dart erklären</text>
+</g>
+<g transform="translate(0 344)">
+<circle cx="364" r="7" fill="#d6a0ff" stroke="#101925" stroke-width="2"/>
+
+<text class="hash" x="410" y="5">466fb8e</text>
+<text x="506" y="5">Zeitumstellung und Umbuchung visualisieren</text>
+</g>
+<g transform="translate(0 379)">
+<circle cx="364" r="7" fill="#d6a0ff" stroke="#101925" stroke-width="2"/>
+
+<text class="hash" x="410" y="5">99440ca</text>
+<text x="506" y="5">Gantt-Diagramme für die ersten 44 PRs ergänzen</text>
+</g>
+<g transform="translate(0 414)">
+<circle cx="320" r="9" fill="#50e3cc" stroke="#101925" stroke-width="2"/>
+<circle cx="320" r="3" fill="#101925"/>
+<text class="hash" x="410" y="5">0df1aef</text>
+<text x="506" y="5" class="merge">Merge #44 · Docker und Tech-Stack</text>
+</g>
+<g transform="translate(0 449)">
+<path d="M260 0H364" stroke="#ffc379" stroke-dasharray="3 4" opacity=".65"/>
+<rect x="16" y="-13" width="244" height="26" rx="6" stroke="#ffc379" fill="#101925"/>
+<text class="ref" x="26" y="5" style="fill:#ffc379">doku/docker-und-tech-stack</text>
+<circle cx="364" r="7" fill="#ffc379" stroke="#101925" stroke-width="2"/>
+
+<text class="hash" x="410" y="5">0617b7e</text>
+<text x="506" y="5">Compose-Profile und Smoke-Test protokollieren</text>
+</g>
+<g transform="translate(0 484)">
+<circle cx="364" r="7" fill="#ffc379" stroke="#101925" stroke-width="2"/>
+
+<text class="hash" x="410" y="5">0b67558</text>
+<text x="506" y="5">Docker-Start und Tech-Stack dokumentieren</text>
+</g>
+<g transform="translate(0 519)">
+<circle cx="364" r="7" fill="#ffc379" stroke="#101925" stroke-width="2"/>
+
+<text class="hash" x="410" y="5">9d02ec4</text>
+<text x="506" y="5">Wortwolke und Docker-Diagramme erstellen</text>
+</g>
+<g transform="translate(0 554)">
+<circle cx="320" r="9" fill="#50e3cc" stroke="#101925" stroke-width="2"/>
+<circle cx="320" r="3" fill="#101925"/>
+<text class="hash" x="410" y="5">8ac9579</text>
+<text x="506" y="5" class="merge">Merge #43 · API und Navigation</text>
+</g>
+<g transform="translate(0 589)">
+<path d="M294 0H364" stroke="#87dca2" stroke-dasharray="3 4" opacity=".65"/>
+<rect x="16" y="-13" width="278" height="26" rx="6" stroke="#87dca2" fill="#101925"/>
+<text class="ref" x="26" y="5" style="fill:#87dca2">doku/api-wireframes-navigation</text>
+<circle cx="364" r="7" fill="#87dca2" stroke="#101925" stroke-width="2"/>
+
+<text class="hash" x="410" y="5">8787214</text>
+<text x="506" y="5">API-Prüfung und Navigation protokollieren</text>
+</g>
+<g transform="translate(0 624)">
+<circle cx="364" r="7" fill="#87dca2" stroke="#101925" stroke-width="2"/>
+
+<text class="hash" x="410" y="5">c3212d8</text>
+<text x="506" y="5">README gliedern und Screenflow erklären</text>
+</g>
+<g transform="translate(0 659)">
+<circle cx="364" r="7" fill="#87dca2" stroke="#101925" stroke-width="2"/>
+
+<text class="hash" x="410" y="5">b676e11</text>
+<text x="506" y="5">Einstieg und Check-in zweisprachig darstellen</text>
+</g>
+<g transform="translate(0 694)">
+<circle cx="364" r="7" fill="#87dca2" stroke="#101925" stroke-width="2"/>
+
+<text class="hash" x="410" y="5">a64bef9</text>
+<text x="506" y="5">Neun mobile Ansichten mit Flutter darstellen</text>
+</g>
+<g transform="translate(0 729)">
+<circle cx="320" r="9" fill="#50e3cc" stroke="#101925" stroke-width="2"/>
+<circle cx="320" r="3" fill="#101925"/>
+<text class="hash" x="410" y="5">58c3464</text>
+<text x="506" y="5" class="merge">Merge #42 · Datenbanken und ER-Diagramme</text>
+</g>
+</svg>
