@@ -40,6 +40,7 @@
    - [UML und Code](#uml-und-code)
 
 6. **Qualität und Projektverlauf**
+   - [Git-Tree der Dokumentationsbranches](#git-tree-der-dokumentationsbranches)
    - [Projektverlauf im Gantt-Diagramm](#projektverlauf-im-gantt-diagramm)
    - [Testfälle und Ergebnisse](#testfälle-und-ergebnisse)
      - [Unit-Tests](#unit-tests)
@@ -86,6 +87,7 @@
    - [UML and code](#uml-and-code)
 
 6. **Quality and project history**
+   - [Git tree of documentation branches](#git-tree-of-documentation-branches)
    - [Project timeline in a Gantt chart](#project-timeline-in-a-gantt-chart)
    - [Test cases and results](#test-cases-and-results)
      - [Unit tests](#unit-tests-in-dart)
@@ -1117,6 +1119,14 @@ state = [...history, (question: question, busy: false, reply: reply)];
 `ref.mounted` prüft die Lebensdauer des Providers. Die Laufnummer verwirft Antworten nach dem Leeren des Verlaufs. `canAsk` berücksichtigt den Ablauf der Freigabe. `identical` verlangt genau das ursprüngliche Sitzungsobjekt. Selbst ein Wechsel von Mitte nach Nord und zurück erzeugt neue Objekte. Der [Test mit verzögerter Antwort](app/test/assistant_test.dart) prüft Standortwechsel, Leeren und Doppeltippen.
 
 </details>
+
+### Git-Tree der Dokumentationsbranches
+
+**Stand vom 13. Dezember 2026 nach [PR #46](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/commit/a79fbe7ecdb777bfc46b90a461068a09884f7328).** Die türkise Linie zeigt `main`, rechts davon liegen die vier Dokumentationsbranches. Der neueste Commit steht oben. Folge zum Beispiel der violetten Linie von unten nach oben, um zu sehen, wie aus den Gantt-Diagrammen und Testbeispielen der Merge von PR #45 wurde.
+
+![Git-Tree ab PR #42 mit 15 Commits auf vier Branches für Navigation, Docker, Tests und Abschlussprüfung. Die Texte neben den kurzen Commit-IDs sind Zusammenfassungen.](docs/git-tree.svg)
+
+[Aktueller Verlauf von main](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/commits/main/) · [Branches](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/branches) · [Tags](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/tags) · [#43](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/pull/43) · [#44](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/pull/44) · [#45](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/pull/45) · [#46](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/pull/46)
 
 ### Projektverlauf im Gantt-Diagramm
 
@@ -2291,6 +2301,14 @@ state = [...history, (question: question, busy: false, reply: reply)];
 `ref.mounted` checks whether the provider is still alive. The generation counter discards replies after the user clears the conversation. `canAsk` accounts for access expiry. `identical` requires the original session object. Even switching from Mitte to Nord and back creates new objects. The [delayed response test](app/test/assistant_test.dart) covers site changes, clearing and double taps.
 
 </details>
+
+### Git tree of documentation branches
+
+**Snapshot from 13 December 2026 after [PR #46](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/commit/a79fbe7ecdb777bfc46b90a461068a09884f7328).** The teal line tracks `main` with the newest commit at the top. Follow the purple line upwards to see how the Gantt charts and test examples came together in PR #45. The German captions summarize each commit.
+
+![Git tree starting at PR #42. Four branches contribute 15 commits covering navigation, Docker, tests and the final review before merging into main.](docs/git-tree.svg)
+
+[Current main history](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/commits/main/) · [Branches](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/branches) · [Tags](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/tags) · [#43](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/pull/43) · [#44](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/pull/44) · [#45](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/pull/45) · [#46](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/pull/46)
 
 ### Project timeline in a Gantt chart
 
