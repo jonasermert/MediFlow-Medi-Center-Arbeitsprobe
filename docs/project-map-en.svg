@@ -2,94 +2,94 @@
 <title id="title">MediFlow · Project structure</title>
 <desc id="desc">File counts and total size by directory · docs 108 / 1504329 B · app 137 / 710565 B · Root files 3 / 187558 B · backend 40 / 128808 B · session-logs 46 / 110847 B · benchmarks 10 / 33118 B · .github 7 / 12513 B · tool 2 / 4435 B · agents 1 / 593 B</desc>
 <defs>
-<linearGradient id="bg" x2=".3" y2="1"><stop stop-color="#521297"/><stop offset=".6" stop-color="#270f59"/><stop offset="1" stop-color="#100a2e"/></linearGradient>
-<radialGradient id="glow"><stop stop-color="#9838fe" stop-opacity=".63"/><stop offset="1" stop-color="#641ed7" stop-opacity="0"/></radialGradient>
-<linearGradient id="glass" x2=".14" y2="1"><stop stop-color="#c1a0ff" stop-opacity=".48"/><stop offset=".15" stop-color="#6b32c3" stop-opacity=".3"/><stop offset=".55" stop-color="#381281" stop-opacity=".44"/><stop offset="1" stop-color="#9956f7" stop-opacity=".92"/></linearGradient>
-<radialGradient id="rim"><stop offset=".76" stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="#dfbbff" stop-opacity=".22"/></radialGradient>
-<linearGradient id="paper" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#bab2d5"/></linearGradient>
-<g id="folder"><path d="M0 13Q0 5 8 5H30Q34 5 38 9L45 15H92Q100 15 100 23V72H0Z" fill="#aaa0c5"/><rect y="22" width="100" height="57" rx="8" fill="url(#paper)"/><path d="M8 23H92" stroke="white" opacity=".8"/></g>
-<g id="file"><path d="M22 4H61L80 23V79H22Z" fill="url(#paper)"/><path d="M61 4V23H80M34 38H68M34 49H68M34 60H55" fill="none" stroke="#978dad" stroke-width="4"/></g>
+<linearGradient id="bg" x2=".3" y2="1"><stop stop-color="#111418"/><stop offset=".6" stop-color="#090B0D"/><stop offset="1" stop-color="#050607"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#34383F" stop-opacity=".63"/><stop offset="1" stop-color="#24272B" stop-opacity="0"/></radialGradient>
+<linearGradient id="glass" x2=".14" y2="1"><stop stop-color="#D9F99D" stop-opacity=".48"/><stop offset=".15" stop-color="#34383F" stop-opacity=".3"/><stop offset=".55" stop-color="#0B0D0F" stop-opacity=".44"/><stop offset="1" stop-color="#475569" stop-opacity=".92"/></linearGradient>
+<radialGradient id="rim"><stop offset=".76" stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="#D9F99D" stop-opacity=".22"/></radialGradient>
+<linearGradient id="paper" x2="0" y2="1"><stop stop-color="#F4F4F1"/><stop offset="1" stop-color="#D9F99D"/></linearGradient>
+<g id="folder"><path d="M0 13Q0 5 8 5H30Q34 5 38 9L45 15H92Q100 15 100 23V72H0Z" fill="#A6A6A0"/><rect y="22" width="100" height="57" rx="8" fill="url(#paper)"/><path d="M8 23H92" stroke="white" opacity=".8"/></g>
+<g id="file"><path d="M22 4H61L80 23V79H22Z" fill="url(#paper)"/><path d="M61 4V23H80M34 38H68M34 49H68M34 60H55" fill="none" stroke="#475569" stroke-width="4"/></g>
 </defs>
 <rect width="1340" height="760" rx="26" fill="url(#bg)"/>
 <ellipse cx="1040" cy="248" rx="580" ry="420" fill="url(#glow)"/>
-<rect x="22" y="22" width="450" height="716" rx="24" fill="white" fill-opacity=".1" stroke="#dcc9ff" stroke-opacity=".25"/>
-<g font-family="DejaVu Sans, sans-serif" fill="#fff">
-<text x="50" y="77" text-anchor="start" font-size="34" font-weight="700" fill="#fff">MediFlow</text>
-<text x="50" y="113" text-anchor="start" font-size="21" font-weight="400" fill="#e1d7ff">2.69 MB   ·   354 files</text>
-<text x="51" y="169" text-anchor="start" font-size="16" font-weight="700" fill="#deceff">PATH</text>
-<text x="321" y="169" text-anchor="end" font-size="16" font-weight="700" fill="#deceff">FILES</text>
-<text x="444" y="169" text-anchor="end" font-size="16" font-weight="700" fill="#deceff">SIZE</text>
+<rect x="22" y="22" width="450" height="716" rx="24" fill="#111418" fill-opacity="1" stroke="#34383F" stroke-opacity="1"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#F4F4F1">
+<text x="50" y="77" text-anchor="start" font-size="34" font-weight="700" fill="#D9F99D">MediFlow</text>
+<text x="50" y="113" text-anchor="start" font-size="21" font-weight="400" fill="#E8F1D4">2.69 MB   ·   354 files</text>
+<text x="51" y="169" text-anchor="start" font-size="16" font-weight="700" fill="#CBD5E1">PATH</text>
+<text x="321" y="169" text-anchor="end" font-size="16" font-weight="700" fill="#CBD5E1">FILES</text>
+<text x="444" y="169" text-anchor="end" font-size="16" font-weight="700" fill="#CBD5E1">SIZE</text>
 <path d="M50 184H444" stroke="white" opacity=".13"/>
 <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#folder" transform="translate(50 197) scale(0.28)"/>
-<text x="90" y="216" text-anchor="start" font-size="19" font-weight="700" fill="#fff">docs</text>
-<text x="321" y="216" text-anchor="end" font-size="19" font-weight="400" fill="#deceff">108</text>
-<text x="444" y="216" text-anchor="end" font-size="19" font-weight="400" fill="#fff">1.50 MB</text>
+<text x="90" y="216" text-anchor="start" font-size="19" font-weight="700" fill="#F4F4F1">docs</text>
+<text x="321" y="216" text-anchor="end" font-size="19" font-weight="400" fill="#CBD5E1">108</text>
+<text x="444" y="216" text-anchor="end" font-size="19" font-weight="400" fill="#F4F4F1">1.50 MB</text>
 <path d="M50 238H444" stroke="white" opacity=".13"/>
 <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#folder" transform="translate(50 251) scale(0.28)"/>
-<text x="90" y="270" text-anchor="start" font-size="19" font-weight="700" fill="#fff">app</text>
-<text x="321" y="270" text-anchor="end" font-size="19" font-weight="400" fill="#deceff">137</text>
-<text x="444" y="270" text-anchor="end" font-size="19" font-weight="400" fill="#fff">710.6 kB</text>
+<text x="90" y="270" text-anchor="start" font-size="19" font-weight="700" fill="#F4F4F1">app</text>
+<text x="321" y="270" text-anchor="end" font-size="19" font-weight="400" fill="#CBD5E1">137</text>
+<text x="444" y="270" text-anchor="end" font-size="19" font-weight="400" fill="#F4F4F1">710.6 kB</text>
 <path d="M50 292H444" stroke="white" opacity=".13"/>
 <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#file" transform="translate(50 305) scale(0.28)"/>
-<text x="90" y="324" text-anchor="start" font-size="19" font-weight="700" fill="#fff">Root files</text>
-<text x="321" y="324" text-anchor="end" font-size="19" font-weight="400" fill="#deceff">3</text>
-<text x="444" y="324" text-anchor="end" font-size="19" font-weight="400" fill="#fff">187.6 kB</text>
+<text x="90" y="324" text-anchor="start" font-size="19" font-weight="700" fill="#F4F4F1">Root files</text>
+<text x="321" y="324" text-anchor="end" font-size="19" font-weight="400" fill="#CBD5E1">3</text>
+<text x="444" y="324" text-anchor="end" font-size="19" font-weight="400" fill="#F4F4F1">187.6 kB</text>
 <path d="M50 346H444" stroke="white" opacity=".13"/>
 <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#folder" transform="translate(50 359) scale(0.28)"/>
-<text x="90" y="378" text-anchor="start" font-size="19" font-weight="700" fill="#fff">backend</text>
-<text x="321" y="378" text-anchor="end" font-size="19" font-weight="400" fill="#deceff">40</text>
-<text x="444" y="378" text-anchor="end" font-size="19" font-weight="400" fill="#fff">128.8 kB</text>
+<text x="90" y="378" text-anchor="start" font-size="19" font-weight="700" fill="#F4F4F1">backend</text>
+<text x="321" y="378" text-anchor="end" font-size="19" font-weight="400" fill="#CBD5E1">40</text>
+<text x="444" y="378" text-anchor="end" font-size="19" font-weight="400" fill="#F4F4F1">128.8 kB</text>
 <path d="M50 400H444" stroke="white" opacity=".13"/>
 <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#folder" transform="translate(50 413) scale(0.28)"/>
-<text x="90" y="432" text-anchor="start" font-size="19" font-weight="700" fill="#fff">session-logs</text>
-<text x="321" y="432" text-anchor="end" font-size="19" font-weight="400" fill="#deceff">46</text>
-<text x="444" y="432" text-anchor="end" font-size="19" font-weight="400" fill="#fff">110.8 kB</text>
+<text x="90" y="432" text-anchor="start" font-size="19" font-weight="700" fill="#F4F4F1">session-logs</text>
+<text x="321" y="432" text-anchor="end" font-size="19" font-weight="400" fill="#CBD5E1">46</text>
+<text x="444" y="432" text-anchor="end" font-size="19" font-weight="400" fill="#F4F4F1">110.8 kB</text>
 <path d="M50 454H444" stroke="white" opacity=".13"/>
 <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#folder" transform="translate(50 467) scale(0.28)"/>
-<text x="90" y="486" text-anchor="start" font-size="19" font-weight="700" fill="#fff">benchmarks</text>
-<text x="321" y="486" text-anchor="end" font-size="19" font-weight="400" fill="#deceff">10</text>
-<text x="444" y="486" text-anchor="end" font-size="19" font-weight="400" fill="#fff">33.1 kB</text>
+<text x="90" y="486" text-anchor="start" font-size="19" font-weight="700" fill="#F4F4F1">benchmarks</text>
+<text x="321" y="486" text-anchor="end" font-size="19" font-weight="400" fill="#CBD5E1">10</text>
+<text x="444" y="486" text-anchor="end" font-size="19" font-weight="400" fill="#F4F4F1">33.1 kB</text>
 <path d="M50 508H444" stroke="white" opacity=".13"/>
 <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#folder" transform="translate(50 521) scale(0.28)"/>
-<text x="90" y="540" text-anchor="start" font-size="19" font-weight="700" fill="#fff">.github</text>
-<text x="321" y="540" text-anchor="end" font-size="19" font-weight="400" fill="#deceff">7</text>
-<text x="444" y="540" text-anchor="end" font-size="19" font-weight="400" fill="#fff">12.5 kB</text>
+<text x="90" y="540" text-anchor="start" font-size="19" font-weight="700" fill="#F4F4F1">.github</text>
+<text x="321" y="540" text-anchor="end" font-size="19" font-weight="400" fill="#CBD5E1">7</text>
+<text x="444" y="540" text-anchor="end" font-size="19" font-weight="400" fill="#F4F4F1">12.5 kB</text>
 <path d="M50 562H444" stroke="white" opacity=".13"/>
 <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#folder" transform="translate(50 575) scale(0.28)"/>
-<text x="90" y="594" text-anchor="start" font-size="19" font-weight="700" fill="#fff">tool</text>
-<text x="321" y="594" text-anchor="end" font-size="19" font-weight="400" fill="#deceff">2</text>
-<text x="444" y="594" text-anchor="end" font-size="19" font-weight="400" fill="#fff">4.4 kB</text>
+<text x="90" y="594" text-anchor="start" font-size="19" font-weight="700" fill="#F4F4F1">tool</text>
+<text x="321" y="594" text-anchor="end" font-size="19" font-weight="400" fill="#CBD5E1">2</text>
+<text x="444" y="594" text-anchor="end" font-size="19" font-weight="400" fill="#F4F4F1">4.4 kB</text>
 <path d="M50 616H444" stroke="white" opacity=".13"/>
 <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#folder" transform="translate(50 629) scale(0.28)"/>
-<text x="90" y="648" text-anchor="start" font-size="19" font-weight="700" fill="#fff">agents</text>
-<text x="321" y="648" text-anchor="end" font-size="19" font-weight="400" fill="#deceff">1</text>
-<text x="444" y="648" text-anchor="end" font-size="19" font-weight="400" fill="#fff">593 B</text>
-<text x="50" y="707" text-anchor="start" font-size="17" font-weight="400" fill="#deceff">main  ·  c5b45e7</text>
-<circle cx="756" cy="363" r="222" fill="url(#glass)" stroke="#d7baff" stroke-opacity=".8" stroke-width="1.5"/><circle cx="756" cy="363" r="222" fill="url(#rim)"/>
+<text x="90" y="648" text-anchor="start" font-size="19" font-weight="700" fill="#F4F4F1">agents</text>
+<text x="321" y="648" text-anchor="end" font-size="19" font-weight="400" fill="#CBD5E1">1</text>
+<text x="444" y="648" text-anchor="end" font-size="19" font-weight="400" fill="#F4F4F1">593 B</text>
+<text x="50" y="707" text-anchor="start" font-size="17" font-weight="400" fill="#CBD5E1">main  ·  c5b45e7</text>
+<circle cx="756" cy="363" r="222" fill="url(#glass)" stroke="#D9F99D" stroke-opacity=".8" stroke-width="1.5"/><circle cx="756" cy="363" r="222" fill="url(#rim)"/>
 <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#folder" transform="translate(667.2 240.89999999999998) scale(1.7760000000000002)"/>
-<text x="756" y="442.92" text-anchor="middle" font-size="30" font-weight="700" fill="#fff">docs</text>
-<text x="756" y="489.53999999999996" text-anchor="middle" font-size="23" font-weight="400" fill="#f1e7ff">1.50 MB</text>
-<circle cx="1137" cy="218" r="152.58" fill="url(#glass)" stroke="#d7baff" stroke-opacity=".8" stroke-width="1.5"/><circle cx="1137" cy="218" r="152.58" fill="url(#rim)"/>
+<text x="756" y="442.92" text-anchor="middle" font-size="30" font-weight="700" fill="#F4F4F1">docs</text>
+<text x="756" y="489.53999999999996" text-anchor="middle" font-size="23" font-weight="400" fill="#E8F1D4">1.50 MB</text>
+<circle cx="1137" cy="218" r="152.58" fill="url(#glass)" stroke="#D9F99D" stroke-opacity=".8" stroke-width="1.5"/><circle cx="1137" cy="218" r="152.58" fill="url(#rim)"/>
 <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#folder" transform="translate(1075.968 134.081) scale(1.2206400000000002)"/>
-<text x="1137" y="272.9288" text-anchor="middle" font-size="30" font-weight="700" fill="#fff">app</text>
-<text x="1137" y="304.9706" text-anchor="middle" font-size="23" font-weight="400" fill="#f1e7ff">710.6 kB</text>
-<circle cx="1114" cy="529" r="78.39" fill="url(#glass)" stroke="#d7baff" stroke-opacity=".8" stroke-width="1.5"/><circle cx="1114" cy="529" r="78.39" fill="url(#rim)"/>
+<text x="1137" y="272.9288" text-anchor="middle" font-size="30" font-weight="700" fill="#F4F4F1">app</text>
+<text x="1137" y="304.9706" text-anchor="middle" font-size="23" font-weight="400" fill="#E8F1D4">710.6 kB</text>
+<circle cx="1114" cy="529" r="78.39" fill="url(#glass)" stroke="#D9F99D" stroke-opacity=".8" stroke-width="1.5"/><circle cx="1114" cy="529" r="78.39" fill="url(#rim)"/>
 <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#file" transform="translate(1090 492) scale(0.48)"/>
-<text x="1114" y="553" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">/</text>
-<circle cx="803" cy="674" r="64.96" fill="url(#glass)" stroke="#d7baff" stroke-opacity=".8" stroke-width="1.5"/><circle cx="803" cy="674" r="64.96" fill="url(#rim)"/>
+<text x="1114" y="553" text-anchor="middle" font-size="18" font-weight="700" fill="#F4F4F1">/</text>
+<circle cx="803" cy="674" r="64.96" fill="url(#glass)" stroke="#D9F99D" stroke-opacity=".8" stroke-width="1.5"/><circle cx="803" cy="674" r="64.96" fill="url(#rim)"/>
 <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#folder" transform="translate(779 637) scale(0.48)"/>
-<text x="803" y="698" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">backend</text>
-<circle cx="571" cy="612" r="60.26" fill="url(#glass)" stroke="#d7baff" stroke-opacity=".8" stroke-width="1.5"/><circle cx="571" cy="612" r="60.26" fill="url(#rim)"/>
+<text x="803" y="698" text-anchor="middle" font-size="18" font-weight="700" fill="#F4F4F1">backend</text>
+<circle cx="571" cy="612" r="60.26" fill="url(#glass)" stroke="#D9F99D" stroke-opacity=".8" stroke-width="1.5"/><circle cx="571" cy="612" r="60.26" fill="url(#rim)"/>
 <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#folder" transform="translate(547 592) scale(0.48)"/>
-<text x="571" y="700" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">session-logs</text>
-<circle cx="629" cy="92" r="32.94" fill="url(#glass)" stroke="#d7baff" stroke-opacity=".8" stroke-width="1.5"/><circle cx="629" cy="92" r="32.94" fill="url(#rim)"/>
+<text x="571" y="700" text-anchor="middle" font-size="18" font-weight="700" fill="#F4F4F1">session-logs</text>
+<circle cx="629" cy="92" r="32.94" fill="url(#glass)" stroke="#D9F99D" stroke-opacity=".8" stroke-width="1.5"/><circle cx="629" cy="92" r="32.94" fill="url(#rim)"/>
 <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#folder" transform="translate(614 80) scale(0.3)"/>
-<text x="673" y="99" text-anchor="start" font-size="19" font-weight="700" fill="#fff">benchmarks</text>
-<circle cx="853" cy="88" r="20.25" fill="url(#glass)" stroke="#d7baff" stroke-opacity=".8" stroke-width="1.5"/><circle cx="853" cy="88" r="20.25" fill="url(#rim)"/>
-<text x="885" y="95" text-anchor="start" font-size="19" font-weight="700" fill="#fff">.github</text>
-<circle cx="934" cy="644" r="12.05" fill="url(#glass)" stroke="#d7baff" stroke-opacity=".8" stroke-width="1.5"/><circle cx="934" cy="644" r="12.05" fill="url(#rim)"/>
-<text x="956" y="651" text-anchor="start" font-size="19" font-weight="700" fill="#fff">tool</text>
-<circle cx="1218" cy="679" r="4.41" fill="url(#glass)" stroke="#d7baff" stroke-opacity=".8" stroke-width="1.5"/><circle cx="1218" cy="679" r="4.41" fill="url(#rim)"/>
-<text x="1240" y="686" text-anchor="start" font-size="19" font-weight="700" fill="#fff">agents</text>
+<text x="673" y="99" text-anchor="start" font-size="19" font-weight="700" fill="#F4F4F1">benchmarks</text>
+<circle cx="853" cy="88" r="20.25" fill="url(#glass)" stroke="#D9F99D" stroke-opacity=".8" stroke-width="1.5"/><circle cx="853" cy="88" r="20.25" fill="url(#rim)"/>
+<text x="885" y="95" text-anchor="start" font-size="19" font-weight="700" fill="#F4F4F1">.github</text>
+<circle cx="934" cy="644" r="12.05" fill="url(#glass)" stroke="#D9F99D" stroke-opacity=".8" stroke-width="1.5"/><circle cx="934" cy="644" r="12.05" fill="url(#rim)"/>
+<text x="956" y="651" text-anchor="start" font-size="19" font-weight="700" fill="#F4F4F1">tool</text>
+<circle cx="1218" cy="679" r="4.41" fill="url(#glass)" stroke="#D9F99D" stroke-opacity=".8" stroke-width="1.5"/><circle cx="1218" cy="679" r="4.41" fill="url(#rim)"/>
+<text x="1240" y="686" text-anchor="start" font-size="19" font-weight="700" fill="#F4F4F1">agents</text>
 </g>
 </svg>
