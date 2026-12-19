@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/session.dart';
+import 'system_status.dart';
 
 typedef GuestCounts = ({int waiting, int called, int completed});
 
@@ -100,6 +101,7 @@ class GuestSummary extends ConsumerWidget {
                 const Text(
                   'Der Gastzugang zeigt ausschließlich die Anzahl der Tickets an diesem Standort.',
                 ),
+                const StatusFooter(),
               ],
             ),
           ),
