@@ -146,3 +146,19 @@ class SessionRoute extends ProtectedRoute {
     return _json({'signedOut': true});
   }
 }
+
+/// Only the loopback demo's reachability is exposed before sign-in.
+class HealthRoute extends Route {
+  HealthRoute(this.pool) : super(methods: {Method.get});
+  final pg.Pool pool;
+
+  @override
+  Future<Result> handleCall(Session session, Request request) async {
+    try {
+      await pool.execute('SELECT 1').timeout(const Duration(seconds: 2));
+      return _json({'service': 'mediflow', 'database': true});
+    } catch (_) {
+      return _json({'service': 'mediflow', 'database': false});
+    }
+  }
+}

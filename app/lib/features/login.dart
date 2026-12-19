@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/session.dart';
 import 'presentation/screen.dart';
 import 'server_login.dart';
+import 'system_status.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -84,6 +85,7 @@ class _LoginState extends ConsumerState<LoginScreen> {
                   const Text(
                     'Nur erfundene Daten verwenden. Die Rollenwahl ist keine sichere Anmeldung.',
                   ),
+                  const StatusFooter(),
                 ],
               ),
             ),

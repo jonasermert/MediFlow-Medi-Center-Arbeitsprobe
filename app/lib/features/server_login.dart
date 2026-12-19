@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/demo_http.dart';
 import '../data/session.dart';
 import 'presentation/screen.dart';
+import 'system_status.dart';
 
 class ServerLogin extends ConsumerStatefulWidget {
   const ServerLogin({super.key});
@@ -143,6 +144,7 @@ class _ServerLoginState extends ConsumerState<ServerLogin> {
                   const Text(
                     'Dein Demokonto bestimmt Rolle und Standort. Die Sitzung endet nach 30 Minuten.',
                   ),
+                  StatusFooter(enabled: !_busy),
                 ],
               ),
             ),

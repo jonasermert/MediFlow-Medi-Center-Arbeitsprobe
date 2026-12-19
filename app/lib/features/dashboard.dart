@@ -9,6 +9,7 @@ import '../data/visits.dart';
 import '../data/visit_controller.dart';
 import '../data/visit_sync.dart';
 import 'charts.dart';
+import 'system_status.dart';
 import 'waiting_room/queue.dart';
 import 'waiting_room/sync_panel.dart';
 
@@ -224,6 +225,7 @@ class Dashboard extends ConsumerWidget {
                     onTap: () => context.push('/handover'),
                   ),
                 ),
+              const StatusFooter(),
             ],
           ),
         ),

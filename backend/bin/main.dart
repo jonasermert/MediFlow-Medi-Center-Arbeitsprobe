@@ -64,6 +64,7 @@ Future<void> main(List<String> args) async {
     WebOnly(),
     authenticationHandler: (_, token) => authenticateToken(pool, token),
   );
+  pod.webServer.addRoute(HealthRoute(pool), '/api/health');
   pod.webServer.addRoute(AccountsRoute(pool), '/api/accounts');
   pod.webServer.addRoute(LoginRoute(pool), '/api/login');
   pod.webServer.addRoute(SessionRoute(pool), '/api/session');
