@@ -1,0 +1,42 @@
+{
+  "$schema": "https://t3.codes/schema/t3.json",
+  "defaultThreadEnvMode": "worktree",
+  "scripts": [
+    {
+      "name": "Flutter vorbereiten",
+      "command": "cd app && flutter pub get",
+      "icon": "configure"
+    },
+    {
+      "name": "Format und Analyse",
+      "command": "cd app && dart format --output=none --set-exit-if-changed lib test && flutter analyze",
+      "icon": "lint"
+    },
+    {
+      "name": "Buchung und Empfang",
+      "command": "cd app && flutter test test/reservations_test.dart test/presentation_test.dart",
+      "icon": "test"
+    },
+    {
+      "name": "Serverantworten offline",
+      "command": "bash backend/tool/test_reservation_result.sh",
+      "icon": "test"
+    },
+    {
+      "name": "Flutter mit Coverage",
+      "command": "cd app && flutter test --coverage",
+      "icon": "test"
+    },
+    {
+      "name": "README prüfen",
+      "command": "dart tool/check_readme.dart",
+      "icon": "lint"
+    },
+    {
+      "name": "MediFlow starten",
+      "command": "cd app && flutter run",
+      "icon": "play",
+      "stopOnSettle": true
+    }
+  ]
+}
