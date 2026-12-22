@@ -107,7 +107,7 @@ class ReservationsRoute extends ProtectedRoute {
     }
     final rows = await pool.execute(
       pg.Sql.named("""
-        SELECT site,slot,state FROM demo_reservations
+        SELECT request_id AS id,site,slot,state FROM demo_reservations
         WHERE request_id=@id AND site=@site AND slot=@slot
       """),
       parameters: args,

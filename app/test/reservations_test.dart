@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mediflow/data/practice.dart';
 import 'package:mediflow/data/reservation_api.dart';
+import 'package:mediflow/data/reservation_reply.dart'
+    show decodeReservationReply;
 import 'package:mediflow/data/reservation_store.dart';
 import 'package:mediflow/data/reservation_sync.dart';
 import 'package:mediflow/data/workspace.dart';
@@ -75,6 +77,22 @@ class _LostReply extends _Api {
     accepted.add(request.id);
     if (sent.length == 1) throw TimeoutException('Reply lost');
     return ReservationReply.confirmed;
+  }
+}
+
+class _SwappedReply extends _Api {
+  @override
+  Future<ReservationReply> submit(ReservationRequest request) async {
+    sent.add(request);
+    final replacement = request.id.startsWith('0') ? '1' : '0';
+    return decodeReservationReply(request, 200, {
+      'id': sent.length == 1
+          ? '$replacement${request.id.substring(1)}'
+          : request.id,
+      'site': request.site,
+      'slot': request.slot,
+      'state': 'confirmed',
+    });
   }
 }
 
@@ -173,6 +191,25 @@ Future<void> _close(WidgetTester tester, ProviderContainer c) async {
 }
 
 void main() {
+  test('QA B-04 wrong ID keeps the original pending until retry', () async {
+    final api = _SwappedReply();
+    final c = _desk(api);
+    final db = c.read(databaseProvider);
+    await db.createAppointment('Demo', _tomorrow(), sync: true);
+    final worker = c.read(reservationSyncProvider.notifier);
+    await worker.run();
+    final first = api.sent.single;
+    expect((await db.appointments()).single.status, BookingStatus.pending);
+    expect(await db.reservationRequests(Site.center), [first]);
+    expect(c.read(reservationSyncProvider).retrySeconds, 2);
+
+    await worker.run();
+    expect(api.sent, [first, first]);
+    expect((await db.appointments()).single.status, BookingStatus.confirmed);
+    expect(c.read(reservationSyncProvider).retrySeconds, isNull);
+    expect(await db.reservationRequests(Site.center), isEmpty);
+  });
+
   test('QA B-02 timeout retries the same accepted request', () async {
     final api = _LostReply();
     final c = _desk(api);
