@@ -6,12 +6,16 @@ typedef ReservationRequest = ({
   String slot,
   bool cancel,
 });
+
 ReservationReply decodeReservationReply(
   ReservationRequest request,
   int status,
   Map<String, dynamic> json,
 ) {
-  if (json['site'] != request.site || json['slot'] != request.slot) {
+  if (json.length != 4 ||
+      json['id'] != request.id ||
+      json['site'] != request.site ||
+      json['slot'] != request.slot) {
     throw const FormatException('Mismatched reservation');
   }
   return switch ((status, json['state'], request.cancel)) {

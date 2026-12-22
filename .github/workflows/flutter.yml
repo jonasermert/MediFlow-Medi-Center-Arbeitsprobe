@@ -30,10 +30,12 @@ jobs:
         working-directory: .
         run: dart tool/check_readme.dart
       - run: flutter analyze
-      - name: B-02 and B-03 · durable requests and replacement slots
+      - name: B-04 · bind replies to request IDs
+        run: dart ../tool/check_booking_reply.dart
+      - name: B-02, B-03 and B-04 · durable requests and replacement slots
         run: |
           flutter test --no-pub test/reservations_test.dart --plain-name 'QA B-'
-          echo "B-02 / B-03 · Drift passed on $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          echo "B-02 / B-03 / B-04 · Drift passed on $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
       - name: W-02 · deadline matrix and isolated negative control
         run: bash ../tool/check_waitlist_mutation.sh
       - run: flutter test --coverage
