@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jonas_theme/jonas_theme.dart' as jonas_theme;
 import 'package:material_ui/material_ui.dart';
@@ -64,6 +65,9 @@ final _darkTheme = _appTheme(Brightness.dark);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Each site has its own file and executor; the guided demo uses separate
+  // in-memory executors. Drift's debug check only compares database types.
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   try {
     final db = {
       for (final site in Site.values) site: await Practice.open(site),
