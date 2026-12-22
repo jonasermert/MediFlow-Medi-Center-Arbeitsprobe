@@ -161,6 +161,63 @@ Future<void> _close(WidgetTester tester, ProviderContainer c) async {
 }
 
 void main() {
+  test('QA B-02 lost response keeps the request after reopen', () async {
+    final folder = await Directory.systemTemp.createTemp();
+    addTearDown(() => folder.delete(recursive: true));
+    final file = File('${folder.path}/replay.sqlite');
+    final db = Practice(NativeDatabase(file));
+    final slot = _tomorrow();
+    await db.createAppointment('Demo', slot, sync: true);
+    final original = (await db.reservationRequests(Site.center)).single;
+    final row = (await db.appointments()).single;
+    expect(row.status, BookingStatus.pending);
+    // The server accepted the request. No reply reached the local store.
+    await db.close();
+
+    final opened = Practice(NativeDatabase(file));
+    addTearDown(opened.close);
+    final replay = (await opened.reservationRequests(Site.center)).single;
+    expect(replay, original);
+    expect(replay.cancel, isFalse);
+    expect(replay.slot, slotKey(slot));
+    expect((await opened.appointments()).single.status, BookingStatus.pending);
+    await opened.applyReservation(replay, ReservationReply.confirmed);
+    await opened.applyReservation(original, ReservationReply.confirmed);
+    final saved = (await opened.appointments()).single;
+    expect(saved.id, row.id);
+    expect(saved.status, BookingStatus.confirmed);
+    expect(await opened.reservationRequests(Site.center), isEmpty);
+  });
+
+  test('QA B-03 only B can confirm the replacement slot', () async {
+    final db = Practice(NativeDatabase.memory());
+    addTearDown(db.close);
+    final start = _tomorrow();
+    final next = start.add(const Duration(minutes: 30));
+    await db.createAppointment('Demo', start, sync: true, patientId: 1);
+    final a = (await db.reservationRequests(Site.center)).single;
+    await db.applyReservation(a, ReservationReply.conflict);
+    final row = (await db.appointments()).single;
+    expect(row.status, BookingStatus.conflict);
+    expect(await db.retryAppointment(row, next), isTrue);
+    final b = (await db.reservationRequests(Site.center)).single;
+    expect(b.id, isNot(a.id));
+    expect(b.slot, slotKey(next));
+
+    await db.applyReservation(a, ReservationReply.confirmed);
+    expect((await db.appointments()).single.status, BookingStatus.pending);
+    expect((await db.reservationRequests(Site.center)).single, b);
+    await db.applyReservation(b, ReservationReply.confirmed);
+    await db.applyReservation(a, ReservationReply.conflict);
+    final saved = (await db.appointments()).single;
+    expect(saved.id, row.id);
+    expect(saved.title, 'Demo');
+    expect(saved.patientId, 1);
+    expect(saved.start.isAtSameMomentAs(next), isTrue);
+    expect(saved.status, BookingStatus.confirmed);
+    expect(await db.reservationRequests(Site.center), isEmpty);
+  });
+
   test(
     'v4 appointments stay local, pending requests survive reopening',
     () async {
