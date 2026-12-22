@@ -9,3 +9,11 @@ Keep this work sample private. Use synthetic data only. Do not copy corresponden
 5. Open a focused pull request. Leave merging and publication to Jonas unless explicitly requested.
 
 Roles in agents/ are proposed responsibilities. Only record participants that actually worked on the change.
+
+## Commit attribution
+
+When Codex contributes to a change, add the following trailer once at the end of the commit message, separated from the body by a blank line. Preserve it when preparing a squash commit. Omit it for work completed without Codex.
+
+```text
+Co-authored-by: Codex <267193182+codex@users.noreply.github.com>
+```
