@@ -528,6 +528,8 @@ Die App übernimmt Rolle und Standorte beim Anmelden vom Server. **Eine Sitzung 
 
 ### Praxisassistent mit Quellen
 
+**A-01 · Bleibt der Beleg unverändert?** Ein fehlerhafter Adapter darf weder einen Satz umschreiben noch Nord durch Mitte ersetzen. Bei einem solchen Versuch liefert die Anwendung `unavailable` mit den ursprünglichen Auszügen. Auch die nächste Suche muss unverändert sein. Bei Abweichungen die Freigabe stoppen und den Generator deaktivieren. Die [sechs Offline-Fälle](backend/tool/check_assistant_evidence.dart) laufen mit `cd backend && dart tool/check_assistant_evidence.dart`. [Prüfprotokoll und Grenzen](session-logs/2026-12-22-assistant-evidence.md).
+
 **„Wann wird die Post abgeholt?“** Dieselbe Frage hat je nach Standort eine andere Antwort. Der Assistent durchsucht elf Abschnitte im [fiktiven Praxishandbuch](backend/knowledge/handbook.json). Öffne unter der Antwort die **Quelle**, um den vollständigen Abschnitt mit Standort, Kennung und Versionsdatum zu lesen. Die verwendeten Sätze sind hervorgehoben.
 
 | Frage | Anmeldung und Standort | Erwarteter Beleg |
@@ -1814,6 +1816,8 @@ The server supplies the role and sites at sign-in. **Sessions last 30 minutes.**
 **Upgrading from PR 11** retains existing site files and pending reservations for the server demo. The local demo starts with separate files and reminder identifiers. The [service](backend/README.md) uses local HTTP. Keep it bound to `127.0.0.1`.
 
 ### Practice assistant with sources
+
+**A-01 · Can an adapter change its own evidence?** Rewriting a sentence or swapping the active site must return `unavailable` with the original excerpts. Repeat searches must be unchanged. Run `cd backend && dart tool/check_assistant_evidence.dart` for [six offline cases](backend/tool/check_assistant_evidence.dart). Stop release on a mismatch and use search only. Live model quality requires separate review.
 
 **“Wann wird die Post abgeholt?”** The answer to “When is outgoing mail collected?” depends on the active site. The assistant searches eleven sections of a [fictional German handbook](backend/knowledge/handbook.json). Expand **Quelle** below an answer to see the full section, site, identifier and revision date. The sentences used in the answer are highlighted.
 
