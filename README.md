@@ -2,7 +2,7 @@
 
 ## Inhaltsverzeichnis
 
-**[Deutsch](#deutsch)** · [Qualitätssicherung der Terminvergabe](#qualitätssicherung-der-terminvergabe) · [Projektstruktur](#projektstruktur) · [Git-Tree](#branch-verlauf-des-projekts) · [Demo in zwei Minuten](#präsentationsmodus) · [Testfälle](#testfälle-und-ergebnisse) · [Session-Logs](session-logs/) · [Abschlussprüfung](session-logs/2026-12-13-43.md)
+**[Deutsch](#deutsch)** · [T3 Code](#t3-code) · [Qualitätssicherung der Terminvergabe](#qualitätssicherung-der-terminvergabe) · [Projektstruktur](#projektstruktur) · [Git-Tree](#branch-verlauf-des-projekts) · [Demo in zwei Minuten](#präsentationsmodus) · [Testfälle](#testfälle-und-ergebnisse) · [Session-Logs](session-logs/) · [Abschlussprüfung](session-logs/2026-12-13-43.md)
 
 **[English](#english)** · [Booking quality checks](#booking-quality-checks) · [Project structure](#project-structure) · [Git tree](#project-branch-history) · [Two-minute demo](#presentation-mode) · [Test cases](#test-cases-and-results) · [Session logs](session-logs/) · [Final review in German](session-logs/2026-12-13-43.md)
 
@@ -1191,6 +1191,17 @@ Am **12. und 13. Dezember 2026** entstand aus der lokalen Warteliste eine Flutte
 
 **Warum überlappen sich die Balken?** Während [PR 15](https://github.com/jonasermert/medi-center-arbeitsprobe/pull/15) die Buchungsregeln prüfte, kamen unter anderem [flexible Termindauern](https://github.com/jonasermert/medi-center-arbeitsprobe/pull/22) und [Terminserien](https://github.com/jonasermert/medi-center-arbeitsprobe/pull/23) hinzu. Die [gemeinsame Prüfung](session-logs/2026-12-12-25.md) musste deshalb auch klären, wie die neuen Kalenderfunktionen mit der Praxiszeit zusammenspielen.
 
+### T3 Code
+
+In [T3 Code](https://app.t3.codes/) den gesamten Repository-Ordner öffnen. In **Settings → Projects → Actions** die sieben Aktionen aus [t3.json](t3.json) prüfen und importieren. Neue Threads verwenden standardmäßig einen eigenen Git-Worktree. Lokale Einstellungen können das überschreiben. Alle Aktionen starten manuell. Pro Worktree die benötigten Abhängigkeiten vorbereiten.
+
+1. **Flutter vorbereiten** lädt die Abhängigkeiten in `app/`. Für denselben Prüfstand wie die CI Flutter 3.50.3 verwenden.
+2. **Format und Analyse**, **Buchung und Empfang** und **Flutter mit Coverage** prüfen den Code. **README prüfen** gleicht die Beispiele ab.
+3. **Serverantworten offline** benötigt Bash und jq. Diese Gegenprobe ersetzt keinen echten [Serverlauf](.github/workflows/backend.yml).
+4. **MediFlow starten** nutzt das ausgewählte Flutter-Gerät. Nur mit synthetischen Beispielen arbeiten.
+
+Für die Web-App den eigenen Rechner über `t3 connect` verbinden. Laufende Agenten vor einem möglichen Dienstneustart abschließen. Nur eigene Geräte bestätigen. Die Konfiguration enthält weder Tokens noch automatische Freigaben. [Dokumentation](https://t3.codes/docs/t3-json)
+
 ### Qualitätssicherung der Terminvergabe
 
 Der Empfang darf eine Vormerkung erst nach der passenden Serverantwort als bestätigt behandeln. Vor dem Coding halten wir Ausgangslage, erwartetes Ergebnis und einen Gegenfall im [Issue](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/issues/53) fest. Jede Zeile benennt eine eigene Fehlerquelle.
@@ -1381,6 +1392,8 @@ Für den Projektcode wurde keine Weiterverbreitungslizenz erteilt. Das App-Icon 
 ---
 
 ## English
+
+**[T3 Code](#t3-code)** · Open the repository root and import [t3.json](t3.json) under Settings → Projects → Actions. Run setup in each new worktree. The seven actions are manual and target macOS or Linux.
 
 **MediFlow is my Flutter work sample for Medic-Center Nürnberg.** Two reception desks try to book the same slot. While one is offline, the other secures the last opening. MediFlow saves both requests, shows the conflict after sync and offers a replacement time. Each device keeps the booking title and profile locally.
 
