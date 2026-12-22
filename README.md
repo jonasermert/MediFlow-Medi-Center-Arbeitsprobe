@@ -2,9 +2,9 @@
 
 ## Inhaltsverzeichnis
 
-**[Deutsch](#deutsch)** · [Projektstruktur](#projektstruktur) · [Git-Tree](#branch-verlauf-des-projekts) · [Demo in zwei Minuten](#präsentationsmodus) · [Testfälle](#testfälle-und-ergebnisse) · [Session-Logs](session-logs/) · [Abschlussprüfung](session-logs/2026-12-13-43.md)
+**[Deutsch](#deutsch)** · [Qualitätssicherung der Terminvergabe](#qualitätssicherung-der-terminvergabe) · [Projektstruktur](#projektstruktur) · [Git-Tree](#branch-verlauf-des-projekts) · [Demo in zwei Minuten](#präsentationsmodus) · [Testfälle](#testfälle-und-ergebnisse) · [Session-Logs](session-logs/) · [Abschlussprüfung](session-logs/2026-12-13-43.md)
 
-**[English](#english)** · [Project structure](#project-structure) · [Git tree](#project-branch-history) · [Two-minute demo](#presentation-mode) · [Test cases](#test-cases-and-results) · [Session logs](session-logs/) · [Final review in German](session-logs/2026-12-13-43.md)
+**[English](#english)** · [Booking quality checks](#booking-quality-checks) · [Project structure](#project-structure) · [Git tree](#project-branch-history) · [Two-minute demo](#presentation-mode) · [Test cases](#test-cases-and-results) · [Session logs](session-logs/) · [Final review in German](session-logs/2026-12-13-43.md)
 
 <details open>
 <summary><strong>Deutsch · Kapitelübersicht</strong></summary>
@@ -1020,6 +1020,8 @@ Die erste Anfrage meldet eine belegte Uhrzeit, die zweite eine Zusage. So lässt
 
 #### Ein Termin mit zwei Anfrage-IDs
 
+Bei einem Timeout bleibt A erhalten. Erst der Wechsel auf eine Ersatzzeit erzeugt B. [Prüffälle B-02 und B-03](#qualitätssicherung-der-terminvergabe)
+
 **A und B sind unterschiedliche Anfragen für dieselbe lokale Zeile.** Die [Terminansicht](app/lib/features/presentation/cases.dart) übergibt das Profil beim ersten Speichern. Bei der zweiten Anfrage wählt sie nur noch den vorhandenen Eintrag und die Ersatzzeit. Das Diagramm lässt die Aktualisierungen der Widgets aus.
 
 ![Die erste Anfrage scheitert um 09:00 Uhr. Eine zweite Anfrage bestätigt 09:30 Uhr.](docs/uml/booking-de.svg)
@@ -1188,6 +1190,37 @@ Am **12. und 13. Dezember 2026** entstand aus der lokalen Warteliste eine Flutte
 [Mermaid-Quelle](docs/uml/timeline-de.mmd) · [Zeitmessung bis PR 7](benchmarks/HISTORY.md) · [Sitzungsprotokolle](session-logs/)
 
 **Warum überlappen sich die Balken?** Während [PR 15](https://github.com/jonasermert/medi-center-arbeitsprobe/pull/15) die Buchungsregeln prüfte, kamen unter anderem [flexible Termindauern](https://github.com/jonasermert/medi-center-arbeitsprobe/pull/22) und [Terminserien](https://github.com/jonasermert/medi-center-arbeitsprobe/pull/23) hinzu. Die [gemeinsame Prüfung](session-logs/2026-12-12-25.md) musste deshalb auch klären, wie die neuen Kalenderfunktionen mit der Praxiszeit zusammenspielen.
+
+### Qualitätssicherung der Terminvergabe
+
+Der Empfang darf eine Vormerkung erst nach der passenden Serverantwort als bestätigt behandeln. Vor dem Coding halten wir Ausgangslage, erwartetes Ergebnis und einen Gegenfall im [Issue](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/issues/53) fest. Jede Zeile benennt eine eigene Fehlerquelle.
+
+| Fall | Erwartung | Nachweis |
+|---|---|---|
+| B-01 · zwei Plätze am Empfang | Zwei IDs konkurrieren am selben Standort um dieselbe Zeit. Genau einmal 200 und einmal 409, danach genau eine Belegung. Ein anderer Standort bleibt unabhängig. | [Parallele HTTP-Aufrufe](backend/tool/check_reservations.sh) und [Konfliktmeldung im Widget](app/test/presentation_test.dart) |
+| B-02 · Antwort verloren | Der Server speichert, die Antwort fehlt. Der Worker lässt den Termin offen, wiederholt dieselbe Anfrage und setzt die Wartezeit nach Erfolg zurück. Auch nach Öffnen der SQLite-Datei bleibt die ID erhalten. | [Worker und Drift](app/test/reservations_test.dart) sowie Belegung vor und nach dem Replay im Serverlauf |
+| B-03 · Ersatzzeit | Nur B bestätigt die neue Zeit. Eine alte Antwort auf A ändert weder Zustand noch Person, Titel oder lokale Zeile. | [Drift und Widget](app/test/reservations_test.dart) |
+| W-01 · Warteliste | Eine Millisekunde vor der 24-Stunden-Grenze bleibt das Angebot aktiv. Genau an der Grenze rückt die nächste passende Person nach, sofern der Termin noch bevorsteht. | [Grenztest](app/test/reservations_test.dart) |
+
+#### Prüfungen wiederholen
+
+Im Projektstamm mit Bash und jq starten. Der erste Befehl prüft die Antwortauswertung offline. Er verwirft falschen HTTP-Code, Zustand, Standort, Uhrzeit und ein zusätzliches Feld.
+
+```bash
+bash backend/tool/test_reservation_result.sh
+cd app
+flutter pub get
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze
+flutter test test/reservations_test.dart test/presentation_test.dart
+flutter test --coverage
+```
+
+Der [Flutter-Workflow](.github/workflows/flutter.yml) prüft das Format und führt die fokussierten Fälle vor der Gesamtsuite aus. Die [Server-Demo](.github/workflows/backend.yml) nutzt eine separate Datenbank. Lokal nur in einer frischen, isolierten [Demo](backend/README.md) mit synthetischen Daten aus dem Projektstamm `bash backend/tool/check_reservations.sh` starten. Ein grüner Ersatzdienst belegt keine konkurrierenden PostgreSQL-Schreibzugriffe.
+
+**Abnahme und Stopp.** Zwei Geräte auf denselben freien Platz ansetzen, beide Kalender neu laden und die Konfliktauflösung bei großer Schrift prüfen. Im PR Commit, SDK, Gerät, Soll/Ist und Link zum Lauf festhalten. Bei Doppelzusage, falschem Standort oder fehlendem Beleg zur geänderten Regel die Freigabe zurückstellen. Bei einem Vorfall die betroffene Vergabe pausieren, gespeicherte Buchungen abgleichen und die letzte geprüfte Version wiederherstellen. Konfliktquote und echte Doppelzusagen getrennt beobachten. Den Fehler mit einem Regressionstest und [Session-Log](session-logs/2026-12-22-qa.md) abschließen.
+
+Die folgenden Testzahlen sind historische Momentaufnahmen. [Sitzung 49](session-logs/2026-12-22-49.md) vermerkt in einer separaten Arbeitskopie 102 erfolgreiche und 11 fehlgeschlagene Tests. Für eine Entscheidung zählt der Lauf zum aktuellen Prüfstand.
 
 ### Testfälle und Ergebnisse
 
@@ -2251,6 +2284,8 @@ The first request returns a conflict and the second one receives confirmation. T
 
 #### One appointment with two request IDs
 
+A timeout preserves A. Selecting a replacement creates B. [Booking quality checks](#booking-quality-checks)
+
 **A and B are separate requests for the same local row.** The [booking widget](app/lib/features/presentation/cases.dart) passes the profile ID when saving the first request. The second call only needs the existing appointment and its replacement time. The diagram omits widget updates.
 
 ![The 09:00 request fails. A new request secures the 09:30 slot.](docs/uml/booking-en.svg)
@@ -2419,6 +2454,10 @@ On **12–13 December 2026**, the local queue grew into a Flutter demo with serv
 [Mermaid source](docs/uml/timeline-en.mmd) · [Elapsed time through PR 7](benchmarks/HISTORY.md) · [Session logs](session-logs/)
 
 **Why do the bars overlap?** While [PR 15](https://github.com/jonasermert/medi-center-arbeitsprobe/pull/15) was checking booking rules, other changes added [flexible appointment lengths](https://github.com/jonasermert/medi-center-arbeitsprobe/pull/22) and [recurring appointments](https://github.com/jonasermert/medi-center-arbeitsprobe/pull/23). The [combined review](session-logs/2026-12-12-25.md) therefore had to check how the new calendar features handled the practice time zone.
+
+### Booking quality checks
+
+Two competing requests must produce one confirmation and one conflict. After a lost reply, retry the same ID. A replacement slot requires a new ID, and replies for the old ID must leave it untouched. Run the [offline response controls](backend/tool/test_reservation_result.sh), [Flutter tests](app/test/reservations_test.dart) and [isolated server checks](backend/tool/check_reservations.sh). Record the tested commit, actual results and outstanding device checks before approval. [Session 49](session-logs/2026-12-22-49.md) reports 11 failures in a separate checkout. The figures below describe an earlier run.
 
 ### Test cases and results
 
