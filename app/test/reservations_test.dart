@@ -66,6 +66,18 @@ class _Api implements ReservationApi {
   }
 }
 
+class _LostReply extends _Api {
+  final accepted = <String>{};
+
+  @override
+  Future<ReservationReply> submit(ReservationRequest request) async {
+    sent.add(request);
+    accepted.add(request.id);
+    if (sent.length == 1) throw TimeoutException('Reply lost');
+    return ReservationReply.confirmed;
+  }
+}
+
 class _V9 extends Practice {
   _V9(super.executor);
 
@@ -161,6 +173,26 @@ Future<void> _close(WidgetTester tester, ProviderContainer c) async {
 }
 
 void main() {
+  test('QA B-02 timeout retries the same accepted request', () async {
+    final api = _LostReply();
+    final c = _desk(api);
+    final db = c.read(databaseProvider);
+    await db.createAppointment('Demo', _tomorrow(), sync: true);
+    final worker = c.read(reservationSyncProvider.notifier);
+    await worker.run();
+    final first = api.sent.single;
+    expect(api.accepted, {first.id});
+    expect((await db.appointments()).single.status, BookingStatus.pending);
+    expect(c.read(reservationSyncProvider).retrySeconds, 2);
+
+    await worker.run();
+    expect(api.sent, [first, first]);
+    expect(api.accepted, hasLength(1));
+    expect((await db.appointments()).single.status, BookingStatus.confirmed);
+    expect(c.read(reservationSyncProvider).retrySeconds, isNull);
+    expect(await db.reservationRequests(Site.center), isEmpty);
+  });
+
   test('QA B-02 lost response keeps the request after reopen', () async {
     final folder = await Directory.systemTemp.createTemp();
     addTearDown(() => folder.delete(recursive: true));
@@ -535,8 +567,11 @@ void main() {
         now.add(const Duration(hours: 24)).millisecondsSinceEpoch,
       );
 
-      final afterExpiry = now.add(const Duration(hours: 24, seconds: 1));
-      expect(await db.refreshAppointmentWaitlist(afterExpiry), isTrue);
+      final deadline = now.add(const Duration(hours: 24));
+      final before = deadline.subtract(const Duration(milliseconds: 1));
+      expect(await db.refreshAppointmentWaitlist(before), isFalse);
+      expect(await _waitlistState(db, first), 'offered');
+      expect(await db.refreshAppointmentWaitlist(deadline), isTrue);
       final entries = await db.activeWaitlistEntries();
       expect(await _waitlistState(db, first), 'expired');
       expect(
