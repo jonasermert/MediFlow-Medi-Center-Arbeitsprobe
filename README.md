@@ -140,7 +140,7 @@ Die Abhängigkeiten findest du in den Paketdateien der [App](app/pubspec.yaml) u
 <details>
 <summary><strong>Wie kann ich MediFlow in zwei Minuten ausprobieren?</strong></summary>
 
-Wähle **Präsentation starten → Station wählen → Termin**. Merke 09:00 Uhr vor und frage anschließend 09:30 Uhr an. So siehst du einen Buchungskonflikt und seine Lösung ohne Konto oder Server. Der [Rundgang](#präsentationsmodus) verwendet eigene Daten im Arbeitsspeicher.
+Wähle **Präsentation starten → Station wählen → Termin**. Merke 09:00 Uhr vor und frage anschließend 09:30 Uhr an. So siehst du einen Buchungskonflikt und seine Lösung ohne Konto oder Server. Der [Rundgang](#präsentationsmodus) verwendet eigene Daten im Arbeitsspeicher. Für die Live-Demo mit App und Backend gibt es einen [Ablauf fürs Bewerbungsgespräch](docs/bewerbungsgespraech.md).
 
 </details>
 
@@ -155,6 +155,13 @@ Nein. Verwende ausschließlich erfundene Angaben, auch in Aufgaben, Fragen und �
 <summary><strong>Was passiert, wenn zwei Empfangsplätze denselben Termin buchen?</strong></summary>
 
 In der Server-Demo kann nur eine Anfrage den Platz erhalten. **Vorgemerkt** bedeutet, dass die Bestätigung noch aussteht. Zeigt die App **Zeit bereits belegt**, behält **Neue Zeit wählen** das Profil und den Titel bei. Das [Sequenzdiagramm](#ein-termin-mit-zwei-anfrage-ids) zeigt, warum der zweite Versuch eine eigene Anfrage-ID erhält.
+
+</details>
+
+<details>
+<summary><strong>Warum sehe ich einen bestätigten Termin ohne Namen oder gar nicht?</strong></summary>
+
+Öffne **Termine** in der Server-Demo und prüfe Standort und Datum in Nürnberger Zeit (`Europe/Berlin`). Auf dem Gerät, das gebucht hat, zeigt der Kalender den lokalen Termin mit Profil und Titel. Ein anderes Gerät sieht nach **Freie Zeiten aktualisieren** nur, dass das Zeitfenster belegt ist. Profile und Titel bleiben lokal. Die Offline-Demo verwendet eigene Daten und zeigt keine Serverbuchungen.
 
 </details>
 
@@ -365,9 +372,16 @@ flutter devices
 </details>
 
 <details>
+<summary><strong>Warum zeigt IntelliJ IDEA „android“ und „gradle“ als weitere Projekte?</strong></summary>
+
+IntelliJ hat `app/android` als Gradle-Projekt verknüpft. Es importiert auch Flutters Build-Logik als eingebundenen Build namens `gradle` (siehe [settings.gradle.kts](app/android/settings.gradle.kts)). Das sind keine zusätzlichen Repositories. Klappe die Einträge ein, wenn sie nur stören. **Unlink Gradle Project** im Gradle-Fenster entfernt die Verknüpfung, löscht aber keine Dateien. Lass sie bestehen, wenn du native **Android App**-Startkonfigurationen in IntelliJ nutzt. `flutter run` aus `app/` braucht diese IDE-Verknüpfung nicht.
+
+</details>
+
+<details>
 <summary><strong>Flutter fehlt im Terminal oder die SDK-Version passt nicht</strong></summary>
 
-Bei `flutter: command not found` füge den Ordner `bin` des Flutter-SDK zum Suchpfad `PATH` hinzu. Öffne danach ein neues Terminal und starte IntelliJ neu. Vergleiche `flutter --version` in beiden Terminals. Die [CI](.github/workflows/flutter.yml) verwendet Flutter 3.50.3. Die [festgeschriebenen Pakete](app/pubspec.lock) setzen mindestens Flutter 3.47.0 und Dart 3.13.0 voraus. Nach einem SDK-Wechsel führe `flutter pub get` in `app/` erneut aus.
+Bei `flutter: command not found` füge den Ordner `bin` des Flutter-SDK zum Suchpfad `PATH` hinzu. Öffne danach ein neues Terminal und starte IntelliJ neu. Vergleiche `flutter --version` in beiden Terminals. Die [CI](.github/workflows/flutter.yml) verwendet Flutter 3.50.3. Die [festgeschriebenen Pakete](app/pubspec.lock) setzen mindestens Flutter 3.47.0 und Dart 3.13.0 voraus. Nach einem SDK-Wechsel führe `flutter pub get` in `app/` erneut aus. Wenn der Solver `test_api` nennt, prüfe zuerst das aktive Flutter-SDK: `flutter_test` legt die Version fest. Das aktuelle Lockfile enthält `test_api` 0.7.14; ändere es nicht von Hand.
 
 </details>
 
@@ -392,6 +406,8 @@ Prüfe unter **Android toolchain** in `flutter doctor -v`, welches Java Flutter 
 
 Bei `required capabilities: [JAVA_COMPILER]` prüfe zusätzlich `javac -version`. Eine Java-Laufzeit kann `java -version` ausführen, obwohl der Compiler fehlt. Wähle ein vollständiges JDK 17. Kontrolliere in `app/android/` mit `./gradlew --version`, welches JDK Gradle tatsächlich nutzt.
 
+Eine Warnung, die `--enable-native-access=ALL-UNNAMED` nennt, ist davon zu unterscheiden: Sie betrifft den Gradle-Start unter neueren JDKs. Beim [lokalen Prüflauf](session-logs/2026-12-22-49.md) setzte der von Flutter generierte, nicht eingecheckte Gradle-Launcher die Option. Für einen reproduzierbaren Start zuerst die JDK-Auswahl prüfen, statt globale JVM-Optionen zu setzen.
+
 </details>
 
 <details>
@@ -404,7 +420,7 @@ Bei `required capabilities: [JAVA_COMPILER]` prüfe zusätzlich `javac -version`
 <details>
 <summary><strong>Die App zeigt die lokale Demo oder meldet „Connection refused“</strong></summary>
 
-Die [Server-Demo](#anmeldung-und-rollen) braucht einen vollständigen Neustart im Debug-Modus. Trage in der Flutter-Startkonfiguration unter **Additional run args** den Wert `--dart-define=MEDIFLOW_SYNC=true` ein oder starte in `app/` mit `flutter run --dart-define=MEDIFLOW_SYNC=true`. Ein Hot Reload übernimmt diesen Startparameter nicht.
+Die [Server-Demo](#anmeldung-und-rollen) braucht einen vollständigen Neustart im Debug-Modus. Wähle im Repository-Stammprojekt die IntelliJ-Konfiguration **MediFlow · Server-Demo**, setze in einer eigenen Flutter-Konfiguration **Additional run args** auf `--dart-define=MEDIFLOW_SYNC=true` oder starte in `app/` mit `flutter run --dart-define=MEDIFLOW_SYNC=true`. Ein Hot Reload übernimmt diesen Startparameter nicht. Auf der Anmeldeseite muss **Praxiszugang · Server-Demo** stehen.
 
 Prüfe bei Verbindungsfehlern im Ordner `backend/` zuerst `docker compose ps` und `bash tool/smoke.sh`. Wenn der Test erfolgreich ist, richte für Android mit `adb reverse tcp:8082 tcp:8082` die Weiterleitung erneut ein. Für den iOS-Simulator entfällt dieser Schritt. Die lokale Demo funktioniert ohne Server.
 
@@ -420,9 +436,9 @@ Wenn Gradle eine fehlende CMake-Version nennt, öffne in Android Studio **SDK Ma
 <details>
 <summary><strong>„Applies the Kotlin Gradle Plugin“ beim Android-Build</strong></summary>
 
-Die Warnung betrifft die bisherige Einbindung von Kotlin. Eine ältere Version von MediFlow konnte dabei noch eine APK erzeugen. Das Projekt verwendet jetzt **Built-in Kotlin** des [Android Gradle Plugin 9.3.1](app/android/settings.gradle.kts). In [gradle.properties](app/android/gradle.properties) ist `android.builtInKotlin=true` gesetzt. Die separate Einstellung `android.newDsl=false` bleibt bestehen. Das [App-Modul](app/android/app/build.gradle.kts) verwendet weiterhin JVM 17.
+Das Projekt verwendet **Built-in Kotlin** des Android Gradle Plugin 9.3.1. Dessen Standardversion Kotlin 2.2.10 lag im [geprüften Debug-Build](session-logs/2026-12-22-49.md) unter Flutters Mindestversion 2.2.20. [settings.gradle.kts](app/android/settings.gradle.kts) legt deshalb Kotlin **2.3.20** mit `apply false` fest, ohne das separate Kotlin-Android-Plugin im App-Modul anzuwenden. Aktualisiere auf den aktuellen Projektstand, statt die Flutter-Versionsprüfung zu überspringen. Das [App-Modul](app/android/app/build.gradle.kts) verwendet weiterhin JVM 17.
 
-1. Beende die laufende App. Prüfe, ob IntelliJ das aktuelle Projekt unter `app/` geöffnet hat. Vergleiche `flutter --version` mit der oben genannten CI-Version.
+1. Beende die laufende App. Prüfe, ob IntelliJ `app/lib/main.dart` als Flutter-Einstieg verwendet. Vergleiche `flutter --version` mit der oben genannten CI-Version.
 2. Starte aus `app/` einen neuen Build.
 
 ```sh
@@ -460,7 +476,7 @@ Der Container kann bereits laufen, während Serverpod noch startet. Der [Smoke-T
 <details>
 <summary><strong>Drift meldet mehrere Instanzen von „Practice“</strong></summary>
 
-[MediFlow öffnet je Standort eine Datenbank](app/lib/main.dart). [Mitte und Nord verwenden getrennte Dateien](app/lib/data/practice.dart). Die Präsentation hat eigene Datenbanken im Arbeitsspeicher. Drift erkennt im Debug-Modus mehrere Instanzen derselben Klasse. Prüfe bei unerwarteten Datenänderungen, ob derselbe Standort dieselbe Datei mehrfach öffnet. Lass die Warnung für die Fehlersuche aktiv.
+[Mitte und Nord sowie lokale Demo und Server-Demo verwenden getrennte Dateien](app/lib/data/practice.dart). Die Präsentation nutzt eigene Datenbanken im Arbeitsspeicher. Drift meldete dabei mehrere Instanzen derselben Klasse, obwohl sie getrennte Datenbanken verwenden. Die App [unterdrückt diese Debug-Warnung beim Start](app/lib/main.dart); Dateien und Schema bleiben unverändert. Erscheint sie beim App-Start weiterhin, beende die App vollständig und starte den aktuellen Projektstand. Bei unerwarteten Datenänderungen prüfe trotzdem, ob derselbe Dateipfad mehrfach geöffnet wird.
 
 </details>
 
@@ -1386,6 +1402,13 @@ In the server demo, only one request can secure the slot. **Vorgemerkt** means c
 </details>
 
 <details>
+<summary><strong>Why is a confirmed appointment missing or shown without a name?</strong></summary>
+
+Open **Termine** (Appointments) in the server demo and check the site and date in `Europe/Berlin`. The device that made the booking displays the local appointment with its profile and title. Another device only sees that the slot is occupied after refreshing availability. Profiles and titles stay on the original device. The standalone demo uses its own data and does not show server bookings.
+
+</details>
+
+<details>
 <summary><strong>Why is my check-in missing on another device?</strong></summary>
 
 Check that both devices are signed in to the same site in the [server demo](#sign-in-and-roles). Open the dashboard or waiting room on both devices. The app waits eight seconds between sync cycles. Compare ticket numbers because the profile link stays on the original device.
@@ -1586,9 +1609,16 @@ Open [app/](app/) as the project. It contains [pubspec.yaml](app/pubspec.yaml) a
 </details>
 
 <details>
+<summary><strong>Why does IntelliJ IDEA show “android” and “gradle” as separate projects?</strong></summary>
+
+IntelliJ has linked `app/android` as a Gradle project. It also imports Flutter’s build logic as an included build called `gradle` (see [settings.gradle.kts](app/android/settings.gradle.kts)). These are not extra repositories. Collapse the entries if they are just in the way. **Unlink Gradle Project** in the Gradle tool window removes the link without deleting files. Keep it if you use native **Android App** run configurations in IntelliJ. Running `flutter run` from `app/` does not require the IDE link.
+
+</details>
+
+<details>
 <summary><strong>Flutter is missing from the terminal or the SDK version is incompatible</strong></summary>
 
-For `flutter: command not found`, add the Flutter SDK’s `bin` directory to your `PATH`. Open a new terminal and restart IntelliJ. Compare `flutter --version` in both terminals. [CI](.github/workflows/flutter.yml) uses Flutter 3.50.3. The [locked packages](app/pubspec.lock) require at least Flutter 3.47.0 and Dart 3.13.0. After switching SDKs, run `flutter pub get` again in `app/`.
+For `flutter: command not found`, add the Flutter SDK’s `bin` directory to your `PATH`. Open a new terminal and restart IntelliJ. Compare `flutter --version` in both terminals. [CI](.github/workflows/flutter.yml) uses Flutter 3.50.3. The [locked packages](app/pubspec.lock) require at least Flutter 3.47.0 and Dart 3.13.0. After switching SDKs, run `flutter pub get` again in `app/`. If the solver mentions `test_api`, first check the active Flutter SDK: `flutter_test` pins that package. The current lockfile contains `test_api` 0.7.14; do not edit it by hand.
 
 </details>
 
@@ -1613,6 +1643,8 @@ Check which Java installation Flutter uses under **Android toolchain** in `flutt
 
 For `required capabilities: [JAVA_COMPILER]`, also check `javac -version`. A runtime can run `java -version` even if it lacks the compiler. Select a full JDK 17 installation. From `app/android/`, use `./gradlew --version` to confirm which JDK Gradle actually uses.
 
+A warning that mentions `--enable-native-access=ALL-UNNAMED` is a separate issue: it concerns starting Gradle on newer JDKs. In the [local verification run](session-logs/2026-12-22-49.md), the Flutter-generated Gradle launcher set this option and was not checked in. For a reproducible launch, check the selected JDK before changing global JVM options.
+
 </details>
 
 <details>
@@ -1625,7 +1657,7 @@ On macOS, open Xcode and finish its initial setup. Run `open -a Simulator`. If `
 <details>
 <summary><strong>The app opens the standalone demo or reports “Connection refused”</strong></summary>
 
-The [server demo](#sign-in-and-roles) requires a fresh launch in debug mode. Set **Additional run args** in the Flutter run configuration to `--dart-define=MEDIFLOW_SYNC=true` or run `flutter run --dart-define=MEDIFLOW_SYNC=true` from `app/`. Hot reload cannot apply this startup flag.
+The [server demo](#sign-in-and-roles) requires a fresh launch in debug mode. Select **MediFlow · Server-Demo** in the IntelliJ project opened at the repository root, set **Additional run args** in your own Flutter configuration to `--dart-define=MEDIFLOW_SYNC=true`, or run `flutter run --dart-define=MEDIFLOW_SYNC=true` from `app/`. Hot reload cannot apply this flag. The sign-in screen should say **Praxiszugang · Server-Demo**.
 
 For connection errors, run `docker compose ps` and `bash tool/smoke.sh` from `backend/` first. If the smoke test passes, restore Android port forwarding with `adb reverse tcp:8082 tcp:8082`. Skip this step on the iOS Simulator. The standalone demo works without a server.
 
@@ -1641,9 +1673,9 @@ If Gradle reports a missing CMake version, open **SDK Manager → SDK Tools → 
 <details>
 <summary><strong>“Applies the Kotlin Gradle Plugin” during the Android build</strong></summary>
 
-This warning concerns the previous Kotlin setup. Earlier versions of MediFlow could still produce an APK with this warning. The project now uses **built-in Kotlin** from [Android Gradle Plugin 9.3.1](app/android/settings.gradle.kts). [gradle.properties](app/android/gradle.properties) sets `android.builtInKotlin=true` and keeps the separate `android.newDsl=false` setting. The [app module](app/android/app/build.gradle.kts) still targets JVM 17.
+The project uses **built-in Kotlin** from Android Gradle Plugin 9.3.1. Its default Kotlin 2.2.10 was below Flutter’s 2.2.20 minimum in the [verified debug build](session-logs/2026-12-22-49.md). [settings.gradle.kts](app/android/settings.gradle.kts) pins Kotlin **2.3.20** with `apply false`, without applying the separate Kotlin Android plugin to the app module. Update to the current project revision rather than bypassing Flutter’s version check. The [app module](app/android/app/build.gradle.kts) still targets JVM 17.
 
-1. Stop the running app. Check that IntelliJ has opened the current project under `app/`. Compare `flutter --version` with the CI version listed above.
+1. Stop the running app. Check that IntelliJ uses `app/lib/main.dart` as the Flutter entry point. Compare `flutter --version` with the CI version listed above.
 2. Start a fresh build from `app/`.
 
 ```sh
@@ -1681,7 +1713,7 @@ The container can already be running while Serverpod is starting. The [smoke tes
 <details>
 <summary><strong>Drift reports multiple instances of “Practice”</strong></summary>
 
-[MediFlow opens a database per site](app/lib/main.dart). [Mitte and Nord use separate files](app/lib/data/practice.dart). The guided tour has its own in-memory databases. Drift detects multiple instances of the same class in debug mode. If you see unexpected changes, check whether the same site opens the same file more than once. Keep the warning enabled for diagnostics.
+[Mitte and Nord, and the standalone and server demos, use separate files](app/lib/data/practice.dart). The guided tour uses its own in-memory databases. Drift reported multiple instances of the same class even though they used separate databases. The app [suppresses this debug warning at startup](app/lib/main.dart); the files and schema are unchanged. If it still appears on app startup, stop the app completely and relaunch the current revision. If data changes unexpectedly, still check whether the same file path is opened more than once.
 
 </details>
 
