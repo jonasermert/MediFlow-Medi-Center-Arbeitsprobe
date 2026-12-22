@@ -1,0 +1,27 @@
+name: Qualitätsrisiko
+description: Ein beobachtbares Verhalten und seine Gegenprobe festlegen
+title: "[QA] "
+body:
+  - type: markdown
+    attributes:
+      value: Nur synthetische Beispiele verwenden. Keine Zugangsdaten, personenbezogenen Daten oder vollständigen Logs eintragen.
+  - type: textarea
+    id: risk
+    attributes:
+      label: Wer wäre von welchem Fehler betroffen?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Akzeptanzkriterium
+      placeholder: Gegeben … Wenn … Dann … Welcher Grenzfall ändert die Entscheidung?
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Nachweis und Gegenprobe
+      placeholder: Testebene, unabhängiger Sollwert, absichtliche Abweichung, Stoppkriterium und offene Fachfrage
+    validations:
+      required: true
