@@ -34,6 +34,8 @@ jobs:
         run: |
           flutter test --no-pub test/reservations_test.dart --plain-name 'QA B-'
           echo "B-02 / B-03 · Drift passed on $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+      - name: W-02 · deadline matrix and isolated negative control
+        run: bash ../tool/check_waitlist_mutation.sh
       - run: flutter test --coverage
       - name: Zeilenabdeckung auswerten
         run: |
@@ -63,7 +65,7 @@ jobs:
           for zone in UTC Europe/Berlin America/Los_Angeles Asia/Tokyo; do
             echo "Testing device time zone $zone"
             TZ="$zone" flutter test --no-pub --dart-define="TEST_DEVICE_TZ=$zone" \
-              test/booking_time_test.dart test/calendar_test.dart test/reservations_test.dart \
+              test/booking_time_test.dart test/waitlist_deadline_test.dart test/calendar_test.dart test/reservations_test.dart \
               test/appointment_duration_test.dart test/appointment_series_test.dart test/staff_appointments_test.dart
           done
   android:
