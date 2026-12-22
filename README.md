@@ -1378,6 +1378,8 @@ Für jedes Ticket zählt der zuletzt lokal gespeicherte Status. Der Empfang kann
 
 ### Agenten und Dokumentation
 
+**Zusammenarbeit mit KI.** Jonas Ermert legt die Anforderungen fest und entscheidet über die Freigabe. [OpenAI Codex](https://github.com/codex) hat an Code, Tests und Dokumentation mitgearbeitet. Ein Beispiel ist die [Prüfung der Anfrage-ID bei Buchung und Stornierung](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/pull/62).
+
 Die [Session-Logs](session-logs/) dokumentieren Aufträge, Entscheidungen und offene Prüfungen als bereinigte Zusammenfassungen. [Sitzung 25](session-logs/2026-12-12-25.md) beschreibt die Integration der Terminregeln nach PR #28. [Sitzung 11](session-logs/2026-12-12-11.md) beschreibt den Präsentationsmodus und die Prüfung der UML-Diagramme. [Sitzung 10](session-logs/2026-12-12-10.md) zeigt den automatisierten Test mit lokalem Sprachmodell und die Prüfung der Quellen. [Sitzung 09](session-logs/2026-12-12-09.md) dokumentiert die Anmeldung, die Zugriffsprüfung und den Abgleich der Codeausschnitte. [Sitzung 07](session-logs/2026-12-12-07.md) beschreibt den Offline-Abgleich der Tickets. [Sitzung 08](session-logs/2026-12-12-08.md) zeigt, wie die konkurrierenden Buchungen getestet wurden. Ein Beispiel für parallele Arbeit ist [Sitzung 04](session-logs/2026-12-12-04.md) mit einem koordinierenden Agenten und fünf spezialisierten Agenten. Die ursprüngliche Planung beschreibt 25 mögliche Rollen. Die tatsächliche Besetzung steht im jeweiligen Protokoll.
 
 <details>
@@ -2620,6 +2622,8 @@ Only the latest local stage for each ticket is queued. Reception can choose betw
 </details>
 
 ### Agents and documentation
+
+**AI collaboration.** Jonas Ermert defines the requirements and makes release decisions. [OpenAI Codex](https://github.com/codex) contributed code, tests and documentation, including [request ID checks for bookings and cancellations](https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/pull/62).
 
 The [session logs](session-logs/) contain sanitized summaries of assignments, decisions and outstanding checks. [Session 25](session-logs/2026-12-12-25.md) covers the calendar integration after PR #28. [Session 11](session-logs/2026-12-12-11.md) covers the presentation and UML checks. [Session 10](session-logs/2026-12-12-10.md) covers the local model test and source verification. [Session 09](session-logs/2026-12-12-09.md) documents sign-in, access checks and verification of code excerpts. [Session 07](session-logs/2026-12-12-07.md) covers offline ticket sync. [Session 08](session-logs/2026-12-12-08.md) documents the concurrent booking tests. [Session 04](session-logs/2026-12-12-04.md) illustrates parallel work with one coordinator and five specialist agents. The original plan describes 25 possible roles. Each session record identifies the actual participants.
 
