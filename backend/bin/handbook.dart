@@ -11,8 +11,10 @@ class Passage {
       revision = row['revision'] as String,
       site = row['site'] as String,
       managerOnly = row['managerOnly'] as bool,
-      sentences = List<String>.from(row['sentences'] as List),
-      terms = _words((row['terms'] as List).join(' ')) {
+      sentences = List<String>.unmodifiable(row['sentences'] as List),
+      terms = Set<String>.unmodifiable(
+        _words((row['terms'] as List).join(' ')),
+      ) {
     if (row['status'] != 'approved' ||
         version < 1 ||
         [id, title, section].any((value) => value.trim().isEmpty) ||
@@ -32,7 +34,10 @@ class Passage {
   final List<String> sentences;
   final Set<String> terms;
 
-  late final words = {...terms, ..._words('$section ${sentences.join(' ')}')};
+  late final words = Set<String>.unmodifiable({
+    ...terms,
+    ..._words('$section ${sentences.join(' ')}'),
+  });
 
   bool readable(String activeSite, bool manager) =>
       (site == 'both' || site == activeSite) && (!managerOnly || manager);
@@ -167,10 +172,8 @@ class Handbook {
   }
 }
 
-typedef Generate = Future<List<String>> Function(
-  String question,
-  List<Passage> evidence,
-);
+typedef Generate =
+    Future<List<String>> Function(String question, List<Passage> evidence);
 
 /// The model generates an ordered, extractive answer. Source metadata always
 /// comes from the handbook. Unverified model text never reaches the client.
@@ -194,7 +197,11 @@ class PracticeAssistant {
     final excerpts = [for (final p in evidence) p.cite(p.sentences)];
     if (model == null) return result('search', excerpts);
     try {
-      final quotes = await model(question, evidence);
+      // The adapter must never change the reference used to validate its quotes.
+      final quotes = await model(
+        question,
+        List<Passage>.unmodifiable(evidence),
+      );
       if (quotes.isEmpty ||
           quotes.length > 4 ||
           quotes.toSet().length != quotes.length) {

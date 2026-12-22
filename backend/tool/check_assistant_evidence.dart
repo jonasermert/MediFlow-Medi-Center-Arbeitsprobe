@@ -23,8 +23,9 @@ Future<void> main() async {
   ) async {
     count++;
     final book = Handbook.fromJson(json);
-    final baseline = await PracticeAssistant(reference)
-        .ask(question, site: 'north', manager: false);
+    final baseline = await PracticeAssistant(
+      reference,
+    ).ask(question, site: 'north', manager: false);
     final hits = reference.retrieve(question, site: 'north', manager: false);
     final expectedIds = question == unknown
         ? ''
@@ -44,8 +45,9 @@ Future<void> main() async {
       },
     );
     final result = await assistant.ask(question, site: 'north', manager: false);
-    final repeat = await PracticeAssistant(book)
-        .ask(question, site: 'north', manager: false);
+    final repeat = await PracticeAssistant(
+      book,
+    ).ask(question, site: 'north', manager: false);
     final expected = {...baseline, 'mode': mode};
     if (mode == 'model') {
       expected['sources'] = [
