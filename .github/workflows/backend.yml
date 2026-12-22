@@ -20,11 +20,15 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
+      - run: bash tool/test_reservation_result.sh
       - run: bash tool/setup.sh
       - run: bash tool/smoke.sh
       - run: bash tool/check_sync.sh
       - run: bash tool/check_visits.sh
-      - run: bash tool/check_reservations.sh
+      - name: B-01 and B-02 · concurrent booking and replay
+        run: |
+          bash tool/check_reservations.sh
+          echo "B-01 / B-02 · Server passed on $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
       - run: bash tool/check_access.sh
       - run: bash tool/check_accounts.sh
       - run: bash tool/check_assistant.sh

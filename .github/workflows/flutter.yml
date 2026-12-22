@@ -25,11 +25,15 @@ jobs:
           flutter-version: '3.50.3'
           cache: true
       - run: flutter pub get
-      - run: dart format --output=none lib test
+      - run: dart format --output=none --set-exit-if-changed lib test
       - name: Verify README excerpts against source
         working-directory: .
         run: dart tool/check_readme.dart
       - run: flutter analyze
+      - name: B-02 and B-03 · durable requests and replacement slots
+        run: |
+          flutter test --no-pub test/reservations_test.dart --plain-name 'QA B-'
+          echo "B-02 / B-03 · Drift passed on $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
       - run: flutter test --coverage
       - name: Zeilenabdeckung auswerten
         run: |

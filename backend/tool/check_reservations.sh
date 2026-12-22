@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source tool/session.sh
+source tool/reservation_result.sh
 start_session leitung
 url=http://127.0.0.1:8082/api/reservations
 work=$(mktemp -d)
@@ -22,8 +23,10 @@ send_request() {
     -o "$work/$name.json" -w '%{http_code}\n' "$url" > "$work/$name.status"
 }
 expect_result() {
-  test "$(cat "$work/$1.status")" = "$2"
-  jq -e --arg state "$3" '.state==$state and (keys==["site","slot","state"])' "$work/$1.json"
+  reservation_result "$work/$1" "$2" "$3" "${4:-center}" "${5:-$time}" || {
+    echo "Unexpected reservation response for $1" >&2
+    return 1
+  }
 }
 last_sunday_of_month() {
   local year=$1 month=$2 day=31 adjusted_year=$1
@@ -62,8 +65,10 @@ else
   expect_result one 200 confirmed
   expect_result two 409 conflict
 fi
+availability | jq -e --arg slot "$time" '.occupied == [{site:"center",slot:$slot}]'
 send_request "$winner" reserve center "$time" replay
 expect_result replay 200 confirmed
+availability | jq -e --arg slot "$time" '.occupied == [{site:"center",slot:$slot}]'
 send_request "$winner" cancel north "$time" wrong
 test "$(cat "$work/wrong.status")" = 422
 send_request "$third" cancel center "$time" missing
@@ -72,7 +77,7 @@ send_request "$third" reserve center "$time" delayed
 expect_result delayed 200 cancelled
 availability | jq -e --arg slot "$time" '.occupied == [{site:"center",slot:$slot}]'
 send_request "$fourth" reserve north "$time" north
-expect_result north 200 confirmed
+expect_result north 200 confirmed north
 availability | jq -e '.occupied | length == 2'
 send_request "$winner" cancel center "$time" cancel
 expect_result cancel 200 cancelled
@@ -86,16 +91,16 @@ send_request "$winner" cancel center "$time" replaycancel
 expect_result replaycancel 200 cancelled
 availability | jq -e '.occupied | length == 2'
 send_request "$(printf '%032x' 6)" reserve center 2001-02-01T10:00 past
-expect_result past 409 expired
+expect_result past 409 expired center 2001-02-01T10:00
 # Both historical clock changes are valid dates. A stale claim must expire.
 send_request "$(printf '%032x' 7)" reserve center 2001-03-25T08:00 spring
-expect_result spring 409 expired
+expect_result spring 409 expired center 2001-03-25T08:00
 send_request "$(printf '%032x' 8)" reserve center 2001-10-28T17:30 autumn
-expect_result autumn 409 expired
+expect_result autumn 409 expired center 2001-10-28T17:30
 send_request "$(printf '%032x' 9)" reserve center 2098-04-04T17:30 finalslot
-expect_result finalslot 200 confirmed
+expect_result finalslot 200 confirmed center 2098-04-04T17:30
 send_request "$(printf '%032x' 9)" cancel center 2098-04-04T17:30 release
-expect_result release 200 cancelled
+expect_result release 200 cancelled center 2098-04-04T17:30
 for invalid in 2098-02-30T09:00 2098-04-04T07:30 2098-04-04T08:15 \
   2098-04-04T18:00 2098-04-04T08:00Z 2098-04-04T08:00+02:00 \
   2001-03-25T02:30 2001-10-28T02:30; do
@@ -112,13 +117,13 @@ autumn_slot=${autumn_day}T09:00
 availability "$spring_day" | jq -e --arg slot "$spring_slot" \
   '[.occupied[] | select(.site=="center" and .slot==$slot)] | length == 0'
 send_request "$(printf '%032x' 10)" reserve center "$spring_slot" spring
-expect_result spring 200 confirmed
+expect_result spring 200 confirmed center "$spring_slot"
 availability "$spring_day" | jq -e --arg slot "$spring_slot" \
   '.occupied | any(.site=="center" and .slot==$slot)'
 availability "$autumn_day" | jq -e --arg slot "$autumn_slot" \
   '[.occupied[] | select(.site=="north" and .slot==$slot)] | length == 0'
 send_request "$(printf '%032x' 11)" reserve north "$autumn_slot" autumn
-expect_result autumn 200 confirmed
+expect_result autumn 200 confirmed north "$autumn_slot"
 availability "$autumn_day" | jq -e --arg slot "$autumn_slot" \
   '.occupied | any(.site=="north" and .slot==$slot)'
 test "$(session_request -sS --max-time 5 -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
