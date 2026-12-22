@@ -498,6 +498,14 @@ Die Einrichtung erzeugt die vier Passwörter beim ersten Start in `backend/.env.
 
 **Konten und Rechte** findest du in der Server-Demo als `leitung` auf der Übersicht. Lege ein synthetisches Konto für den Empfang in Nord an. Melde dich auf einem zweiten Gerät damit an und ändere anschließend den Standort auf Mitte. Die bisherige Serversitzung endet. Nach der nächsten Anmeldung ist nur Mitte verfügbar. Bei einer Deaktivierung bleibt die Anmeldung gesperrt. Offline kann die App die Sperre erst beim nächsten Serverkontakt oder spätestens zum lokalen Sitzungsende erkennen. Die [Verwaltungsansicht](app/lib/features/accounts.dart) und der [Server](backend/bin/accounts_route.dart) sperren Änderungen am eigenen Konto.
 
+**Android-Emulator · Vom neuen Konto zur passenden Ansicht.** Die Praxisleitung legt unter **Konten und Rechte → Konto anlegen** `demo-empfang-nord` mit der Rolle **Empfang** und dem Standort **Nürnberg Nord** an (links). Die Kontenliste zeigt das aktive Empfangskonto und das separat angelegte Konto `demo-gast-nord` (Mitte). Nach der Anmeldung sieht der Gast nur die anonymen Wartezimmerzahlen für Nord, keine Profile oder Termine (rechts).
+
+<p align="center">
+  <img src="docs/screenshots/android-account-form.webp" width="220" alt="Konto anlegen: demo-empfang-nord mit Rolle Empfang, Standort Nürnberg Nord und leerem Passwortfeld">
+  <img src="docs/screenshots/android-account-list.webp" width="220" alt="Konten und Rechte: demo-empfang-nord und demo-gast-nord sind beide aktiv und Nürnberg Nord zugeordnet">
+  <img src="docs/screenshots/android-account-guest.webp" width="220" alt="Gastansicht für Nürnberg Nord: nur die Anzahl wartender, aufgerufener und erledigter Tickets">
+</p>
+
 Die App übernimmt Rolle und Standorte beim Anmelden vom Server. **Eine Sitzung dauert 30 Minuten.** Das Token bleibt im Arbeitsspeicher. Beim Neustart ist eine neue Anmeldung erforderlich. Beim Zurückkehren in die App wird die Sitzung erneut geprüft. Bei einem Netzausfall können angemeldete Mitarbeitende bis zum Ablauf lokal weiterarbeiten. Abmelden sperrt die App sofort. Ist der Dienst erreichbar, widerruft er die Sitzung auch auf dem Server. Andernfalls läuft sie dort zum ursprünglichen Zeitpunkt ab.
 
 **Beim Umstieg von PR 11** behält die Server-Demo die bisherigen Standortdateien einschließlich offener Reservierungen. Die lokale Demo startet mit eigenen Dateien und getrennten Erinnerungen. Der [Dienst](backend/README.md) verwendet HTTP auf dem lokalen Rechner. Lass ihn an `127.0.0.1` gebunden.
@@ -569,6 +577,14 @@ Der [Drift-Speicher](app/lib/data/handover.dart) liest die offenen Punkte beim S
 2. Tippe auf **Termin anlegen** oder im Profil auf **Termin planen**. Mit **Vormerken** speicherst du den Termin zuerst auf dem Gerät. Erst **Bestätigt** bedeutet, dass der Server die Zeit vergeben hat. Die Buchung aus dem Profil bleibt dem gewählten Profil und Standort zugeordnet.
 3. Ohne Verbindung zeigt die App den Gerätestand an. Vorgemerkte Termine und Absagen überstehen einen Neustart. Nach der Anmeldung holt die App den Abgleich für die freigegebenen Standorte nach.
 4. Bei **Zeit bereits belegt** oder **Zeit verstrichen** führt **Neue Zeit wählen** zur Ersatzauswahl. Titel und Profil bleiben erhalten. Eine ausstehende Absage gibt das Zeitfenster lokal erst nach der Serverantwort frei.
+
+**Android-Emulator · Vom Demoprofil zum bestätigten Kalendertermin.** Mit `demo-empfang-nord` unter **Patienten → Demoprofil anlegen** das fiktive Profil **Nora Demo** speichern. Im Profil **Termin planen** öffnen, den Tag und 09:30 Uhr wählen und auf **Vormerken** tippen (links). Nach der Serverzusage steht im Profil **Bestätigt** (Mitte). Unter **Termine** zeigt der 23.12.2026 beide bestätigten Buchungen für Nord: Nora Demo um 09:30 Uhr und Sam Demo um 10:30 Uhr. Von 20 Zeitfenstern bleiben 18 frei (rechts).
+
+<p align="center">
+  <img src="docs/screenshots/android-appointment-form.webp" width="220" alt="Terminplanung für Nora Demo in Nürnberg Nord: 09:30 Uhr ist ausgewählt, der Termin ist noch nicht vorgemerkt">
+  <img src="docs/screenshots/android-appointment-profile.webp" width="220" alt="Demoprofil von Nora Demo mit dem bestätigten Termin von 09:30 bis 10:00 Uhr">
+  <img src="docs/screenshots/android-appointment-calendar.webp" width="220" alt="Kalender für Nürnberg Nord mit zwei bestätigten Terminen und 18 freien Zeitfenstern am 23.12.2026">
+</p>
 
 Ohne Serveroption bleiben Buchungen **Nur lokal**. Für ältere lokale Einträge in den Standortdateien der Server-Demo kannst du bei zukünftigen Terminen **Bestätigung anfragen** wählen. Aktiviere Erinnerungen nach der Bestätigung erneut. Die Wochenübersicht zählt lokale und bestätigte Termine.
 
@@ -1703,6 +1719,14 @@ On first setup, the script generates four passwords in `backend/.env.accounts`. 
 
 Open **Konten und Rechte** as `leitung` in the server demo. Create a synthetic reception account for Nord. Sign in on a second device, then change the site to Mitte. This revokes the existing server session. On signing in again, only Mitte is available. Deactivation blocks new logins. Offline clients notice revocation on their next request or when their local session expires. Both the [form](app/lib/features/accounts.dart) and [server](backend/bin/accounts_route.dart) prevent changes to your own account.
 
+**Android emulator · From account creation to role-specific access.** In **Konten und Rechte → Konto anlegen**, the practice manager creates `demo-empfang-nord` with the **Empfang** (reception) role and the **Nürnberg Nord** site (left). The account list shows the active reception account and the separately created `demo-gast-nord` account (centre). After signing in, the guest sees only anonymous waiting-room totals for Nord, not profiles or appointments (right).
+
+<p align="center">
+  <img src="docs/screenshots/android-account-form.webp" width="220" alt="Account creation for demo-empfang-nord with the reception role, Nürnberg Nord site and an empty password field">
+  <img src="docs/screenshots/android-account-list.webp" width="220" alt="Account management showing demo-empfang-nord and demo-gast-nord as active at Nürnberg Nord">
+  <img src="docs/screenshots/android-account-guest.webp" width="220" alt="Guest view for Nürnberg Nord showing only counts of waiting, called and completed tickets">
+</p>
+
 The server supplies the role and sites at sign-in. **Sessions last 30 minutes.** The token stays in memory. Restarting requires a new sign-in. The app rechecks the session on resume. During an outage, signed-in staff can keep working locally until expiry. Signing out locks the app immediately. When reachable, the server also revokes the session. Otherwise it expires at the original deadline.
 
 **Upgrading from PR 11** retains existing site files and pending reservations for the server demo. The local demo starts with separate files and reminder identifiers. The [service](backend/README.md) uses local HTTP. Keep it bound to `127.0.0.1`.
@@ -1762,6 +1786,14 @@ Open the handover from the dashboard. Reception and management can review outsta
 2. Choose **Termin anlegen** in the calendar or **Termin planen** in a profile. **Vormerken** saves a local request. Only **Bestätigt** indicates a server-confirmed slot. Booking from a profile keeps that profile and site attached.
 3. While offline the app shows local availability. Pending requests and cancellations survive a restart. After sign-in the app retries pending work for the sites granted to the account.
 4. If the slot is taken (**Zeit bereits belegt**) or has passed (**Zeit verstrichen**), tap **Neue Zeit wählen**. The replacement keeps the title and profile. A pending cancellation releases its local slot once the server acknowledges it.
+
+**Android emulator · From demo profile to confirmed calendar entry.** As `demo-empfang-nord`, use **Patienten → Demoprofil anlegen** to create the fictional profile **Nora Demo**. In the profile, open **Termin planen**, pick the date and 09:30, then select **Vormerken** to request the slot (left). Once the server accepts it, the profile shows **Bestätigt** (centre). Under **Termine**, the 23 December 2026 calendar shows both confirmed bookings in Nord: Nora Demo at 09:30 and Sam Demo at 10:30. This leaves 18 of 20 slots free (right).
+
+<p align="center">
+  <img src="docs/screenshots/android-appointment-form.webp" width="220" alt="Booking form for Nora Demo at Nürnberg Nord with 09:30 selected before submitting the request">
+  <img src="docs/screenshots/android-appointment-profile.webp" width="220" alt="Nora Demo's profile showing a confirmed appointment from 09:30 to 10:00">
+  <img src="docs/screenshots/android-appointment-calendar.webp" width="220" alt="Nürnberg Nord calendar on 23 December 2026 showing two confirmed appointments and 18 available slots">
+</p>
 
 Bookings made without sync remain **Nur lokal**. For future appointments retained in older server demo files, use **Bestätigung anfragen** to request confirmation. Enable reminders again after confirmation. The weekly chart counts local and confirmed bookings.
 
