@@ -39,6 +39,7 @@ jobs:
       - run: dart tool/handbook_edit.dart check
       - run: dart tool/check_editions.dart
       - run: dart tool/check_handbook.dart
+      - run: dart tool/check_assistant_evidence.dart
       - name: Evaluate German questions and access boundaries
         shell: bash
         run: |
