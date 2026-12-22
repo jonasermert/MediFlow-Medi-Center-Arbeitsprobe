@@ -1,0 +1,6 @@
+# Android-Emulator · Konten und Terminreservierung
+
+- Szenario: In der laufenden Server-Demo zwei synthetische Konten für Empfang und Gast in Nürnberg Nord angelegt. Beide Anmeldungen im Emulator geprüft. Der Gast sah nur die anonymen Wartezimmerzahlen für den eigenen Standort.
+- Im Empfangszugang zwei fiktive Profile und am 23.12.2026 je einen Termin angelegt: 09:30 und 10:30 Uhr. Das erste Zeitfenster war bei der zweiten Buchung nicht mehr auswählbar. Im Tageskalender waren beide Termine bestätigt und 18 Zeitfenster frei. Die erste Bestätigung war auch nach dem erneuten Öffnen der App noch im Profil sichtbar.
+- Sechs Aufnahmen der laufenden Android-App als WebP unter `docs/screenshots/` abgelegt und mit deutschem und englischem Begleittext in `README.md` eingebunden. Das Kontoformular wurde vor der Passworteingabe aufgenommen. Keine Änderungen am App- oder Servercode.
+- Prüfungen: `flutter pub get`, `dart format --output=none --set-exit-if-changed lib test`, `flutter analyze`, `dart tool/check_readme.dart` und `git diff --check` erfolgreich. `flutter test`: 112 bestanden, der in der README dokumentierte Pixelvergleich für `goldens/charts.png` schlug fehl (2,46 % Abweichung). Referenzbild unverändert.
