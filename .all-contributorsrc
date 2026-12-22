@@ -1,0 +1,47 @@
+{
+  "projectName": "MediFlow-Medi-Center-Arbeitsprobe",
+  "projectOwner": "jonasermert",
+  "repoType": "github",
+  "repoHost": "https://github.com",
+  "files": [
+    "README.md"
+  ],
+  "imageSize": 72,
+  "commit": false,
+  "contributorsPerLine": 3,
+  "contributors": [
+    {
+      "login": "jonasermert",
+      "name": "Jonas Ermert",
+      "profile": "https://github.com/jonasermert",
+      "avatar_url": "https://avatars.githubusercontent.com/u/1409808?v=4",
+      "contributions": [
+        "ideas",
+        "projectManagement",
+        "maintenance"
+      ]
+    },
+    {
+      "login": "codex",
+      "name": "OpenAI Codex",
+      "profile": "https://github.com/codex",
+      "avatar_url": "https://avatars.githubusercontent.com/u/267193182?v=4",
+      "contributions": [
+        "code",
+        "test",
+        "doc"
+      ]
+    },
+    {
+      "login": "Copilot",
+      "name": "GitHub Copilot",
+      "profile": "https://github.com/Copilot",
+      "avatar_url": "https://avatars.githubusercontent.com/u/223556219?v=4",
+      "contributions": [
+        "code",
+        "test",
+        "doc"
+      ]
+    }
+  ]
+}

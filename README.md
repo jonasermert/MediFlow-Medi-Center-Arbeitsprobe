@@ -1,5 +1,9 @@
 # MediFlow Mobile · Medic-Center Nürnberg
 
+<!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
+[![All Contributors](https://img.shields.io/badge/all_contributors-3-orange.svg?style=flat-square)](#contributors-)
+<!-- ALL-CONTRIBUTORS-BADGE:END -->
+
 ## Inhaltsverzeichnis
 
 **[Deutsch](#deutsch)** · [T3 Code](#t3-code) · [Qualitätssicherung der Terminvergabe](#qualitätssicherung-der-terminvergabe) · [Projektstruktur](#projektstruktur) · [Git-Tree](#branch-verlauf-des-projekts) · [Demo in zwei Minuten](#präsentationsmodus) · [Testfälle](#testfälle-und-ergebnisse) · [Session-Logs](session-logs/) · [Abschlussprüfung](session-logs/2026-12-13-43.md)
@@ -101,6 +105,30 @@
    - [Agents and documentation](#agents-and-documentation)
 
 </details>
+
+## Contributors ✨
+
+Jonas Ermert leitet das Projekt. OpenAI Codex und GitHub Copilot sind KI-Assistenten.
+
+Jonas Ermert leads the project. OpenAI Codex and GitHub Copilot are AI coding assistants. [Legende · Contribution key](https://allcontributors.org/emoji-key/)
+
+<!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
+<!-- prettier-ignore-start -->
+<!-- markdownlint-disable -->
+<table>
+  <tbody>
+    <tr>
+      <td align="center" valign="top" width="33.33%"><a href="https://github.com/jonasermert"><img src="https://avatars.githubusercontent.com/u/1409808?v=4&size=72" width="72px" height="72px" alt="Jonas Ermert"/><br /><sub><b>Jonas Ermert</b></sub></a><br /><a href="#ideas-jonasermert" title="Ideas, Planning, & Feedback">🤔</a> <a href="#projectManagement-jonasermert" title="Project Management">📆</a> <a href="#maintenance-jonasermert" title="Maintenance">🚧</a></td>
+      <td align="center" valign="top" width="33.33%"><a href="https://github.com/codex"><img src="https://avatars.githubusercontent.com/u/267193182?v=4&size=72" width="72px" height="72px" alt="OpenAI Codex"/><br /><sub><b>OpenAI Codex</b></sub></a><br /><a href="https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/commits?author=codex" title="Code">💻</a> <a href="https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/commits?author=codex" title="Tests">⚠️</a> <a href="https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/commits?author=codex" title="Documentation">📖</a></td>
+      <td align="center" valign="top" width="33.33%"><a href="https://github.com/Copilot"><img src="https://avatars.githubusercontent.com/u/223556219?v=4&size=72" width="72px" height="72px" alt="GitHub Copilot"/><br /><sub><b>GitHub Copilot</b></sub></a><br /><a href="https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/commits?author=Copilot" title="Code">💻</a> <a href="https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/commits?author=Copilot" title="Tests">⚠️</a> <a href="https://github.com/jonasermert/MediFlow-Medi-Center-Arbeitsprobe/commits?author=Copilot" title="Documentation">📖</a></td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- markdownlint-restore -->
+<!-- prettier-ignore-end -->
+
+<!-- ALL-CONTRIBUTORS-LIST:END -->
 
 ## Deutsch
 
