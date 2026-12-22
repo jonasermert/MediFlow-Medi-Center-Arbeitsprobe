@@ -1213,6 +1213,7 @@ Der Empfang darf eine Vormerkung erst nach der passenden Serverantwort als best�
 | B-01 · zwei Plätze am Empfang | Zwei IDs konkurrieren am selben Standort um dieselbe Zeit. Genau einmal 200 und einmal 409, danach genau eine Belegung. Ein anderer Standort bleibt unabhängig. | [Parallele HTTP-Aufrufe](backend/tool/check_reservations.sh) und [Konfliktmeldung im Widget](app/test/presentation_test.dart) |
 | B-02 · Antwort verloren | Der Server speichert, die Antwort fehlt. Der Worker lässt den Termin offen, wiederholt dieselbe Anfrage und setzt die Wartezeit nach Erfolg zurück. Auch nach Öffnen der SQLite-Datei bleibt die ID erhalten. | [Worker und Drift](app/test/reservations_test.dart) sowie Belegung vor und nach dem Replay im Serverlauf |
 | B-03 · Ersatzzeit | Nur B bestätigt die neue Zeit. Eine alte Antwort auf A ändert weder Zustand noch Person, Titel oder lokale Zeile. | [Drift und Widget](app/test/reservations_test.dart) |
+| B-04 · verwechselte Bestätigung | Standort und Uhrzeit stimmen überein, aber die ID gehört zu einer anderen Anfrage. Die Vormerkung bleibt offen, bis die ursprüngliche ID bestätigt wird. | [210 Varianten](tool/check_booking_reply.dart) und [Wiederholung mit Drift](app/test/reservations_test.dart) |
 | W-01 · Warteliste | Eine Millisekunde vor der 24-Stunden-Grenze bleibt das Angebot aktiv. Genau an der Grenze rückt die nächste passende Person nach, sofern der Termin noch bevorsteht. | [Grenztest](app/test/reservations_test.dart) |
 | W-02 · Annahme | 24 Stunden oder früherer Terminbeginn. Nur vor der Grenze ist eine einmalige Annahme möglich. Beim Terminbeginn gibt es kein Folgeangebot. | [Sechs Fälle mit Drift](app/test/waitlist_deadline_test.dart) · [Gegenprobe](tool/check_waitlist_mutation.sh) |
 
@@ -1221,7 +1222,9 @@ Der Empfang darf eine Vormerkung erst nach der passenden Serverantwort als best�
 **Gegenprobe W-02.** Nach der Paketauflösung im Projektstamm `bash tool/check_waitlist_mutation.sh` ausführen. Die sechs Fälle prüfen die Annahme jeweils eine Millisekunde vor der Frist, genau an der Grenze und eine Millisekunde danach. Eine erneute Annahme darf keinen zweiten Termin anlegen. Die Gegenprobe setzt in einer temporären Kopie die Frist absichtlich auf 24 Stunden, auch wenn der Termin früher beginnt. Nur die erwartete Abweichung der gespeicherten Frist zählt als erkannter Fehler. Ein Buildfehler oder eine unerwartet erfolgreiche Gegenprobe stoppt die Prüfung. [Prüfprotokoll](session-logs/2026-12-22-waitlist.md)
 
 
-Im Projektstamm mit Bash und jq starten. Der erste Befehl prüft die Antwortauswertung offline. Er verwirft falschen HTTP-Code, Zustand, Standort, Uhrzeit und ein zusätzliches Feld.
+Im Projektstamm mit Bash und jq starten. Der erste Befehl prüft die Antwortauswertung offline. Er verwirft falschen HTTP-Code, Zustand, Standort, Uhrzeit und ein zusätzliches Feld sowie eine fehlende oder vertauschte ID.
+
+**B-04** · `dart tool/check_booking_reply.dart` prüft den Antwortvertrag offline. Zuerst den Server aktualisieren, dann die App. Nur die Antwort auf den Buchungs- oder Stornoauftrag enthält die gespeicherte ID. Die Belegungsliste bleibt ohne IDs. Bei fehlender ID den Rollout stoppen und den Serverstand prüfen. [Protokoll und Rückfallweg](session-logs/2026-12-22-booking-id.md).
 
 ```bash
 bash backend/tool/test_reservation_result.sh
@@ -2479,6 +2482,8 @@ On **12–13 December 2026**, the local queue grew into a Flutter demo with serv
 **Why do the bars overlap?** While [PR 15](https://github.com/jonasermert/medi-center-arbeitsprobe/pull/15) was checking booking rules, other changes added [flexible appointment lengths](https://github.com/jonasermert/medi-center-arbeitsprobe/pull/22) and [recurring appointments](https://github.com/jonasermert/medi-center-arbeitsprobe/pull/23). The [combined review](session-logs/2026-12-12-25.md) therefore had to check how the new calendar features handled the practice time zone.
 
 ### Booking quality checks
+
+**B-04** · Deploy the server first. The client now requires the matching request ID on booking and cancellation replies. Availability lists remain free of IDs. A swapped reply keeps the original request pending for retry. Run `dart tool/check_booking_reply.dart` for [210 offline cases](tool/check_booking_reply.dart). Stop rollout on missing IDs and verify the server version.
 
 **W-02** tests acceptance one millisecond before, exactly at and one millisecond after both deadlines. Only the first acceptance before expiry may create a local appointment. Run `bash tool/check_waitlist_mutation.sh` after dependency setup. A disposable copy must fail on the specific deadline assertion.
 
