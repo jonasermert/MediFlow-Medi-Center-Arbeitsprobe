@@ -1,16 +1,9 @@
 import '../domain/booking_schedule.dart';
 import 'demo_http.dart';
+import 'reservation_reply.dart';
 
 export '../domain/booking_schedule.dart' show dayKey, slotKey;
-
-enum ReservationReply { confirmed, conflict, expired, cancelled }
-
-typedef ReservationRequest = ({
-  String id,
-  String site,
-  String slot,
-  bool cancel,
-});
+export 'reservation_reply.dart' show ReservationReply, ReservationRequest;
 
 abstract interface class ReservationApi {
   Future<Map<String, Set<String>>> occupied(DateTime day);
@@ -61,15 +54,6 @@ class ServerpodReservations implements ReservationApi {
         'action': request.cancel ? 'cancel' : 'reserve',
       },
     );
-    if (json['site'] != request.site || json['slot'] != request.slot) {
-      throw const FormatException('Mismatched reservation');
-    }
-    return switch ((status, json['state'], request.cancel)) {
-      (200, 'confirmed', false) => ReservationReply.confirmed,
-      (200, 'cancelled', _) => ReservationReply.cancelled,
-      (409, 'conflict', false) => ReservationReply.conflict,
-      (409, 'expired', false) => ReservationReply.expired,
-      _ => throw const FormatException('Invalid reservation response'),
-    };
+    return decodeReservationReply(request, status, json);
   }
 }

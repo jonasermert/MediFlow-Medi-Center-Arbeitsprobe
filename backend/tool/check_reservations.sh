@@ -17,6 +17,7 @@ availability() {
 send_request() {
   local key=$1 verb=$2 site=$3 slot=$4 name=$5
   local body
+  printf "%s" "$key" > "$work/$name.id"
   body=$(jq -nc --arg id "$key" --arg verb "$verb" --arg site "$site" --arg slot "$slot" \
     '{id:$id,action:$verb,site:$site,slot:$slot}')
   session_request -sS --max-time 5 -H 'Content-Type: application/json' --data "$body" \
