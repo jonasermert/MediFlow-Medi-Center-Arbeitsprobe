@@ -10,6 +10,8 @@ Keep this work sample private. Use synthetic data only. Do not copy corresponden
 
 Roles in agents/ are proposed responsibilities. Only record participants that actually worked on the change.
 
+For a focused task, use the [AI workflow](docs/ai-workflow.md), [domain glossary](docs/glossary.md) and [test guide](docs/testing.md) (German).
+
 ## Commit attribution
 
 When Codex contributes to a change, add the following trailer once at the end of the commit message, separated from the body by a blank line. Preserve it when preparing a squash commit. Omit it for work completed without Codex.
