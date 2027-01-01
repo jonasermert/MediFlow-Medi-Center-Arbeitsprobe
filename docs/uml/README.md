@@ -1,6 +1,6 @@
-# Diagramme der MediFlow-README
+# Diagramme der MediFlow-Dokumentation
 
-Die [README](../../README.md#uml-und-code) bindet jedes Diagramm als SVG mit weißer Zeichenfläche ein. So bleibt die Darstellung auch im dunklen GitHub-Design gleich. Der Link unter jedem Bild öffnet die zugehörige Mermaid-Quelle. Die Endungen `-de` und `-en` kennzeichnen die Sprache.
+Das [Handbuch](../manual.md#uml-und-code) bindet jedes Diagramm als SVG mit weißer Zeichenfläche ein. So bleibt die Darstellung auch im dunklen GitHub-Design gleich. Der Link unter jedem Bild öffnet die zugehörige Mermaid-Quelle. Die Endungen `-de` und `-en` kennzeichnen die Sprache.
 
 - Die [Farbkonfiguration](theme.json) verwendet weiße Schrift auf blauen, grünen und roten Kästchen. Pfeile und freistehender Text sind dunkel.
 - In Sequenzdiagrammen kennzeichnet ein Kommentar `%% success` oder `%% failure` unmittelbar vor einer Nachricht das Ergebnis. Der [Renderer](render.cjs) hinterlegt nur den Text dieser Nachricht. Die markierte Nachricht muss im jeweiligen Diagramm eindeutig sein.

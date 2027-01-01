@@ -14,12 +14,12 @@
     },
     {
       "name": "Buchung und Empfang",
-      "command": "cd app && flutter test test/reservations_test.dart test/presentation_test.dart",
+      "command": "cd app && flutter test test/appointments/reservations_test.dart test/presentation/presentation_test.dart",
       "icon": "test"
     },
     {
       "name": "Serverantworten offline",
-      "command": "bash backend/tool/test_reservation_result.sh",
+      "command": "bash backend/test/test_reservation_result.sh",
       "icon": "test"
     },
     {

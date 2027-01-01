@@ -1,4 +1,4 @@
-import '../app/lib/data/reservation_reply.dart';
+import '../app/lib/data/appointments/reservation_reply.dart';
 
 void main() {
   const id = '00000000000000000000000000000001';

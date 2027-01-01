@@ -2,10 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/practice.dart';
-import '../../data/reservation_sync.dart';
+import '../../data/appointments/reservation_sync.dart';
 import '../../data/workspace.dart';
 import '../../domain/booking_schedule.dart';
-import '../booking.dart';
+import 'booking.dart';
 
 Future<void> showAppointmentWaitlistDialog(
   BuildContext context,

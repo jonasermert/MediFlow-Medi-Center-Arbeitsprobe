@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/practice.dart';
-import '../../data/session.dart';
+import '../../data/auth/session.dart';
 import 'sync.dart';
 
 enum Stage {

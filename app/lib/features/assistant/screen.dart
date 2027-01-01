@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/session.dart';
+import '../../data/auth/session.dart';
 import 'answer.dart';
 import 'controller.dart';
 

@@ -1,10 +1,10 @@
 FROM dart:stable AS review
 WORKDIR /review
 COPY bin/handbook.dart bin/handbook.dart
-COPY tool/handbook_edit.dart tool/handbook_edit.dart
+COPY tool/handbook/handbook_edit.dart tool/handbook/handbook_edit.dart
 COPY editorial/versions.json editorial/versions.json
 COPY knowledge/handbook.json knowledge/handbook.json
-RUN dart tool/handbook_edit.dart check
+RUN dart tool/handbook/handbook_edit.dart check
 
 FROM dart:stable
 WORKDIR /service

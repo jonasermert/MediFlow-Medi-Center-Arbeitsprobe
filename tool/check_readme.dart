@@ -28,7 +28,7 @@ bool _containsExcerpt(File source, String excerpt) {
 List<String> _check(String section) {
   final snippets = <String>[];
   final fences = RegExp(r'^```(?:dart|sql)\n([\s\S]*?)\n```$', multiLine: true);
-  final links = RegExp(r'\]\(((?:app|backend)/[^)]+\.(?:dart|sql))\)');
+  final links = RegExp(r'\]\(\.\./((?:app|backend)/[^)]+\.(?:dart|sql))\)');
   for (final match in fences.allMatches(section)) {
     final prior = links.allMatches(section.substring(0, match.start));
     if (prior.isEmpty) throw StateError('Link the source before the excerpt.');
@@ -36,7 +36,7 @@ List<String> _check(String section) {
     final excerpt = _dedent(match[1]!);
     if (!_containsExcerpt(source, excerpt)) {
       throw StateError(
-        'README excerpt differs from ${source.path} at ${excerpt.split('\n').first}',
+        'Manual excerpt differs from ${source.path} at ${excerpt.split('\n').first}',
       );
     }
     snippets.add('${source.path}\n$excerpt');
@@ -45,7 +45,7 @@ List<String> _check(String section) {
 }
 
 void main() {
-  final sections = File('README.md').readAsStringSync().split('\n## English\n');
+  final sections = File('docs/manual.md').readAsStringSync().split('\n## English\n');
   if (sections.length != 2) {
     throw StateError('Expected German and English sections.');
   }

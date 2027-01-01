@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import '../../data/booking_clock.dart';
+import '../../data/appointments/booking_clock.dart';
 import '../../data/practice.dart';
-import '../../data/visits.dart';
-import '../../data/visit_sync.dart';
-import '../../data/visit_controller.dart';
+import '../../data/visits/visits.dart';
+import '../../data/visits/visit_sync.dart';
+import '../../data/visits/visit_controller.dart';
 import '../../data/workspace.dart';
 import '../../domain/booking_schedule.dart';
 

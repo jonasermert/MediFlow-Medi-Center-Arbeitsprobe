@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mediflow/data/practice.dart';
-import 'package:mediflow/data/session.dart';
+import 'package:mediflow/data/auth/session.dart';
 import 'package:mediflow/features/patients/screen.dart';
 
 void main() {

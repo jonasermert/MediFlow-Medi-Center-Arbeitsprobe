@@ -1,4 +1,4 @@
-// Build the README images on a fixed canvas, independent of the reader's theme.
+// Build the manual images on a fixed canvas, independent of the reader's theme.
 const { readFileSync, readdirSync, writeFileSync } = require('node:fs');
 const { dirname, join } = require('node:path');
 const { chromium } = require('playwright');

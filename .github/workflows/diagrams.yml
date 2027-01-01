@@ -1,8 +1,8 @@
-name: README diagrams
+name: Manual diagrams
 on:
   pull_request:
     paths:
-      - README.md
+      - docs/manual.md
       - 'docs/uml/**'
       - .github/workflows/diagrams.yml
   workflow_dispatch:
@@ -20,17 +20,17 @@ jobs:
         run: |
           set -euo pipefail
           work=$(mktemp -d)
-          cp README.md "$work/README.md"
+          cp docs/manual.md "$work/README.md"
           # Check the published SVGs and render every linked Mermaid source.
-          count=$(grep -cE '^!\[.*\]\(docs/uml/.*\.svg\)$' README.md)
+          count=$(grep -cE '^!\[.*\]\(uml/.*\.svg\)$' docs/manual.md)
           sources=(docs/uml/*.mmd)
           test "$count" -eq "${#sources[@]}"
           for src in "${sources[@]}"; do
             svg="${src%.mmd}.svg"
             test -s "$svg"
             grep -Eq '^<svg[^>]*background-color:[[:space:]]*#fff(fff)?[;"]' "$svg"
-            grep -Fq "($svg)" README.md
-            grep -Fq "($src)" README.md
+            grep -Fq "(${svg#docs/})" docs/manual.md
+            grep -Fq "(${src#docs/})" docs/manual.md
             printf '\n```mermaid\n' >> "$work/README.md"
             cat "$src" >> "$work/README.md"
             printf '\n```\n' >> "$work/README.md"

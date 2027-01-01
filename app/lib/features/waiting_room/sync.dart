@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/practice.dart';
-import '../../data/session.dart';
-import '../../data/sync_retry.dart';
-import '../../data/ticket_api.dart';
-import '../../data/ticket_store.dart';
+import '../../data/auth/session.dart';
+import '../../data/sync/sync_retry.dart';
+import '../../data/sync/ticket_api.dart';
+import '../../data/sync/ticket_store.dart';
 
 final ticketApiProvider = Provider<TicketApi?>((ref) {
   final connection = ref.watch(connectionProvider);
