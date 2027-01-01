@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/reservation_api.dart';
-import '../../data/reservation_sync.dart';
-import '../../data/session.dart';
+import '../../data/appointments/reservation_api.dart';
+import '../../data/appointments/reservation_sync.dart';
+import '../../data/auth/session.dart';
 import '../../domain/booking_schedule.dart';
 import '../waiting_room/sync.dart';
 

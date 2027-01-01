@@ -8,6 +8,7 @@
 !knowledge/
 !knowledge/handbook.json
 !tool/
-!tool/handbook_edit.dart
+!tool/handbook/
+!tool/handbook/handbook_edit.dart
 !editorial/
 !editorial/versions.json

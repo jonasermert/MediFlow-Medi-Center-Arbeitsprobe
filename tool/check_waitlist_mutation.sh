@@ -2,16 +2,16 @@
 # Run after flutter pub get. Never edit the original checkout.
 set -euo pipefail
 cd "$(dirname "$0")/../app"
-suite=test/waitlist_deadline_test.dart
+suite=test/appointments/waitlist_deadline_test.dart
 flutter test --no-pub --reporter expanded "$suite"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cp -R lib assets pubspec.yaml pubspec.lock "$work/"
-mkdir "$work/test"
-cp "$suite" "$work/test/"
+mkdir -p "$work/$(dirname "$suite")"
+cp "$suite" "$work/$suite"
 cd "$work"
 flutter pub get --offline
-file=lib/data/reservation_store.dart
+file=lib/data/appointments/reservation_store.dart
 rule='final expiresAt = expiry.isBefore(released.start) ? expiry : released.start;'
 if [[ $(grep -Fc "$rule" "$file") != 1 ]]; then
   echo "Update the W-02 mutation for the current deadline implementation." >&2

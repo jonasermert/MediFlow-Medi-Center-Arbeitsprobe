@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/workspace.dart';
-import '../booking.dart';
+import 'booking.dart';
 
 class AppointmentStatusHistoryDialog extends ConsumerWidget {
   const AppointmentStatusHistoryDialog({super.key, required this.item});

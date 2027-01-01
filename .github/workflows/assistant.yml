@@ -7,7 +7,7 @@ on:
       - 'backend/bin/ollama.dart'
       - 'backend/knowledge/**'
       - 'backend/compose.yaml'
-      - 'backend/tool/check_assistant.sh'
+      - 'backend/tool/checks/check_assistant.sh'
       - '.github/workflows/assistant.yml'
   workflow_dispatch:
 permissions:
@@ -26,13 +26,13 @@ jobs:
         with:
           persist-credentials: false
       - run: bash tool/setup.sh
-      - run: bash tool/smoke.sh
+      - run: bash tool/checks/smoke.sh
       - name: Require a verified model answer, fail on search-only fallback
-        run: bash tool/check_assistant.sh
+        run: bash tool/checks/check_assistant.sh
       - name: Stop the model and require labeled source extracts
         run: |
           docker compose --profile ai stop ollama
-          bash tool/check_assistant.sh fallback
+          bash tool/checks/check_assistant.sh fallback
       - if: failure()
         run: docker compose --profile ai logs --tail 35 server ollama
       - if: always()

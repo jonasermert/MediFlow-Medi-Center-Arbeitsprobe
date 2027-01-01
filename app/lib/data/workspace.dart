@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'practice.dart';
-import 'reservation_store.dart';
-import 'reservation_sync.dart';
-import 'session.dart';
-export 'session.dart';
-export 'reservation_store.dart'
+import 'appointments/reservation_store.dart';
+import 'appointments/reservation_sync.dart';
+import 'auth/session.dart';
+export 'auth/session.dart';
+export 'appointments/reservation_store.dart'
     show
         Appointment,
         AppointmentProgress,

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/session.dart';
+import '../../data/auth/session.dart';
 
 // Two synthetic, non-manager examples only. The test compares these to the
 // reviewed handbook. The full server corpus never ships in the app.

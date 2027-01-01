@@ -1,14 +1,14 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../features/accounts.dart';
-import '../features/appointments.dart';
+import '../features/auth/accounts.dart';
+import '../features/appointments/screen.dart';
 import '../features/assistant/screen.dart';
-import '../features/dashboard.dart';
-import '../features/handover.dart';
+import '../features/dashboard/dashboard.dart';
+import '../features/team/handover.dart';
 import '../features/patients/screen.dart';
-import '../features/sync_overview.dart';
-import '../features/tasks.dart';
+import '../features/sync/sync_overview.dart';
+import '../features/team/tasks.dart';
 import '../features/waiting_room/screen.dart';
 
 const destinations = [

@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/assistant_api.dart';
-import '../../data/session.dart';
+import '../../data/assistant/assistant_api.dart';
+import '../../data/auth/session.dart';
 
 typedef Turn = ({String question, bool busy, AssistantReply? reply});
 

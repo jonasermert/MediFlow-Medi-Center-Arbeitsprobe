@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/ticket_store.dart';
+import '../../data/sync/ticket_store.dart';
 import 'queue.dart';
 import 'sync.dart';
 

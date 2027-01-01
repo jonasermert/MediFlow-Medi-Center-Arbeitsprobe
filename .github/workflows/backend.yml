@@ -20,37 +20,37 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
-      - run: bash tool/test_reservation_result.sh
+      - run: bash test/test_reservation_result.sh
       - run: bash tool/setup.sh
-      - run: bash tool/smoke.sh
-      - run: bash tool/check_sync.sh
-      - run: bash tool/check_visits.sh
+      - run: bash tool/checks/smoke.sh
+      - run: bash tool/checks/check_sync.sh
+      - run: bash tool/checks/check_visits.sh
       - name: B-01 and B-02 · concurrent booking and replay
         run: |
-          bash tool/check_reservations.sh
+          bash tool/checks/check_reservations.sh
           echo "B-01 / B-02 · Server passed on $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
-      - run: bash tool/check_access.sh
-      - run: bash tool/check_accounts.sh
-      - run: bash tool/check_assistant.sh
+      - run: bash tool/checks/check_access.sh
+      - run: bash tool/checks/check_accounts.sh
+      - run: bash tool/checks/check_assistant.sh
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.3'
           cache: true
-      - run: dart tool/handbook_edit.dart check
-      - run: dart tool/check_editions.dart
-      - run: dart tool/check_handbook.dart
-      - run: dart tool/check_assistant_evidence.dart
+      - run: dart tool/handbook/handbook_edit.dart check
+      - run: dart tool/handbook/check_editions.dart
+      - run: dart tool/handbook/check_handbook.dart
+      - run: dart tool/handbook/check_assistant_evidence.dart
       - name: Evaluate German questions and access boundaries
         shell: bash
         run: |
           set -o pipefail
-          dart tool/evaluate_handbook.dart | tee -a "$GITHUB_STEP_SUMMARY"
+          dart tool/handbook/evaluate_handbook.dart | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Sync two Flutter clients with the disposable Serverpod database
         working-directory: app
         run: |
           flutter pub get
-          flutter test --no-pub --dart-define=MEDIFLOW_SYNC=true tool/server_sync_test.dart tool/server_visits_test.dart tool/server_reservations_test.dart tool/server_access_test.dart tool/server_assistant_test.dart
-      - run: dart tool/check_account_change.dart
+          flutter test --no-pub --dart-define=MEDIFLOW_SYNC=true test/server/server_sync_scenario.dart test/server/server_visits_scenario.dart test/server/server_reservations_scenario.dart test/server/server_access_scenario.dart test/server/server_assistant_scenario.dart
+      - run: dart tool/checks/check_account_change.dart
       - if: failure()
         run: docker compose logs server
       - if: always()

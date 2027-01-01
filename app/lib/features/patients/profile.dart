@@ -1,13 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/booking_clock.dart';
+import '../../data/appointments/booking_clock.dart';
 import '../../data/practice.dart';
-import '../../data/reservation_sync.dart';
+import '../../data/appointments/reservation_sync.dart';
 import '../../data/workspace.dart';
 import '../../domain/booking_schedule.dart';
 import '../appointments/status_history.dart';
-import '../booking.dart';
+import '../appointments/booking.dart';
 
 class PatientProfile extends ConsumerWidget {
   const PatientProfile({

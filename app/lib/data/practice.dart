@@ -5,7 +5,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
-import 'session.dart';
+import 'auth/session.dart';
 
 typedef Patient = ({int id, String name});
 

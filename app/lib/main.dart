@@ -4,11 +4,11 @@ import 'package:jonas_theme/jonas_theme.dart' as jonas_theme;
 import 'package:material_ui/material_ui.dart';
 
 import 'app/shell.dart';
-import 'data/booking_clock.dart';
+import 'data/appointments/booking_clock.dart';
 import 'data/practice.dart';
-import 'data/session.dart';
-import 'features/guest_summary.dart';
-import 'features/login.dart';
+import 'data/auth/session.dart';
+import 'features/dashboard/guest_summary.dart';
+import 'features/auth/login.dart';
 
 ThemeData _appTheme(Brightness brightness) {
   final source = brightness == Brightness.light
